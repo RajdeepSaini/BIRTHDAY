@@ -1,0 +1,835 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------- base */
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: var(--c-ink, #0b0708);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* ---------------------------------------------------------------- scene */
+.scene {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--c-ink);
+  color: var(--c-cream);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stage-canvas {
+  z-index: 2;
+}
+
+.confetti-canvas {
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* the dark placeholder the next section will mount into */
+.scene-hook {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 12vh;
+  background:
+    radial-gradient(120% 70% at 50% 115%, rgba(74, 16, 32, 0.55), transparent 62%),
+    var(--c-ink);
+}
+
+.hook-caption {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(243, 230, 209, 0.28);
+}
+
+/* ---------------------------------------------------------------- ghost */
+.ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+
+.ghost-rows {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  font-size: clamp(90px, 19vw, 300px);
+  line-height: 0.8;
+  white-space: nowrap;
+}
+
+.ghost-row {
+  display: block;
+}
+
+.ghost-row:nth-child(even) {
+  transform: translateX(14%);
+}
+
+/* ----------------------------------------------------------------- main */
+.main {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.04em;
+  font-size: clamp(3.1rem, 14vw, 9.5rem);
+  line-height: 0.9;
+  opacity: 0;
+  pointer-events: none;
+  font-weight: 400;
+}
+
+.word {
+  position: relative;
+  display: inline-block;
+}
+
+/* the redaction bar: origin is set from GSAP (right, then left) */
+.bar {
+  position: absolute;
+  left: -0.08em;
+  right: -0.08em;
+  top: 0.06em;
+  bottom: 0.06em;
+  z-index: 4;
+  background: var(--c-maroon);
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  will-change: transform;
+}
+
+/* ---------------------------------------------------- glitch stack */
+.gs {
+  position: relative;
+  display: inline-block;
+  color: var(--c-cream);
+  font-family: var(--font-final);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gs-fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.gs-base {
+  position: relative;
+  height: 100%;
+}
+
+.gs-layer {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  color: var(--c-cream);
+}
+
+.gs-rgb-a {
+  color: var(--c-maroon);
+  opacity: 0.9;
+}
+
+.gs-rgb-b {
+  color: var(--c-gold);
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------ start */
+.start {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+  background: var(--c-ink);
+  cursor: pointer;
+}
+
+.start-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(243, 230, 209, 0.55);
+}
+
+.start-name {
+  margin: 0;
+  font-family: var(--font-final);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(3rem, 15vw, 8rem);
+  line-height: 1;
+  color: var(--c-cream);
+}
+
+.start-tap {
+  margin-top: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1.2rem;
+  background: none;
+  border: 0;
+  color: var(--c-cream);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  cursor: pointer;
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+.start-tap::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-liquid);
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-tap {
+    animation: none;
+    opacity: 0.9;
+  }
+}
+
+/* ============================================================ WISH SEQUENCE
+   Layout is set once from JS; animation only touches transform and opacity. */
+.wish {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  z-index: 10;
+  overflow: hidden;
+  visibility: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wish-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* dark scene the teaser section mounts into */
+.teaser-hook {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  visibility: hidden;
+  opacity: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12vh;
+  background:
+    radial-gradient(120% 70% at 50% 115%, rgba(74, 16, 32, 0.55), transparent 62%),
+    var(--c-ink);
+}
+
+.wish-screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.wish-fill,
+.wish-inner,
+.wish-world,
+.wish-pool {
+  position: absolute;
+  inset: 0;
+}
+
+.wish-glow {
+  position: absolute;
+  inset: -12%;
+  opacity: 0.55;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.wish-grain {
+  position: absolute;
+  inset: 0;
+  background-size: 140px 140px;
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.wish-cluster {
+  position: absolute;
+}
+
+.wish-word {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  opacity: 0;
+  transform-origin: 50% 80%;
+}
+
+.wish-mark {
+  display: inline-block;
+  opacity: 0;
+  transform-origin: 50% 85%;
+}
+
+.wish-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.wish-measure span {
+  position: absolute;
+  font-size: 100px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wish-item svg,
+.wish-card-heart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wish-train {
+  position: absolute;
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform;
+}
+
+.wish-line {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.wish-o {
+  position: absolute;
+  left: 0;
+  opacity: 0;
+  transform-origin: 0 50%;
+  will-change: transform, opacity;
+}
+
+.wish-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ---- scale comparison scene ---- */
+.wish-scale-rings {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wish-scale-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px dashed rgba(74, 16, 32, 0.16);
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.wish-scale-bridge {
+  position: absolute;
+  height: 1px;
+  border-top: 1px dashed rgba(168, 52, 79, 0.34);
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.wish-scale-marker {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.wish-scale-marker svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wish-scale-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  opacity: 0;
+  transform-origin: 50% 0%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.wish-scale-name {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: clamp(11px, 3vw, 13.5px);
+  line-height: 1.18;
+  letter-spacing: 0.03em;
+  color: var(--c-ink);
+  overflow-wrap: break-word;
+}
+
+.wish-scale-label.is-heart .wish-scale-name {
+  font-family: var(--font-heavy);
+  font-weight: 400;
+  font-size: clamp(20px, 5.4vw, 34px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.wish-scale-size {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: clamp(9.5px, 2.45vw, 11.5px);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: rgba(74, 16, 32, 0.72);
+}
+
+.wish-sup {
+  font-size: 0.74em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.wish-scale-ratio {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.wish-scale-step {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(74, 16, 32, 0.45);
+}
+
+.wish-scale-ratio-text {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(168, 52, 79, 0.08);
+  border: 1px solid rgba(168, 52, 79, 0.2);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: clamp(10.5px, 2.8vw, 13px);
+  letter-spacing: 0.04em;
+  color: var(--c-ink);
+}
+
+.wish-skip {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(11, 7, 8, 0.68);
+  color: rgba(243, 230, 209, 0.9);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* reduced-motion cards */
+.wish-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  padding: 12vw;
+  text-align: center;
+  font-family: var(--font-final);
+  font-weight: 500;
+  font-size: clamp(1.6rem, 6.4vw, 3.4rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.wish-card p {
+  margin: 0;
+}
+
+.wish-card-heart {
+  width: min(42vw, 220px);
+  aspect-ratio: 1;
+}
+
+/* The intro's placeholder label is retired now that the Wish sequence mounts
+   on that screen (otherwise it would show through while the liquid drains). */
+.scene-hook .hook-caption {
+  display: none;
+}
+
+/* ---- illustrated moments (src/wish/visuals): transform + opacity only ---- */
+.wish-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wish-pin {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.wish-art {
+  position: absolute;
+  pointer-events: none;
+}
+
+.wish-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wish-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+/* ============================================================ FAKE ENDING
+   End-credits scroll, glitch rewind, interruption text, and 35mm film countdown. */
+.wish-fake-ending {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  overflow: hidden;
+  contain: layout paint style;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Beat 2: End credits */
+.wish-credits-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: #FFFFFF;
+  padding: 0 20px;
+  will-change: transform, filter;
+  pointer-events: none;
+}
+
+.wish-credits-title {
+  font-family: var(--font-final);
+  font-size: clamp(22px, 5.2vw, 34px);
+  letter-spacing: 0.22em;
+  font-weight: 500;
+  text-transform: uppercase;
+  margin-bottom: clamp(40px, 8vh, 64px);
+  color: #FFFFFF;
+}
+
+.wish-credits-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(28px, 5.5vh, 44px);
+}
+
+.wish-credits-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wish-credits-role {
+  font-family: var(--font-final);
+  font-size: clamp(10.5px, 2.3vw, 13px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 5px;
+}
+
+.wish-credits-name {
+  font-family: var(--font-final);
+  font-size: clamp(14px, 3.6vw, 18.5px);
+  letter-spacing: 0.04em;
+  font-weight: 500;
+  line-height: 1.32;
+  color: #FFFFFF;
+  max-width: 86vw;
+}
+
+/* Beat 3: VHS tape glitch & tracking lines */
+.wish-vhs-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+
+.wish-tracking-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+}
+
+.wish-tracking-bar-0 {
+  top: 22%;
+  animation: wish-tracking-roll 1.1s linear infinite;
+}
+
+.wish-tracking-bar-1 {
+  top: 58%;
+  animation: wish-tracking-roll 1.4s linear infinite reverse;
+}
+
+.wish-tracking-bar-2 {
+  top: 84%;
+  animation: wish-tracking-roll 0.9s linear infinite;
+}
+
+@keyframes wish-tracking-roll {
+  0% { transform: translateY(-100px); opacity: 0.2; }
+  50% { opacity: 0.55; }
+  100% { transform: translateY(120px); opacity: 0.2; }
+}
+
+/* Beat 4: Interruption text */
+.wish-interruption-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.wish-interruption-line {
+  position: absolute;
+  max-width: 90vw;
+  margin: 0;
+  padding: 0 20px;
+  text-align: center;
+  color: #FFFFFF;
+  font-family: var(--font-final);
+  font-size: clamp(19px, 4.8vw, 27px);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  font-style: italic;
+  will-change: opacity;
+}
+
+/* Beat 5: 35mm film countdown */
+.wish-countdown-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+  animation: wish-gate-jitter 0.08s steps(2) infinite, wish-proj-flicker 0.12s steps(3) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes wish-gate-jitter {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(0.8px); }
+  50% { transform: translateX(-0.7px); }
+  75% { transform: translateX(0.4px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes wish-proj-flicker {
+  0%, 100% { opacity: 0.99; filter: brightness(1); }
+  33% { opacity: 0.94; filter: brightness(0.96); }
+  66% { opacity: 0.97; filter: brightness(1.03); }
+}
+
+.wish-film-border {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(30px, 8vw, 48px);
+  background: #000000;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.wish-film-border-left {
+  left: 0;
+}
+
+.wish-film-border-right {
+  right: 0;
+}
+
+.wish-film-border svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wish-countdown-leader {
+  position: absolute;
+  inset: 0;
+}
+
+.wish-leader-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wish-countdown-num {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+  font-weight: 400;
+}
+
+.wish-cd-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  opacity: 0.08;
+  background-size: 140px 140px;
+}
