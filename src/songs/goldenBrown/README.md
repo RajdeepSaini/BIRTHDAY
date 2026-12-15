@@ -1,134 +1,139 @@
-# Golden Brown — the song scene
+# Golden Brown
 
-The signature piece. It mounts on the Turntable's `onPlaybackStarted` hook (the
-needle drop) and ends by blooming to white and calling **`onSceneComplete`**,
-where the title card / message screen will plug in (not built).
+The Turntable starts the whole recording at the needle drop. Both acts follow
+that same audible clock. There is no audio restart, volume ramp, or white fade
+at the end of either act.
 
-```
-src/songs/goldenBrown/
-  clip.ts            shared clip settings (Turntable + scene use the same object)
-  config.ts          ALL timings, lyrics, cues, palette, sizes, quality
-  scene.ts           mount, audio-clock loop, overlays, onSceneComplete hook
-  director.ts        pure time → shot/camera function (cuts, slide, pull-back)
-  timeline.ts        the paused GSAP master timeline (shared easing set)
-  lyrics.ts          lyrics through the site's stack typography engine
-  prepare.ts         chunked pre-render of every layer (runs during the ritual)
-  interaction.ts     drag / tilt look-around, tap bursts
-  devtools.ts        ?t= jump + scrubber
-  engine/            layers+parallax, paint (pre-render), grass, flora,
-                     particles, lighting, quality, rng/noise
-  compositions/      c1Meadow … c6Lake, world (knight + girl), common
-  characters/        girlSilhouette.ts (swap me), girl.ts, knight.ts
-  tapper/            the #tapper dev route
-```
+## Acts
 
-## 1. Your clip
+- **Act 1** is the original Canvas 2D meadow sequence, with its original cues,
+  camera, palette, and opening bloom. It plays rows 1-4 of `lyrics.txt`. Its
+  last pull-back holds into the instrumental pickup.
+- **Act 2** uses rows 5-8. The sea lines up with the last meadow horizon and
+  sun; light and horizontal ripples turn the plain into water. A procedural
+  sailing ship emerges, then a 180-degree camera move uses the actual mast as
+  a foreground wipe. The camera pulls back to the coastline, the couple join
+  hands, and the wind and light swell into the final shot.
+- `mountGoldenBrown({ host, onActComplete })` calls `onActComplete(1)` at the
+  end of row 4 and `onActComplete(2)` at the end of row 8, once per mount for
+  boundaries reached in playback. The window event is
+  `goldenBrown:actComplete` with `{ act, root }`. The second act holds its
+  framing while waves, fabric, birds, petals, and light carry on, including
+  after the recording ends. A future act can take over via the hook; a new act
+  has not been built. The standalone preview also calls the legacy
+  `onSceneComplete` and dispatches `goldenBrown:complete` at the final hold.
 
-The file lives at `public/audio/golden-brown.mp3` (the recording you shared is
-already there). To use a different file or trim, edit **`clip.ts`**:
+### Files and settings
 
-| key         | meaning |
-|-------------|---------|
-| `src`       | URL of the file (public/ path) |
-| `startSec`  | trim start inside the file — **every scene time is relative to this** |
-| `endSec`    | safety end (the scene fades out at LINE_4.end on its own) |
-| `fadeInMs`  | fade-in at the needle drop |
-| `fadeOutMs` | fade-out at LINE_4.end — also the length of the white bloom |
+| File | Purpose |
+| --- | --- |
+| `clip.ts` | Recording URL, trim, needle-drop fade-in, and playback level. The supplied 206.76-second file plays to its natural end. |
+| `config.ts` | Clip-relative cue data, original palette, and `act2` camera, lighting, wind, boat, effect, and performance settings. |
+| `director.ts` | Pure, allocation-free time-to-framing functions. Resize, look-around input, and adaptive quality are separate from the scripted cues. |
+| `timeline.ts`, `lyrics.ts` | The shared paused GSAP clock and the original staggered stack type. Verse-two safe areas are set in `act2.text`. |
+| `prepare.ts`, `act2/idle.ts` | Idle-sliced Canvas painting and WebGL preparation. The meadow textures are released once the match is finished and rebuilt if you seek back. |
+| `act2/boat.ts`, `act2/ocean.ts` | Lofted hull, wood and cloth shaders, matching CPU/GPU wave equations, cloud/haze layers, wake and glitter path. |
+| `act2/plates.ts`, `act2/atmosphere.ts` | Artist plates in the 3D scene, fine fabric deformation, seeded birds and petals, and pooled tap spray and sparks. |
+| `act2/match.ts`, `act2/stills.ts` | Horizon reveal, reduced-motion stills and no-WebGL fallback. |
 
-If the file is missing the site does not crash: one clear console message, the
-visuals run on an internal clock, and the vinyl crackle keeps playing.
+`characters/girlSilhouette.ts` is still the place to swap the **Act 1**
+silhouette. Paste one vector path in the given viewBox, then move its base,
+neck, head, hair roots, and hem anchors to match. The knight's original paths
+are in `characters/knight.ts`. The Act 2 character plates are different assets.
 
-## 2. The tapper (exact sync)
+## Lyrics and timing
 
-Open the site with **`#tapper`** (e.g. `http://localhost:5173/#tapper`). It is
-not linked anywhere.
+Put the words in `lyrics.txt`, one lyric per row. Row `k` is `LINE_k`, including
+double-digit rows. Vite imports the file as raw text. An empty file or the
+paste marker triggers one warning and numbered placeholders. Don't put text
+in `config.ts`: `lyrics` contains only the cue ID, start, end, and optionally
+`words`, `phrases`, and `emphasis`. Rows without a cue are still selectable in
+the tapper. Only rows 1-8 have staged visuals right now.
 
-* **BEATS** — play, then press **Space** (or the big TAP pad) on every lead-in
-  beat: the extra beat before each group of three. **Z** undoes. Use 0.5x/0.75x.
-* **LYRICS** — press **Space** at the start of each line (turn **words on** to
-  also tap every word). **E** marks a line's end (otherwise it ends just before
-  the next line starts). **Z** undoes.
-* Keys: **K** play/pause, **←/→** seek 2 s. Works with mouse and touch.
-* **Copy JSON** gives `{ "leadInBeats": [...], "lyrics": [...] }` in exactly the
-  shape of `config.ts` — paste the two values over the ones there.
+All times are seconds since `clip.startSec`. `phrases` lists later entrances,
+not offsets. For example, row 6's first entry is where the second phrase
+starts, after the comma; the orbit arrives at `LINE_6.end` exactly. Without
+individual word marks, words are spread within their phrase. Row 7's split
+cues the reach. `act2.leadInBeats` supplies small light pulses at the end of
+the verse without changing the Act 1 intro cues.
 
-The shipped defaults were estimated from your recording (bar ≈ 2.085 s from
-0.65 s; vocals ≈ 21.0 s; lines ≈ 21.0 / 24.75 / 28.5 / 32.6 s). They are close
-but not tapped.
+| Cue | Estimated start | Estimated split | Estimated end |
+| --- | ---: | ---: | ---: |
+| LINE_5 | 39.80 | | 43.32 |
+| LINE_6 | 43.86 | 45.38 | 46.95 |
+| LINE_7 | 47.72 | 49.48 | 51.03 |
+| LINE_8 | 51.51 | | 54.77 |
 
-## 3. What to edit in `config.ts`
+Verse-two defaults were estimated locally from vocal timing and low-frequency
+waveform transients in the supplied MP3. They have not been tapped by ear. The
+wording comes only from `lyrics.txt`, not the timing analysis.
 
-* `lyrics` — four lines. **Replace `"LINE ONE"` … `"LINE FOUR"` with your text**
-  (`[PASTE LINE HERE]`). Optional `words: [...]` per-word times and
-  `emphasis: { Word: { font: "heavy" } }` for larger words.
-* `leadInBeats` — one time per bar; the landscape changes on each one.
-* `earlyMs` (40) — beat-based changes fire this much early (audio latency).
-* `cues` — `null` means "derived from the lyric times":
-  `whiteFadeStart/Duration`, `rollDownStart/Duration`, `firstSwitchAfter`,
-  `bloomMs` (180) / `bloomPeak`, `holdPushIn` (3 %), `knightStart` (= LINE_2),
-  `knightMidRatio` (0.5 — where the slide starts), `slideDuration`,
-  `pullbackStart/End`, `honeyStart/Duration`, `headTurnStart/Duration`,
-  `endBloom`.
-* `text` — each scene's `lyricSafeRect` (fractions of the screen), ink mode and
-  the sky tone the ink is derived from; `lineText` maps lines to scenes.
-* `palette` — the world's colours (tied to the site palette).
-* `world` — knight↔girl distance, character sizes, every camera framing.
-* `interaction`, `particles`, `quality`, `seeds`.
+## Tap verse two
 
-## 4. Swap the girl's silhouette
+1. Run `npm run dev` and open `/#tapper`. In **BEATS**, choose **verse two**
+   to cue the pickup. **Space** or the big pad records each bar's lead-in.
+   This pass doesn't overwrite the **intro** beat pass. Slowing to 0.5x or
+   0.75x doesn't change the exported times.
+2. In **LYRICS**, select **cue verse two** or choose a row. Play with **K**.
+   **Space** marks the start; with **words on**, it marks each word as well.
+   Press **P** (or **phrase split**) at the second phrase of rows 6 and 7.
+   Press **E** to mark the end, especially row 6's smile arrival and row 8's
+   hold. The next start can infer a previous end if both rows were tapped.
+3. **Z** undoes the last edit in that pass; arrow keys seek two seconds.
+   **Copy JSON** gives `{ leadInBeats, act2: { leadInBeats }, lyrics }`. Replace
+   only those three values in `config.ts`; keep the other `act2` settings.
+   Untouched, previously configured cues are included. New rows are included
+   once they have a start. JSON never includes the lyric text.
 
-Edit **`characters/girlSilhouette.ts`**. Draw her in any vector tool (seen from
-behind, slightly from the side, sitting), make it **one path**, and paste its
-`d` attribute. Keep the `viewBox` (or update it) and move the anchors:
-`anchor` (bottom centre on the ground), `neck` (head-turn pivot; everything above
-`neck.y` turns), `head` (halo + sun align to it), `hairRoots` (loose strands),
-`hem` (dress flutter), `profile` (small nose/chin shape revealed as she turns
-toward the knight; `""` to disable). The knight's paths are in `characters/knight.ts`.
+## Vinyl label and other art
 
-## 5. Dev tools
+Replace `public/img/golden-brown-label.jpg` or set `WISH.turntable.label.image`
+in `src/config.ts` to another public asset. A square image works best; the
+center is clipped to a circle, dressed with a subtle paper gloss and spindle
+hole, and rotated with the record. The supplied single cover was already in
+the repository and has been moved into `public/img/`. If the file fails to
+load, the original generated label shows and there is one warning per URL.
 
-In `npm run dev` (or any build with `?dev`):
+The ship and ocean use no imported model. `public/img/golden-brown/` contains
+original generated/gouache-style character plates with keyed alpha, plus
+landscape and portrait stills rendered from the staged 3D shots. There are no
+third-party model credits. Keep the alpha channel when replacing a character
+plate. The `act2.staging` anchors, plate crop pivots, and local cloth/eye masks
+in `act2/plates.ts` may need adjusting if the character framing changes.
 
-* `?t=12.5` — after the tap to begin, opens the song scene directly at 12.5 s.
-* a scrubber: seek, pause, jump to C1 / beats / L1 / L2 / slide / L3 / L4 / end,
-  with the current section and quality level.
-* `?skip=3,7` — hides drawables by index (debugging a composition).
+## Dev and verification
 
-## 6. How it works
+- `?t=39.8`, `?t=45.38`, `?t=49.48`, and `?t=54.77` open the standalone
+  scene in dev after the start gesture. In a production build use `?dev&t=...`.
+  The cue buttons and live scrubber preserve the play/pause state. Scrub back
+  into Act 1 to check the match. `?skip=3,7` still hides Act 1 drawables.
+- Reduced-motion mode uses responsive rendered stills and
+  short crossfades rather than a 3D camera, orbit, wave, or particle animation.
+  WebGL failure uses the same stills. Normal motion supports drag/tilt, except
+  during the scripted mast arc, and taps release spray and golden sparks.
+- Three.js is exactly `0.170.0` (October 2024). A dynamic import delays the
+  renderer and texture preparation until Act 1 is underway. Dev fetches the
+  renderer on demand; the single-file plugin inlines its bytes in production,
+  so there is no separate Three.js network chunk. WebGL DPR is capped at 1.5,
+  and the governor lowers mesh density, render scale, and particle/bird counts
+  when frame times trend above budget. Wave meshes, shaders, and effects pools
+  are reused. Mobile performance should still be checked on the target phone.
+- `npx tsc --noEmit` checks both acts. `npm run build` outputs one entry file
+  (`dist/index.html`, about 1.07 MB raw, 320 kB gzip) with inline JS/CSS. Like the
+  original build, the public media files travel alongside it, not inside it.
 
-* **Sync.** Every frame: `t = clipPlayer.getAudibleTime() − startSec` (output-latency
-  compensated) → `master.time(t)` on a paused GSAP timeline → `direct(t)` picks
-  the shot and camera → render. No free-running timers; everything is a function
-  of `t`, so scrubbing is exact. Missing audio → internal fallback clock.
-* **Rendering.** Canvas 2D (no PixiJS needed). Each composition is 5–7 depth
-  layers painted once into offscreen canvases (pre-rendered in idle slices while
-  the Turntable ritual plays). Per frame layers are only translated/scaled for
-  parallax; live elements (grass, flowers, particles, light, characters) are
-  drawn on top. No per-frame filters: bloom/haze are pre-rendered gradients with
-  additive blending. DPR capped at 2 (layers at 1.5); a governor drops particles,
-  blades, flowers, then secondary effects and render scale below ~45 fps.
-  Seeded RNG everywhere.
-* **Reduced motion.** Static compositions with soft crossfades, no roll/slide/
-  pull-back moves (crossfades instead), no look-around, far fewer particles.
+## Deliberate simplifications
 
-## 7. What was simplified
-
-* **Depth of field** is faked: the close-up flowers in C2 are pre-softened
-  sprites (stacked translucent copies) and the meadow behind is rendered at low
-  resolution — there is no real blur.
-* **Lens flare / god rays** are additive sprites (ghost discs, a rotating ray
-  wedge texture), not a light simulation.
-* **The girl** is a single swappable path; her life comes from breathing scale,
-  a few procedural hair wisps, a hem flutter and a rotated head region with a
-  small profile shape. It is not a rigged character, so the head turn is subtle.
-* **The knight's** cape and plume are procedural ribbons; armour detail is
-  silhouette + rim + a few specular strokes.
-* **Water** (stream, lake) is a pre-painted reflection with moving glints and
-  streaks; there is no ripple distortion.
-* **Willow strands** are dashed curves (leaf-like), not individual leaves.
-* **The golden-brown grade** is two DOM overlays (multiply honey + screen glow)
-  over the canvas rather than a per-pixel colour grade.
-* **The final wide shot keeps the knight on the left**: he looks right toward
-  her and the camera slides right to reach her, so the knight stays on the left
-  for continuity (the brief mentioned "right edge").
-* Lyrics were left as placeholders — paste your four lines into `config.ts`.
+- This is a sum-of-waves ocean, not a fluid simulation. Foam, bow spray, and
+  the wake are shader masks and stylized particles, not physical collisions.
+- Portrait softness is a reduced-detail and haze pass, not a full depth-of-
+  field render. The coastline is an atmospheric silhouette layer; the bloom,
+  streak, and rays are light effects rather than physical light transport.
+- The characters are illustrated billboards, not rigged bodies. The two
+  painted grips meet via a localized reach/reveal; there is no independent
+  finger animation. Hair, cape, dress, and plume move by selectively deforming
+  the plates. The local smile halo and light wrap favor composition over a
+  fully physical lens. The ship still uses the shared directional key.
+- The meadow-to-sea match is a horizon-aligned screen-space refraction and
+  reveal, not a 3D morph of Act 1 terrain. Reduced motion preserves the shots
+  with crossfades, not the camera moves or tap animation.

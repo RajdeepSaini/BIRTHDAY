@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./tapper.css";
-import { GOLDEN_BROWN as GB, type LineId, type LyricLine } from "../config";
+import { publicMedia } from "../../../utils/publicMedia";
+import { GOLDEN_BROWN as GB, tapperRows, type LyricLine, type LyricTiming } from "../config";
 
 /**
  * TAPPER (dev route: open the site with #tapper — it is not linked anywhere).
@@ -8,18 +9,20 @@ import { GOLDEN_BROWN as GB, type LineId, type LyricLine } from "../config";
  * BEATS mode:  press Space (or the TAP pad) on every lead-in beat while the
  *              clip plays. Z undoes the last tap.
  * LYRICS mode: press Space at the start of each line (and, with "words" on,
- *              on every word). E marks the end of the current line. Z undoes.
- * "Copy JSON" outputs { leadInBeats, lyrics } in the exact shape of config.ts.
+ *              on every word). P splits a phrase; E marks the line end. Z undoes.
+ * Each beat pass is independent. JSON contains cues only; text stays in lyrics.txt.
  * Times are seconds relative to the trimmed clip start (GB.clip.startSec).
  */
 
 type Mode = "beats" | "lyrics";
+type BeatPass = "intro" | "verseTwo";
 
 interface LineMarks {
   start: number | null;
   end: number | null;
   endAuto: boolean;
   words: (number | null)[];
+  phrases: number[];
 }
 
 interface LyricState {
@@ -32,34 +35,35 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(3));
 
 const freshLyrics = (lines: LyricLine[]): LyricState => ({
-  marks: lines.map((l) => ({ start: null, end: null, endAuto: false, words: l.text.split(" ").filter(Boolean).map(() => null) })),
+  marks: lines.map((l) => ({ start: null, end: null, endAuto: false, words: l.text.split(" ").filter(Boolean).map(() => null), phrases: [] })),
   line: 0,
   word: 0,
 });
 
 export default function Tapper() {
   const audio = useRef<HTMLAudioElement>(null);
-  const lines = GB.lyrics;
+  const lines = tapperRows;
   const [mode, setMode] = useState<Mode>("beats");
+  const [pass, setPass] = useState<BeatPass>("intro");
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
   const [rate, setRate] = useState(1);
   // Tap data lives in refs (not in state updaters) so undo is exact even under StrictMode.
-  const beatsRef = useRef<number[]>([]);
-  const beatHist = useRef<number[]>([]);
+  const beatsRef = useRef<Record<BeatPass,number[]>>({intro:[],verseTwo:[]});
+  const beatHist = useRef<Record<BeatPass,number[]>>({intro:[],verseTwo:[]});
   const lyrRef = useRef<LyricState>(freshLyrics(lines));
   const lyrHist = useRef<LyricState[]>([]);
   const [ver, setVer] = useState(0);
   const rerender = () => setVer((v) => v + 1);
-  const beats = beatsRef.current;
+  const beats = beatsRef.current[pass];
   const lyr = lyrRef.current;
   const [wordMode, setWordMode] = useState(false);
   const [flash, setFlash] = useState(false);
   const [copied, setCopied] = useState("");
   const [error, setError] = useState("");
 
-  const clipTime = useCallback(() => r3((audio.current?.currentTime ?? 0) - GB.clip.startSec), []);
+  const clipTime = useCallback(() => r3(Math.max(0,(audio.current?.currentTime ?? 0)-GB.clip.startSec)), []);
 
   // live time
   useEffect(() => {
@@ -95,6 +99,19 @@ export default function Tapper() {
     if (a) a.currentTime = Math.max(GB.clip.startSec, Math.min(a.duration || Infinity, a.currentTime + d));
   }, []);
 
+  const seekTo = (t: number) => {
+    const a=audio.current;
+    if(a&&a.readyState>=1)a.currentTime=Math.min(a.duration,GB.clip.startSec+Math.max(0,t));
+  };
+
+  const chooseLine = (index: number, jump=false) => {
+    const previous=lyrRef.current;
+    lyrHist.current.push(previous);
+    lyrRef.current={...previous,line:index,word:0};
+    if(jump)seekTo((previous.marks[index].start??lines[index].start)-.85);
+    rerender();
+  };
+
   const pulse = () => {
     setFlash(true);
     window.setTimeout(() => setFlash(false), 90);
@@ -104,8 +121,8 @@ export default function Tapper() {
     const t = clipTime();
     pulse();
     if (mode === "beats") {
-      beatsRef.current = [...beatsRef.current, t].sort((x, y) => x - y);
-      beatHist.current.push(t);
+      beatsRef.current[pass] = [...beatsRef.current[pass], t].sort((x, y) => x - y);
+      beatHist.current[pass].push(t);
       rerender();
       return;
     }
@@ -120,7 +137,7 @@ export default function Tapper() {
       m.start = t;
       m.words[0] = t;
       const prev = marks[line - 1];
-      if (prev && (prev.end == null || prev.endAuto)) {
+      if (prev && prev.start != null && (prev.end == null || prev.endAuto)) {
         prev.end = r3(t - 0.05);
         prev.endAuto = true;
       }
@@ -139,13 +156,15 @@ export default function Tapper() {
     }
     lyrRef.current = { marks, line, word };
     rerender();
-  }, [clipTime, lines.length, mode, wordMode]);
+  }, [clipTime, lines.length, mode, pass, wordMode]);
 
   const markEnd = useCallback(() => {
     const t = clipTime();
     const s = lyrRef.current;
     const idx = s.word > 0 ? s.line : s.line - 1;
     if (idx < 0 || idx >= s.marks.length) return;
+    const start=s.marks[idx].start;
+    if(start==null||t<=start)return;
     lyrHist.current.push(s);
     const marks = s.marks.map((m) => ({ ...m, words: [...m.words] }));
     marks[idx].end = t;
@@ -154,20 +173,34 @@ export default function Tapper() {
     rerender();
   }, [clipTime]);
 
+  const markPhrase = useCallback(() => {
+    const s=lyrRef.current;
+    const idx=s.word>0?s.line:s.line-1;
+    const m=s.marks[idx];
+    const t=clipTime();
+    if(!m || m.start==null || t<=m.start || (!m.endAuto && m.end!=null && t>=m.end))return;
+    if(m.phrases.some(other=>Math.abs(other-t)<.04))return;
+    lyrHist.current.push(s);
+    const marks=s.marks.slice();
+    marks[idx]={...m,phrases:[...m.phrases,t].sort((a,b)=>a-b)};
+    lyrRef.current={...s,marks};
+    pulse();rerender();
+  }, [clipTime]);
+
   const undo = useCallback(() => {
     if (mode === "beats") {
-      const lastTap = beatHist.current.pop();
+      const lastTap = beatHist.current[pass].pop();
       if (lastTap == null) return;
-      const b = beatsRef.current;
+      const b = beatsRef.current[pass];
       const i = b.lastIndexOf(lastTap);
-      if (i >= 0) beatsRef.current = [...b.slice(0, i), ...b.slice(i + 1)];
+      if (i >= 0) beatsRef.current[pass] = [...b.slice(0, i), ...b.slice(i + 1)];
     } else {
       const prev = lyrHist.current.pop();
       if (!prev) return;
       lyrRef.current = prev;
     }
     rerender();
-  }, [mode]);
+  }, [mode,pass]);
 
   // keyboard: Space tap · Z undo · E end line · K play/pause · ←/→ seek
   useEffect(() => {
@@ -186,6 +219,9 @@ export default function Tapper() {
       } else if ((e.key === "e" || e.key === "E") && mode === "lyrics") {
         e.preventDefault();
         markEnd();
+      } else if (e.key.toLowerCase()==="p" && mode==="lyrics") {
+        e.preventDefault();
+        if(!e.repeat)markPhrase();
       } else if (e.key === "k" || e.key === "K") {
         e.preventDefault();
         togglePlay();
@@ -204,20 +240,25 @@ export default function Tapper() {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [tap, undo, markEnd, togglePlay, seekBy, mode]);
+  }, [tap, undo, markEnd, markPhrase, togglePlay, seekBy, mode]);
 
   const json = useMemo(() => {
     const out = {
-      leadInBeats: beats.length ? beats : GB.leadInBeats,
-      lyrics: lines.map((l, i) => {
-        const m = lyr.marks[i];
-        const nextStart = lyr.marks[i + 1]?.start;
-        const start = m?.start ?? l.start;
-        const end = m?.end ?? (nextStart != null ? r3(nextStart - 0.05) : l.end);
-        const words = m && m.words.length > 1 && m.words.every((w) => w != null) ? (m.words as number[]) : undefined;
-        const line: { id: LineId; text: string; start: number; end: number; words?: number[] } = { id: l.id, text: l.text, start, end };
-        if (words) line.words = words;
-        return line;
+      leadInBeats: beatsRef.current.intro.length ? beatsRef.current.intro : GB.leadInBeats,
+      act2: {leadInBeats:beatsRef.current.verseTwo.length ? beatsRef.current.verseTwo : GB.act2.leadInBeats},
+      lyrics: lines.flatMap((l, i) => {
+        const m = lyrRef.current.marks[i];
+        if(m.start==null&&!GB.lyrics.some(cue=>cue.id===l.id))return [];
+        const start=m.start??l.start;
+        const nextStart=lyrRef.current.marks[i+1]?.start;
+        const duration=l.end-l.start;
+        const end=m.end!=null&&m.end>start?m.end:m.start!=null&&nextStart!=null&&nextStart>start+.10?r3(nextStart-.05):r3(start+duration);
+        const source=m.phrases.length?m.phrases:(l.phrases??[]).map(p=>r3(start+p-l.start));
+        const timing:LyricTiming={id:l.id,start,end,phrases:source.filter(p=>p>start&&p<end)};
+        if (m.words.length && m.words.every((word) => word != null)) timing.words=m.words as number[];
+        else if(l.words)timing.words=l.words.map(w=>r3(start+w-l.start));
+        if(l.emphasis)timing.emphasis=l.emphasis;
+        return [timing];
       }),
     };
     return JSON.stringify(out, null, 2);
@@ -227,7 +268,7 @@ export default function Tapper() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(json);
-      setCopied("Copied — paste over leadInBeats / lyrics in src/songs/goldenBrown/config.ts");
+      setCopied("Copied. Replace leadInBeats, act2.leadInBeats, and lyrics in config.ts.");
     } catch {
       const ta = document.querySelector<HTMLTextAreaElement>(".gbt-json");
       ta?.select();
@@ -244,7 +285,7 @@ export default function Tapper() {
 
       <audio
         ref={audio}
-        src={GB.clip.src}
+        src={publicMedia(GB.clip.src)}
         preload="auto"
         onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
         onPause={() => setPlaying(false)}
@@ -292,6 +333,11 @@ export default function Tapper() {
               words {wordMode ? "on" : "off"}
             </button>
           )}
+          {mode === "lyrics" && <button type="button" onClick={()=>chooseLine(4,true)}>cue verse two</button>}
+          {mode === "beats" && <>
+            <button type="button" className={pass==="intro"?"on":""} onClick={()=>{setPass("intro");seekTo(0);}}>intro</button>
+            <button type="button" className={pass==="verseTwo"?"on":""} onClick={()=>{setPass("verseTwo");seekTo(GB.act2.leadInBeats[0]-1);}}>verse two</button>
+          </>}
         </div>
         <button
           type="button"
@@ -305,9 +351,9 @@ export default function Tapper() {
         </button>
         <div className="gbt-row">
           <button type="button" onClick={undo}>undo (Z)</button>
-          {mode === "lyrics" && <button type="button" onClick={markEnd}>end line (E)</button>}
+          {mode === "lyrics" && <><button type="button" onClick={markPhrase}>phrase split (P)</button><button type="button" onClick={markEnd}>end line (E)</button></>}
           {mode === "beats" ? (
-            <button type="button" onClick={() => { beatsRef.current = []; beatHist.current = []; rerender(); }}>clear beats</button>
+            <button type="button" onClick={() => { beatsRef.current[pass] = []; beatHist.current[pass] = []; rerender(); }}>clear this pass</button>
           ) : (
             <button type="button" onClick={() => { lyrRef.current = freshLyrics(lines); lyrHist.current = []; rerender(); }}>clear lyrics</button>
           )}
@@ -315,7 +361,7 @@ export default function Tapper() {
         <p className="gbt-help">
           {mode === "beats"
             ? "Tap on every lead-in beat (the extra beat before each group of three). Use 0.5x / 0.75x to make it easier."
-            : "Tap at the start of each line (with words on: every word). E marks a line's end; otherwise it ends just before the next line."}{" "}
+            : "Tap the line start (or each word). P marks the next phrase, E ends the line. Select any row to resume tapping there."}{" "}
           Keys: <kbd>Space</kbd> tap · <kbd>Z</kbd> undo · <kbd>K</kbd> play · <kbd>←</kbd>/<kbd>→</kbd> seek
         </p>
       </div>
@@ -340,6 +386,7 @@ export default function Tapper() {
                 <th>line</th>
                 <th>start</th>
                 <th>end</th>
+                <th>phrases</th>
                 <th>words</th>
               </tr>
             </thead>
@@ -349,7 +396,7 @@ export default function Tapper() {
                 return (
                   <tr key={l.id} className={lyr.line === i ? "cur" : ""}>
                     <td>
-                      {l.id}
+                      <button type="button" className="gbt-line-select" onClick={()=>chooseLine(i)} aria-label={`Tap from ${l.id}`}>{l.id}</button>
                       <div className="gbt-words">{l.text}</div>
                     </td>
                     <td>{fmt(m?.start)}</td>
@@ -357,6 +404,7 @@ export default function Tapper() {
                       {fmt(m?.end)}
                       {m?.endAuto ? "*" : ""}
                     </td>
+                    <td>{m.phrases.length?m.phrases.map(fmt).join(" / "):fmt(null)}</td>
                     <td className="gbt-words">{m?.words.map((w) => fmt(w)).join(" ")}</td>
                   </tr>
                 );

@@ -29,7 +29,7 @@ export interface DevTools {
   dispose(): void;
 }
 
-export function createDevTools(root: HTMLElement, cues: ResolvedCues, onSeek: (t: number) => void, onPause: (paused: boolean) => void): DevTools {
+export function createDevTools(root: HTMLElement, cues: ResolvedCues, onSeek: (t: number, play: boolean) => void, onPause: (paused: boolean) => void): DevTools {
   const el = document.createElement("div");
   el.className = "gb-dev";
   el.innerHTML = `
@@ -58,14 +58,24 @@ export function createDevTools(root: HTMLElement, cues: ResolvedCues, onSeek: (t
       ["slide", c.mid],
       ["L3", c.l3.start],
       ["L4", c.l4.start],
-      ["end", c.endStart],
+      ["Act 1 end", c.endStart],
+      ["wash", c.act2.matchStart + 0.15],
+      ["L5", c.l5.start],
+      ["sailing", c.act2.matchEnd],
+      ["L6 eyes", c.l6.start],
+      ["mast", (c.act2.turnStart + c.act2.turnEnd) / 2],
+      ["smile", c.act2.turnEnd],
+      ["L7 coast", c.act2.coastStart + 0.75],
+      ["hands", c.act2.handsStart],
+      ["L8 wind", c.act2.windStart],
+      ["hold", c.complete],
     ];
     jumps.replaceChildren(
       ...marks.map(([name, t]) => {
         const b = document.createElement("button");
         b.type = "button";
         b.textContent = name;
-        b.addEventListener("click", () => onSeek(Math.max(0, t - (name === "start" ? 0 : 0.6))));
+        b.addEventListener("click", () => onSeek(t, !paused));
         return b;
       }),
     );
@@ -75,10 +85,11 @@ export function createDevTools(root: HTMLElement, cues: ResolvedCues, onSeek: (t
   range.addEventListener("input", () => {
     scrubbing = true;
     time.textContent = Number(range.value).toFixed(3);
+    onSeek(Number(range.value), false);
   });
   range.addEventListener("change", () => {
     scrubbing = false;
-    onSeek(Number(range.value));
+    onSeek(Number(range.value), !paused);
   });
   pauseBtn.addEventListener("click", () => {
     paused = !paused;

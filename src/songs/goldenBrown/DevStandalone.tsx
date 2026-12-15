@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { resolveCues } from "./config";
 import { mountGoldenBrown, prepareGoldenBrown } from "./scene";
 
 /**
@@ -10,8 +11,8 @@ export default function GoldenBrownDev({ started, startAt }: { started: boolean;
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void prepareGoldenBrown();
-  }, []);
+    if(startAt<resolveCues().act2.matchEnd)void prepareGoldenBrown();
+  }, [startAt]);
 
   useEffect(() => {
     const host = ref.current;

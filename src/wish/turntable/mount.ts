@@ -9,7 +9,7 @@ import {
   buildTurntable,
 } from "./buildTurntable";
 import { computeGeometry, computeSchedule } from "./geometry";
-import { queryTurntableElements, renderTurntableScene } from "./scene";
+import { loadTurntableCover, queryTurntableElements, renderTurntableScene } from "./scene";
 import type { TurntableCtx, TurntableRuntime } from "./types";
 import type { TL } from "../context";
 
@@ -80,6 +80,7 @@ export function mountTurntable(options: TurntableMountOptions): TurntableHandle 
   const viewport = readSize();
   const geo = computeGeometry(cfg, viewport.W, viewport.H);
   root.innerHTML = renderTurntableScene(cfg, geo);
+  loadTurntableCover(root, cfg.label.image);
   const els = queryTurntableElements(root);
 
   const audio = new TurntableAudio(cfg.audio);

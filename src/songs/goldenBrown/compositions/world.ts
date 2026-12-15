@@ -31,7 +31,9 @@ export interface WorldInfo {
   extents: Extents;
 }
 
-const F_SKY = 0.04;
+export const MEADOW_SKY_PARALLAX = 0.04;
+export const MEADOW_HORIZON = 0.085;
+const F_SKY = MEADOW_SKY_PARALLAX;
 
 export function worldInfo(A: number): WorldInfo {
   const W = GB.world;
@@ -73,7 +75,7 @@ export function buildWorld(env: BuildEnv): { shot: Shot; info: WorldInfo } {
   const { D, knight, girl, head, sun } = info;
   const ext = info.extents;
   const d: Drawable[] = [];
-  const HZ = 0.085; // far horizon line (far-layer space)
+  const HZ = MEADOW_HORIZON;
 
   // --------------------------------------------------------------- sky
   d.push(

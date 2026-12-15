@@ -1,4 +1,7 @@
 import type { TurntableConfig, TurntableElements, TurntableGeometry } from "./types";
+import { publicMedia } from "../../utils/publicMedia";
+
+const missingLabelWarnings = new Set<string>();
 
 const XML: Record<string, string> = {
   "&": "&amp;",
@@ -70,6 +73,12 @@ function baseSvg(cfg: TurntableConfig, geo: TurntableGeometry): string {
     `<text x="0" y="-44" text-anchor="middle" class="tt-label-title" font-size="22" letter-spacing="2.4" fill="${P.labelInk}">${esc(cfg.label.title)}</text>` +
     `<text x="0" y="-27" text-anchor="middle" class="tt-label-side" font-size="10.5" letter-spacing="1.9" fill="${P.labelInk}" opacity="0.8">${esc(cfg.label.side)}</text>` +
     `<text x="0" y="56" text-anchor="middle" class="tt-label-footer" font-size="23" font-style="italic" fill="${P.labelPink}">${esc(cfg.label.footer)}</text>` +
+    `<g data-tt="cover" visibility="hidden" clip-path="url(#tt-label-circle)">` +
+    `<image x="${-labelRadius}" y="${-labelRadius}" width="${labelRadius * 2}" height="${labelRadius * 2}" preserveAspectRatio="xMidYMid slice"/>` +
+    `<circle r="${labelRadius}" fill="url(#tt-label-gloss)"/>` +
+    `<circle r="${labelRadius}" fill="url(#tt-label-edge)"/>` +
+    `<circle r="${spindleRadius + 2}" fill="${P.vinylInner}"/>` +
+    `</g>` +
     `</g>`;
 
   // ------------------------------------------------------- plinth + controls
@@ -182,6 +191,12 @@ function baseSvg(cfg: TurntableConfig, geo: TurntableGeometry): string {
     `<radialGradient id="tt-label-grad" cx="38%" cy="32%" r="82%">` +
     `<stop offset="0" stop-color="${P.labelCream}"/><stop offset="0.68" stop-color="${P.labelCream}"/><stop offset="1" stop-color="${P.labelCreamDark}"/>` +
     `</radialGradient>` +
+    `<clipPath id="tt-label-circle"><circle r="${labelRadius}"/></clipPath>` +
+    `<linearGradient id="tt-label-gloss" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="${P.cream}" stop-opacity="0.27"/><stop offset="0.56" stop-color="${P.cream}" stop-opacity="0"/>` +
+    `</linearGradient>` +
+    `<radialGradient id="tt-label-edge"><stop offset="0.76" stop-color="${P.labelInk}" stop-opacity="0"/>` +
+    `<stop offset="1" stop-color="${P.labelInk}" stop-opacity="0.35"/></radialGradient>` +
     `<radialGradient id="tt-contact-grad" cx="50%" cy="50%" r="50%">` +
     `<stop offset="0" stop-color="${P.contactShadow}" stop-opacity="0.58"/><stop offset="0.72" stop-color="${P.contactShadow}" stop-opacity="0.34"/><stop offset="1" stop-color="${P.contactShadow}" stop-opacity="0"/>` +
     `</radialGradient>` +
@@ -303,6 +318,19 @@ export function renderTurntableScene(cfg: TurntableConfig, geo: TurntableGeometr
     armSvg(cfg, geo) +
     `</div>`;
   return warm + unit;
+}
+
+export function loadTurntableCover(root: HTMLElement, src: string): void {
+  const group = root.querySelector('[data-tt="cover"]');
+  const image = group?.querySelector("image");
+  if (!src || !group || !image) return;
+  image.addEventListener("load", () => group.removeAttribute("visibility"), { once: true });
+  image.addEventListener("error", () => {
+    if (missingLabelWarnings.has(src)) return;
+    missingLabelWarnings.add(src);
+    console.warn(`[turntable] Cover art unavailable at ${src}; using the illustrated label.`);
+  }, { once: true });
+  image.setAttribute("href", publicMedia(src));
 }
 
 /** Resolve the data-tt nodes created by renderTurntableScene(). */

@@ -54,8 +54,7 @@ export function buildMaster(c: ResolvedCues, st: SceneState): TL {
   tl.to(st, { swirl: 1, duration: 2.2, ease: E.soft }, c.l3.start);
   tl.to(st, { pull: 1, duration: d(c.pullEnd - c.pullStart, 0.5), ease: E.soft }, c.pullStart);
 
-  // the ending: bloom to white while the clip fades out
-  tl.to(st, { endWhite: 1, duration: d(c.endBloom, 0.2), ease: "power2.in" }, c.endStart);
+  // The shared clock continues through both acts; no ending cue takes over the audio.
   tl.to({}, { duration: 0.01 }, c.complete + 0.5);
   return tl;
 }

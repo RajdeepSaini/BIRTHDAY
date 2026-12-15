@@ -45,6 +45,16 @@ export function peekBuilt(w: number, h: number): Built | null {
   return cache && cache.key === keyOf(w, h) ? cache : null;
 }
 
+/** No meadow canvas remains resident during the sea hold. Dev seeks rebuild it. */
+export function releaseGoldenBrown(built: Built): void {
+  if (cache === built) cache = null;
+  for (const shot of [...built.comps, built.world.shot]) {
+    for (const drawable of shot.drawables) {
+      if (drawable.kind === "layer") drawable.layer.canvas.width = drawable.layer.canvas.height = 1;
+    }
+  }
+}
+
 const schedule = (fn: () => void) => {
   if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(fn, { timeout: 120 });
   else window.setTimeout(fn, 16);

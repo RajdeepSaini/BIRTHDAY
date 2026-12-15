@@ -15,14 +15,13 @@ export const GOLDEN_BROWN_CLIP = {
   startSec: 0,
   /**
    * Safety end inside the source file (seconds, clamped to the file length).
-   * The scene itself fades the clip out at LINE_4.end, so this only matters if
-   * the scene never reaches its ending.
+   * Neither act stops the source. The supplied recording ends at about 206.76 s.
    */
   endSec: 210,
   /** Fade-in when the needle drops. */
   fadeInMs: 600,
-  /** Fade-out the scene applies at LINE_4.end (it also sets the white bloom length). */
-  fadeOutMs: 2400,
+  /** No scheduled fade over the end of the original recording. */
+  fadeOutMs: 0,
   volume: 0.62,
 };
 

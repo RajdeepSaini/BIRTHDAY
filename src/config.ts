@@ -747,6 +747,7 @@ export const WISH = {
 
     // Tiny invented label copy — no real label, artist or brand.
     label: {
+      image: "/img/golden-brown-label.jpg",
       title: "VELVET HOURS",
       side: "SIDE A · 33.3 RPM",
       footer: "for you, always",

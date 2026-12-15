@@ -1,4 +1,5 @@
 import { sfx } from "./sfx";
+import { publicMedia } from "../utils/publicMedia";
 
 /**
  * Reusable WebAudio clip player.
@@ -94,7 +95,7 @@ export class ClipPlayer {
     if (existing) return existing;
 
     const request = (async () => {
-      const response = await fetch(src);
+      const response = await fetch(publicMedia(src));
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const bytes = await response.arrayBuffer();
       return await ctx.decodeAudioData(bytes);

@@ -4,6 +4,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  overflow: clip;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -19,6 +20,23 @@
   height: 100%;
   display: block;
   opacity: 0;
+}
+
+.gb-act2,.gb-sea-webgl,.gb-sea-fx,.gb-stills {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.gb-act2::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 46%, transparent 33%, rgba(58, 26, 12, .20) 82%, rgba(58, 26, 12, .36));
+  pointer-events: none;
 }
 
 /* "golden brown": the palette deepens into honey light (multiply) … */

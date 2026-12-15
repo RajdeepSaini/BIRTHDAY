@@ -109,6 +109,21 @@
 .gbt-lines tr.cur {
   background: rgba(168, 52, 79, 0.28);
 }
+.gbt button.gbt-line-select {
+  border: 0;
+  background: transparent;
+  padding: 0 0 3px;
+  color: #f6cfa7;
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+.gbt button.gbt-line-select:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+.gbt button.gbt-line-select:hover {
+  color: #fff5e3;
+}
 .gbt-words {
   opacity: 0.75;
   word-break: break-word;

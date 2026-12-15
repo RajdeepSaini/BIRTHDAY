@@ -2,18 +2,21 @@ import "./scene.css";
 import { clipPlayer } from "../../audio/clipPlayer";
 import { grainDataUri } from "../../engine/color";
 import type { TL } from "../../wish/context";
+import type { MatchPoints, VoyageSurface } from "./act2/contracts";
+import { matchMeadow, meadowWash } from "./act2/match";
+import { worldInfo } from "./compositions/world";
 import { GOLDEN_BROWN as GB, resolveCues, type ResolvedCues } from "./config";
 import { createDevTools, isDev, type DevTools } from "./devtools";
-import { createFrame, direct } from "./director";
+import { createFrame, createVoyageFrame, direct, directVoyage } from "./director";
 import { drawShot, setDebugSkip, View } from "./engine/layers";
 import { vignette } from "./engine/lighting";
 import { TapBursts } from "./engine/particles";
 import { LEVELS, QualityGovernor } from "./engine/quality";
-import { clamp, hash01, wind } from "./engine/rng";
+import { clamp, hash01, lerp, smoothstep, wind } from "./engine/rng";
 import type { Cam, FrameCtx, QualityLevel, Shot } from "./engine/types";
 import { Interaction } from "./interaction";
 import { buildLyrics } from "./lyrics";
-import { peekBuilt, prepareGoldenBrown, type Built } from "./prepare";
+import { peekBuilt, prepareGoldenBrown, releaseGoldenBrown, type Built } from "./prepare";
 import { buildMaster, createState } from "./timeline";
 
 /**
@@ -28,14 +31,7 @@ import { buildMaster, createState } from "./timeline";
  * ============================================================================
  */
 
-/**
- * ======================== NEXT-SECTION HOOK ========================
- * Called once when the scene has bloomed to white after LINE_4 (the clip has
- * faded out). The title card / message screen plug in here — they are NOT
- * built yet. Pass `onSceneComplete` to mountGoldenBrown, or listen for the
- * window event "goldenBrown:complete".
- * ===================================================================
- */
+/** Legacy completion signal used by DevStandalone only. */
 export function onSceneComplete(root: HTMLElement) {
   root.setAttribute("data-scene-complete", "true");
   window.dispatchEvent(new CustomEvent("goldenBrown:complete", { detail: { root } }));
@@ -49,7 +45,8 @@ export interface GoldenBrownOptions {
   ownsAudio?: boolean;
   /** Dev: start at this clip time (seconds). */
   startAt?: number;
-  /** The next-section hook (see onSceneComplete above). */
+  onActComplete?: (act: 1 | 2) => void;
+  /** Legacy standalone callback, called when the final built act reaches its hold. */
   onSceneComplete?: (root: HTMLElement) => void;
 }
 
@@ -84,6 +81,8 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
   root.className = "gb-root";
   root.setAttribute("data-golden-brown", "");
   root.style.zIndex = String(opts.zIndex ?? 90);
+  const seaHost=div("gb-act2",root);
+  seaHost.style.visibility="hidden";
   const canvas = document.createElement("canvas");
   canvas.className = "gb-canvas";
   root.appendChild(canvas);
@@ -96,7 +95,7 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
   const white = div("gb-white", root);
   opts.host.appendChild(root);
 
-  const g = canvas.getContext("2d", { alpha: false }) as CanvasRenderingContext2D;
+  const g = canvas.getContext("2d") as CanvasRenderingContext2D;
   const buffer = document.createElement("canvas");
   const bg = buffer.getContext("2d", { alpha: false }) as CanvasRenderingContext2D;
 
@@ -112,7 +111,15 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
   let cues: ResolvedCues = resolveCues();
   let master: TL = buildMaster(cues, st);
   const frame = createFrame();
+  const voyageFrame=createVoyageFrame();
+  const match:MatchPoints={horizon:.54,sunX:.5,sunY:.45,radius:.024};
+  const wash=meadowWash();
+  const seaAbort=new AbortController();
+  let sea:VoyageSurface|null=null;
+  let preparingSea=false,usingStills=reduced,seaVisible=false,seaOnly=false;
+  let fallbackWarned=false;
   let built: Built | null = null;
+  let buildingKey="";
   let cssW = 1;
   let cssH = 1;
   let disposed = false;
@@ -122,10 +129,15 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
     cssH = root.clientHeight || window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, GB.quality.renderDprCap) * q.renderScale;
     view.resize(cssW, cssH, dpr);
-    canvas.width = view.W;
-    canvas.height = view.H;
-    buffer.width = view.W;
-    buffer.height = view.H;
+    if(!seaOnly){
+      canvas.width = view.W;
+      canvas.height = view.H;
+      buffer.width = view.W;
+      buffer.height = view.H;
+    }
+    const info=worldInfo(view.A);
+    matchMeadow(match,info.cams.wide,info,view.A);
+    sea?.resize(cssW,cssH);
   };
 
   const rebuildTimeline = () => {
@@ -136,6 +148,7 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
   };
 
   const ensureBuilt = () => {
+    if(seaOnly)return;
     const ready = peekBuilt(cssW, cssH);
     if (ready) {
       built = ready;
@@ -143,14 +156,45 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
     }
     const w = cssW;
     const h = cssH;
+    const key=`${w}x${h}`;
+    if(key===buildingKey)return;
+    buildingKey=key;
     void prepareGoldenBrown(w, h).then((b) => {
-      if (!disposed && Math.round(w) === Math.round(cssW) && Math.round(h) === Math.round(cssH)) built = b;
+      if(buildingKey===key)buildingKey="";
+      if (!disposed && !seaOnly && Math.round(w) === Math.round(cssW) && Math.round(h) === Math.round(cssH)) built = b;
+      else if(!disposed && seaOnly)releaseGoldenBrown(b);
     });
   };
 
+  const mountSea=(surface: VoyageSurface)=>{
+    if(disposed){surface.dispose();return;}
+    sea=surface;
+    sea.resize(cssW,cssH);
+    root.dataset.sea=usingStills?"stills":"webgl";
+  };
+  const fallbackSea=(why?: unknown)=>{
+    if(disposed)return;
+    if(why && !fallbackWarned){fallbackWarned=true;console.warn("[golden-brown] Live sea unavailable; using the illustrated stills.",why);}
+    usingStills=true;
+    sea?.dispose();
+    sea=null;
+    void import("./act2/stills").then(({prepareStills})=>prepareStills(seaHost,seaAbort.signal)).then(mountSea).catch(error=>{
+      if(!disposed)console.warn("[golden-brown] Could not prepare the static sea.",error);
+    });
+  };
+  const prepareSea=()=>{
+    if(preparingSea)return;
+    preparingSea=true;
+    if(reduced){fallbackSea();return;}
+    void import("./act2/runtime").then(({prepareVoyage})=>prepareVoyage({
+      host:seaHost,signal:seaAbort.signal,onContextLost:()=>{if(sea&&!usingStills)fallbackSea("WebGL context lost");},
+    })).then(mountSea).catch(error=>{if(!disposed)fallbackSea(error);});
+  };
+
+  seaOnly=(opts.startAt??0)>=cues.act2.matchEnd;
   sizeCanvas();
   rebuildTimeline();
-  ensureBuilt();
+  if(seaOnly)prepareSea(); else ensureBuilt();
 
   // ----------------------------------------------------------- clock
   let lastT = opts.startAt ?? 0;
@@ -199,17 +243,27 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
     return lastT;
   };
 
-  let fadeIssued = false;
-  let completed = false;
+  let act1Complete = (opts.startAt ?? 0) > cues.endStart;
+  let act2Complete = false;
 
-  const seek = (t: number) => {
+  const announceAct = (act: 1 | 2) => {
+    opts.onActComplete?.(act);
+    window.dispatchEvent(new CustomEvent("goldenBrown:actComplete", { detail: { act, root } }));
+    if (act === 2 && opts.onSceneComplete) {
+      opts.onSceneComplete(root);
+      onSceneComplete(root);
+    }
+  };
+
+  const seek = (t: number, play=true) => {
     lastT = t;
     fbBase = t;
     fbPerf = performance.now();
     fallback = false;
     waitingSince = performance.now();
-    fadeIssued = t >= cues.endStart;
-    completed = t >= cues.complete;
+    sea?.clearTaps();
+    if (t<cues.act2.matchEnd && seaOnly){ seaOnly=false;sizeCanvas();ensureBuilt(); }
+    if(!play){if(clipPlayer.getStatus()!=="idle")clipPlayer.stop();return;}
     void clipPlayer.play({
       src: clip.src,
       startSec: clip.startSec + t,
@@ -224,6 +278,7 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
   // ----------------------------------------------------------- interaction
   const taps = new TapBursts(GB.particles.tapPool, [GB.palette.petalPink, GB.palette.petalCream, GB.palette.petalBlush, GB.palette.petalGold], GB.palette.light);
   const interaction = new Interaction(root, (x, y) => {
+    if(sea && lastT>=cues.act2.matchStart){sea.tap(x,y,lastT-cues.act2.matchStart);return;}
     taps.spawn(x * view.dpr, y * view.dpr, reduced ? 6 : GB.interaction.tapBurst, (view.dpr * view.cssH) / 820);
   });
 
@@ -234,9 +289,9 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
     devtools = createDevTools(
       root,
       cues,
-      (t) => {
-        paused = false;
-        seek(t);
+      (t, play) => {
+        paused = !play;
+        seek(t,play);
       },
       (p) => {
         paused = p;
@@ -269,26 +324,66 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
 
   let raf = 0;
   let lastTs = 0;
-  let stopAt = 0;
+  let lastPausedT=NaN;
+  let grainFrame=-1;
+  const overlayGrain=(t:number)=>{
+    if(reduced)return;
+    const n=Math.floor(t*18);
+    if(n===grainFrame)return;
+    grainFrame=n;
+    grain.style.transform=`translate3d(${(hash01(n)*80-40).toFixed(1)}px, ${(hash01(n+7)*80-40).toFixed(1)}px, 0)`;
+  };
   const loop = (ts: number) => {
     raf = requestAnimationFrame(loop);
     const dtMs = lastTs ? ts - lastTs : 16.7;
     lastTs = ts;
-    if (!reduced && governor.sample(dtMs, ts)) {
+    const t = now();
+    if (!paused && !seaOnly && !reduced && governor.sample(dtMs, ts)) {
       q = effQ();
       sizeCanvas();
     }
-    const t = now();
+    if(t>=GB.act2.timing.prepareAt)prepareSea();
     master.time(clamp(t, 0, master.duration()));
     const dt = Math.min(0.1, dtMs / 1000);
 
-    if (!built) {
-      // still pre-rendering (only if the ritual was skipped): hold on white once the clip has started
-      setOpacity(white, "white", t >= cues.whiteStart ? Math.max(st.white, Math.min(1, (t - cues.whiteStart) / 0.6)) : 0);
-      devtools?.update(t, "preparing", governor.level);
+    const inSea=Boolean(sea)&&t>=cues.act2.matchStart;
+    if(inSea!==seaVisible){
+      seaVisible=inSea;seaHost.style.visibility=inSea?"visible":"hidden";
+      root.dataset.act=inSea?"2":"1";
+    }
+    const activeSea=inSea && t>=cues.act2.matchEnd;
+    if(activeSea && sea){
+      if(!seaOnly || built){
+        seaOnly=true;
+        if(built)releaseGoldenBrown(built);
+        built=null;
+        canvas.width=canvas.height=buffer.width=buffer.height=1;
+      }
+      if(last.canvas!=="0"){last.canvas="0";canvas.style.opacity="0";}
+      directVoyage(voyageFrame,t,cues);
+      interaction.update(dt,!usingStills && voyageFrame.look>.001);
+      sea.render(voyageFrame,match,interaction.look.x,interaction.look.y,paused?250:dtMs);
+      setOpacity(white,"white",0);
+      setOpacity(bloom,"bloom",usingStills?0:voyageFrame.bloom);
+      setOpacity(honey,"honey",voyageFrame.honey);
+      setOpacity(glow,"glow",.21+voyageFrame.gust*.13+voyageFrame.pulse*GB.act2.effects.pulse);
+      overlayGrain(t);
+      devtools?.update(t,voyageFrame.shot,sea.quality);
+      if(!act1Complete){act1Complete=true;announceAct(1);}
+      if(!act2Complete&&t>=cues.complete){act2Complete=true;announceAct(2);}
       return;
     }
 
+    if (!built) {
+      // A direct seek into Act 2 never borrows the opening act's white reveal.
+      const waitingForSea=t>=cues.act2.matchStart;
+      setOpacity(white, "white", !waitingForSea&&t>=cues.whiteStart ? Math.max(st.white, Math.min(1, (t - cues.whiteStart) / 0.6)) : 0);
+      devtools?.update(t,waitingForSea?"preparing sea":"preparing",governor.level);
+      return;
+    }
+
+    if(paused && lastPausedT===t && !inSea && Math.abs(interaction.look.x)+Math.abs(interaction.look.y)<.0001)return;
+    lastPausedT=paused?t:NaN;
     direct(frame, t, st, cues, built.comps, built.world.shot, built.world.info, reduced);
     interaction.update(dt, !reduced && frame.lookEnabled && st.look > 0.01);
     if (!reduced) {
@@ -299,6 +394,12 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
     fc.t = t;
     fc.lt = t - frame.since;
     fc.wind = wind(t);
+    if(inSea&&sea){
+      directVoyage(voyageFrame,t,cues);
+      matchMeadow(match,frame.cam,built.world.info,view.A);
+      fc.wind*=1+GB.act2.wind.matchGrass*Math.sin(voyageFrame.wash*Math.PI);
+      sea.render(voyageFrame,match,0,0,paused?250:dtMs);
+    }
     fc.q = q;
 
     const showCanvas = frame.section !== "pre" || t >= cues.whiteFull - 0.05 ? "1" : "0";
@@ -321,33 +422,21 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
     }
     taps.update(dt, (view.dpr * view.cssH) / 820);
     taps.draw(g);
+    if(inSea)wash(g,bg,view.W,view.H,match,voyageFrame.wash,voyageFrame.t,reduced,q.secondary);
 
     // overlays (opacity only)
     setOpacity(white, "white", frame.white);
     setOpacity(bloom, "bloom", frame.bloom);
-    setOpacity(honey, "honey", st.honey * 0.46);
-    setOpacity(glow, "glow", 0.08 + 0.22 * st.halo * (frame.section === "intro" ? 0 : 1) + 0.3 * st.honey);
-    if (!reduced) {
-      const n = Math.floor(t * 18);
-      grain.style.transform = `translate3d(${(hash01(n) * 80 - 40).toFixed(1)}px, ${(hash01(n + 7) * 80 - 40).toFixed(1)}px, 0)`;
-    }
+    const gradeMix=inSea?smoothstep(0,1,voyageFrame.wash):0;
+    setOpacity(honey, "honey", lerp(st.honey*0.46,voyageFrame.honey,gradeMix));
+    setOpacity(glow, "glow", lerp(0.08 + 0.22 * st.halo * (frame.section === "intro" ? 0 : 1) + 0.3 * st.honey,.21,gradeMix));
+    overlayGrain(t);
 
-    // the ending: fade the clip out at LINE_4.end, bloom to white, then hand off
-    if (!fadeIssued && t >= cues.endStart) {
-      fadeIssued = true;
-      clipPlayer.fadeOut(clip.fadeOutMs);
+    if (!act1Complete && t >= cues.endStart) {
+      act1Complete = true;
+      announceAct(1);
     }
-    if (!completed && t >= cues.complete) {
-      completed = true;
-      opts.onSceneComplete?.(root);
-      onSceneComplete(root);
-      if (!dev) stopAt = ts + 800;
-    }
-    if (stopAt && ts > stopAt) {
-      cancelAnimationFrame(raf);
-      raf = 0;
-    }
-    devtools?.update(t, `${frame.section}${frame.section === "intro" ? ` C${frame.compIndex + 1}` : ""}`, governor.level);
+    devtools?.update(t,inSea?"match":`${frame.section}${frame.section === "intro" ? ` C${frame.compIndex + 1}` : ""}`,inSea&&sea?sea.quality:governor.level);
   };
   raf = requestAnimationFrame(loop);
 
@@ -361,6 +450,7 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
       const h = root.clientHeight;
       if (Math.abs(w - cssW) < 2 && Math.abs(h - cssH) < 2) return;
       sizeCanvas();
+      lastPausedT=NaN;
       cues = resolveCues();
       rebuildTimeline();
       devtools?.setCues(cues);
@@ -378,8 +468,11 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
       window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
       interaction.dispose();
+      seaAbort.abort();
+      sea?.dispose();
       devtools?.dispose();
       master.kill();
+      if (opts.ownsAudio) clipPlayer.stop();
       root.remove();
       if (active === handle) active = null;
     },

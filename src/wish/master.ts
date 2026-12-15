@@ -61,12 +61,7 @@ export function finishSequence(
         mountGoldenBrown({
           host: ctx.stage,
           zIndex: ctx.z + 40,
-          // ================= NEXT-SECTION HOOK (title card / message screen) =================
-          // Fires once the scene has bloomed to white after LINE_4 (clip faded out).
-          // Mount the next section here. Also dispatched as window event "goldenBrown:complete".
-          onSceneComplete: () => {
-            /* next section mounts here */
-          },
+          // A later act can use onActComplete without taking ownership of the playing clip.
         });
       },
     });

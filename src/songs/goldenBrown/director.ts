@@ -1,7 +1,7 @@
 import { ROLL_FROM } from "./compositions/common";
 import type { WorldInfo } from "./compositions/world";
-import type { ResolvedCues } from "./config";
-import { easeOutSine, lerp, smoothstep } from "./engine/rng";
+import { GOLDEN_BROWN as GB, type ResolvedCues, type VoyageCamera, type VoyageShot } from "./config";
+import { clamp, easeOutSine, lerp, smoothstep } from "./engine/rng";
 import type { Cam, SceneState, Shot } from "./engine/types";
 
 /**
@@ -174,4 +174,115 @@ export function direct(
     }
   }
   return out;
+}
+
+const A = GB.act2;
+
+export interface VoyageFrame {
+  shot: VoyageShot;
+  camera: VoyageCamera;
+  t: number;
+  wash: number;
+  align: number;
+  boat: number;
+  wind: number;
+  swell: number;
+  gust: number;
+  pulse: number;
+  honey: number;
+  bloom: number;
+  soft: number;
+  land: number;
+  eyes: number;
+  smile: number;
+  pair: number;
+  reach: number;
+  look: number;
+}
+
+export function createVoyageFrame(): VoyageFrame {
+  return { shot:"match", camera: { ...A.cameras.match }, t:0, wash:0, align:1, boat:0, wind:0,
+    swell:1, gust:0, pulse:0, honey:0, bloom:0, soft:0, land:0, eyes:0, smile:0, pair:0, reach:0, look:0 };
+}
+
+const phase = (t: number, from: number, until: number) => clamp((t-from)/Math.max(.001,until-from),0,1);
+
+function voyageCamera(out: VoyageCamera, a: VoyageCamera, b: VoyageCamera, u: number) {
+  out.angle=lerp(a.angle,b.angle,u); out.radius=lerp(a.radius,b.radius,u);
+  out.height=lerp(a.height,b.height,u); out.x=lerp(a.x,b.x,u); out.y=lerp(a.y,b.y,u); out.z=lerp(a.z,b.z,u);
+  out.fov=lerp(a.fov,b.fov,u); out.sx=lerp(a.sx,b.sx,u); out.sy=lerp(a.sy,b.sy,u); out.portrait=lerp(a.portrait,b.portrait,u);
+}
+
+/** Act Two is a second reel on the same clock. Only framing stops at the hold. */
+export function directVoyage(f: VoyageFrame, t: number, c: ResolvedCues): VoyageFrame {
+  const d=c.act2, k=A.cameras, T=A.timing;
+  f.t=t-d.matchStart;
+  f.wash=phase(t,d.matchStart,d.matchEnd);
+  f.align=1-smoothstep(0,T.washAlign,f.wash);
+  f.boat=smoothstep(T.boatReveal[0],T.boatReveal[1],f.wash);
+  f.soft=f.land=f.eyes=f.smile=f.pair=f.pulse=f.reach=0;
+  f.look=1;
+  f.gust=smoothstep(d.windStart,d.windStart+T.windRise,t);
+  f.wind=lerp(A.wind.base,A.wind.strong,f.gust)+A.wind.gust*Math.sin(f.t*A.wind.gustRates[0])*Math.sin(f.t*A.wind.gustRates[1]);
+  f.swell=lerp(A.swell.base,A.swell.strong,f.gust);
+  f.honey=A.effects.honey+f.gust*A.effects.extraHoney;
+  const cut=t-d.eyesStart;
+  f.bloom=(1-smoothstep(0,cut<0?T.bloomIn:T.bloomOut,Math.abs(cut)))*A.effects.cutBloom;
+  if(t<d.eyesStart){
+    f.shot=t<d.matchEnd?"match":"sailing";
+    if(f.shot==="match") voyageCamera(f.camera,k.match,k.sail,smoothstep(T.washCamera,1,f.wash));
+    else voyageCamera(f.camera,k.sail,k.sailEnd,easeOutSine(phase(t,d.matchEnd,d.eyesStart)));
+    f.look=smoothstep(T.washLook,1,f.wash);
+    return f;
+  }
+  if(t<d.turnStart){
+    f.shot="eyes"; f.eyes=1; f.soft=A.staging.closeSoftness;
+    voyageCamera(f.camera,k.eyes,k.eyesEnd,smoothstep(d.eyesStart,d.turnStart,t));
+    f.look=1-smoothstep(d.turnStart-T.bloomOut,d.turnStart,t);
+    return f;
+  }
+  if(t<d.turnEnd){
+    const u=phase(t,d.turnStart,d.turnEnd);
+    // The camera arcs exactly pi about the mast. Only its radius and framing are eased independently.
+    const arc=smoothstep(0,1,u), at=T.orbitWipeAt;
+    if(u<at) voyageCamera(f.camera,k.eyesEnd,k.mast,smoothstep(0,at,u));
+    else voyageCamera(f.camera,k.mast,k.smile,smoothstep(at,1,u));
+    f.camera.angle=lerp(k.eyesEnd.angle,k.smile.angle,arc);
+    f.shot=u<T.orbitPeek?"mast":"smile";
+    f.eyes=1-smoothstep(T.eyesOut[0],T.eyesOut[1],u);
+    f.smile=smoothstep(T.smileIn[0],T.smileIn[1],u);
+    f.soft=A.staging.closeSoftness*(1-.48*Math.sin(u*Math.PI));
+    f.look=0;
+    return f;
+  }
+  if(t<d.coastStart){
+    f.shot="smile"; f.smile=1; f.soft=A.staging.closeSoftness;
+    voyageCamera(f.camera,k.smile,k.smile,0);
+    f.look=smoothstep(d.turnEnd,d.coastStart,t);
+    return f;
+  }
+  if(t<d.handsStart){
+    const u=phase(t,d.coastStart,d.handsStart);
+    const v=smoothstep(0,T.establishArrival,u);
+    f.shot="coast";
+    if(u<T.establishArrival) voyageCamera(f.camera,k.smile,k.coast,v);
+    else voyageCamera(f.camera,k.coast,k.hands,smoothstep(T.establishArrival,1,u));
+    f.smile=1-smoothstep(T.smileOut[0],T.smileOut[1],u); f.soft=f.smile*A.staging.closeSoftness;
+    f.pair=smoothstep(T.coupleIn[0],T.coupleIn[1],u); f.land=smoothstep(0,T.coastLead,u);
+    return f;
+  }
+  f.pair=f.land=1;
+  f.reach=smoothstep(d.handsStart,d.handsStart+T.reachDuration,t);
+  if(t<d.windStart){
+    f.shot="hands";
+    voyageCamera(f.camera,k.hands,k.handsEnd,smoothstep(d.handsStart,d.windStart,t));
+  }else{
+    f.shot=t>=c.complete?"hold":"wind";
+    voyageCamera(f.camera,k.handsEnd,k.hold,smoothstep(d.windStart,c.complete,t));
+    for(const beat of d.beats){
+      if(beat<d.windStart-T.beatWidth || beat>c.complete) continue;
+      f.pulse=Math.max(f.pulse,1-smoothstep(0,T.beatWidth,Math.abs(t-beat)));
+    }
+  }
+  return f;
 }
