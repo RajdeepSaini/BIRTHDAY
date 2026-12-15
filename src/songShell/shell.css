@@ -1,0 +1,204 @@
+/* ============================================================== SONG SHELL
+   The shell owns stacking, the skip control, the outro bridge and the
+   message placeholder. It never styles the existing Golden Brown scene. */
+
+.song-shell {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  /* No background here on purpose: the intro's white bloom has to happen
+     over the still-spinning turntable underneath. Curtains are per scene. */
+}
+
+.song-shell-scenes,
+.song-shell-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.song-shell-layer {
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* Intentional cover while a cold-mounted scene prepares (WebGL sea, meadow
+   textures). The scene root sits above it and is transparent until it has
+   something real to show, so the cover retires itself without a timer. */
+.song-shell-backdrop {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: 50% 50%;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ skip
+   Same pill as the Wish sequence's skip (.wish-skip), because to the person
+   watching it's the same control continuing. That one leaves at the
+   countdown; this one arrives with the song. */
+.song-shell-skip {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 30;
+  min-height: 36px;
+  padding: 9px 15px 9px 17px;
+  border: 1px solid rgba(243, 230, 209, 0.14);
+  border-radius: 999px;
+  background: rgba(11, 7, 8, 0.58);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: rgba(243, 230, 209, 0.88);
+  font-family: var(--font-mono, "Space Mono", ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    opacity 240ms ease;
+}
+
+.song-shell-skip:hover {
+  background: rgba(11, 7, 8, 0.8);
+  border-color: rgba(243, 230, 209, 0.32);
+  color: #f3e6d1;
+}
+
+.song-shell-skip:active {
+  background: rgba(54, 22, 30, 0.88);
+}
+
+.song-shell-skip:focus-visible {
+  outline: 2px solid rgba(255, 217, 138, 0.9);
+  outline-offset: 3px;
+}
+
+/* A queued press is acknowledged, not swallowed silently. */
+.song-shell-skip[data-busy="true"] {
+  color: rgba(255, 217, 138, 0.95);
+  border-color: rgba(255, 217, 138, 0.38);
+}
+
+/* ----------------------------------------------------------------- outro
+   Two of Act 2's own rendered stills, moved only by the audio clock. No
+   CSS animation and no GSAP timeline runs here, so seeking into the middle
+   of the outro gives the exact frame natural playback would have. */
+.song-outro {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  background: transparent;
+}
+
+.song-outro-backdrop,
+.song-outro-frame,
+.song-outro-honey,
+.song-outro-vignette,
+.song-outro-grain,
+.song-outro-black {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.song-outro-frame {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  will-change: transform, opacity;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The same honey grade and vignette the live sea carries, so the stills
+   don't read as flat photographs pasted over the end of the act. */
+.song-outro-honey {
+  background: radial-gradient(120% 95% at 50% 40%, #f0c070 0%, #d29243 55%, #94592a 100%);
+  mix-blend-mode: multiply;
+  opacity: 0.22;
+}
+
+.song-outro-vignette {
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    transparent 33%,
+    rgba(58, 26, 12, 0.2) 82%,
+    rgba(58, 26, 12, 0.36)
+  );
+}
+
+.song-outro-grain {
+  inset: -80px;
+  background-size: 140px 140px;
+  mix-blend-mode: soft-light;
+  opacity: 0.65;
+}
+
+.song-outro-black {
+  background: #000;
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* --------------------------------------------------------------- message
+   Placeholder only. The black is the one the outro arrived at, so the
+   handoff has no visible seam. */
+.song-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #f3e6d1;
+}
+
+.song-message-word {
+  margin: 0;
+  /* Tracking adds space after the last letter; indent gives it back. */
+  text-indent: 0.42em;
+  font-family: var(--font-mono, "Space Mono", ui-monospace, monospace);
+  font-size: clamp(13px, 2.2vw, 19px);
+  font-weight: 400;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* ----------------------------------------------------------------- debug
+   ?debug=1 only, and it never takes pointer events from the scene. */
+.song-shell-debug {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 40;
+  max-width: calc(100% - 130px);
+  padding: 7px 10px;
+  border: 1px solid rgba(243, 230, 209, 0.18);
+  border-radius: 8px;
+  background: rgba(11, 7, 8, 0.78);
+  color: rgba(243, 230, 209, 0.92);
+  font: 11px/1.5 "Space Mono", ui-monospace, monospace;
+  letter-spacing: 0.02em;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.song-shell-debug b {
+  color: #ffd98a;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .song-shell-skip {
+    transition: none;
+  }
+}

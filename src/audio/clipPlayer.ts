@@ -80,6 +80,16 @@ export class ClipPlayer {
   private lastPosition = 0;
   private raf = 0;
 
+  /**
+   * The options of the most recent play() request, remembered so seekTo()
+   * can replay the same clip through the same graph — the turntable routes
+   * the song through its own bus, and a seek must not quietly move the song
+   * to a different bus or level. Kept while loading and after a natural end
+   * (a debug seek back from `done` needs it); cleared by stop(), so nothing
+   * can resurrect a clip whose owner has been torn down.
+   */
+  private current: ClipPlayOptions | null = null;
+
   private cacheFor(ctx: BaseAudioContext): BufferCache {
     let cache = this.caches.get(ctx);
     if (!cache) {
@@ -127,6 +137,7 @@ export class ClipPlayer {
    */
   async play(options: ClipPlayOptions): Promise<boolean> {
     this.stop();
+    this.current = { ...options };
     this.status = "loading";
     const before = this.token;
     const started = await this.startSource(options);
@@ -138,6 +149,81 @@ export class ClipPlayer {
   /** Current lifecycle state (used by sections that follow the clip as a clock). */
   getStatus(): ClipStatus {
     return this.status;
+  }
+
+  /**
+   * Ramp the playing source to silence over `ms`, and leave it running.
+   *
+   * This is the first half of a seek, and it deliberately differs from
+   * fadeOut(): the source is not scheduled to stop and the player does not
+   * finish, so the clock stays valid on the old position for the whole fade
+   * while the old picture is still on screen. Resolves when the ramp has
+   * had its time; resolving a little late (a throttled hidden tab) is safe,
+   * because the gain is already at zero on the audio clock.
+   *
+   * With nothing playing — still decoding, ended, or failed — there is
+   * nothing to fade and this resolves immediately.
+   */
+  fadeToSilence(ms: number): Promise<void> {
+    const ctx = this.ctx;
+    const gain = this.gain;
+    if (!ctx || !gain || !this.playing || !(ms > 0)) return Promise.resolve();
+
+    const now = ctx.currentTime;
+    const current = this.gainAt(now);
+    const fadeEndClock = now + ms / 1000;
+    const envelope = gain.gain;
+    try {
+      // Hold the exact current level, discard old automation, ramp to zero.
+      if (typeof envelope.cancelAndHoldAtTime === "function") {
+        envelope.cancelAndHoldAtTime(now);
+      } else {
+        envelope.cancelScheduledValues(now);
+      }
+    } catch {
+      envelope.cancelScheduledValues(now);
+    }
+    envelope.setValueAtTime(current, now);
+    envelope.linearRampToValueAtTime(0, fadeEndClock);
+
+    // Recorded so gainAt() — and the de-click in stop() — agree with what
+    // the envelope is actually doing.
+    this.manualFadeStartClock = now;
+    this.manualFadeEndClock = fadeEndClock;
+    this.manualFadeFromLevel = current;
+
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  }
+
+  /**
+   * Seek the current clip to `sec` on the source timeline, fading the new
+   * source in over `fadeInMs`.
+   *
+   * Honest about the medium: an AudioBufferSourceNode cannot change
+   * position, so a WebAudio seek replaces the source node at an offset into
+   * the same decoded buffer. The clip, the bus, the level, and the end of
+   * the segment all carry over from the original play(); only the position
+   * changes. Callers who want a clean cut call fadeToSilence() first — the
+   * shell does, then swaps the picture between the two fades.
+   *
+   * Returns false without touching anything when there is no clip to seek,
+   * or when the clip already failed to load (retrying a missing file on
+   * every skip would just stall each transition on a fetch). While the
+   * first decode is still loading, the newest seek simply supersedes it:
+   * the token check in startSource() sees to that.
+   */
+  seekTo(sec: number, fadeInMs = 150): Promise<boolean> {
+    const current = this.current;
+    if (!current || this.status === "failed" || !Number.isFinite(sec)) {
+      return Promise.resolve(false);
+    }
+    return this.play({
+      ...current,
+      startSec: Math.max(0, sec),
+      fadeInMs,
+      // A seek must never inherit a fade over the end of the recording.
+      fadeOutMs: 0,
+    });
   }
 
   /**
@@ -320,6 +406,7 @@ export class ClipPlayer {
     this.token += 1;
     this.status = "idle";
     this.playing = false;
+    this.current = null; // play() re-arms this right after its own stop()
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
 

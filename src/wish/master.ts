@@ -9,7 +9,8 @@ import { buildLoveYouSo } from "./scenes/loveYouSo";
 import { buildScale } from "./scenes/scale";
 import { buildFakeEnding, onCountdownComplete } from "./fakeEnding";
 import { mountTurntable } from "./turntable";
-import { mountGoldenBrown, prepareGoldenBrown } from "../songs/goldenBrown/scene";
+import { prepareGoldenBrown } from "../songs/goldenBrown/scene";
+import { mountSongShell } from "../songShell/mount";
 
 export { onCountdownComplete };
 
@@ -56,12 +57,15 @@ export function finishSequence(
     mountTurntable({
       stage: ctx.stage,
       zIndex: ctx.z + 20,
-      // The record is playing → the Golden Brown song scene takes over.
+      // The record is playing → the song shell takes over. The shell derives
+      // everything from the audio position and mounts the Golden Brown scene
+      // itself (same host, same stacking order, same moment as before), then
+      // the outro and the message in their turn. It does not start any audio:
+      // the clip the needle drop just cued is the only one that ever plays.
       onPlaybackStarted: () => {
-        mountGoldenBrown({
+        mountSongShell({
           host: ctx.stage,
           zIndex: ctx.z + 40,
-          // A later act can use onActComplete without taking ownership of the playing clip.
         });
       },
     });
