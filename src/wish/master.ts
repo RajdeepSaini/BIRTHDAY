@@ -8,6 +8,8 @@ import { buildRemember } from "./scenes/remember";
 import { buildLoveYouSo } from "./scenes/loveYouSo";
 import { buildScale } from "./scenes/scale";
 import { buildFakeEnding, onCountdownComplete } from "./fakeEnding";
+import { mountTurntable } from "./turntable";
+import { mountGoldenBrown, prepareGoldenBrown } from "../songs/goldenBrown/scene";
 
 export { onCountdownComplete };
 
@@ -40,6 +42,38 @@ export function finishSequence(
   master.call(() => {
     ctx.bed.stop(0.2);
     onCountdownComplete(ctx.stage, hook);
+
+    // ===================== TURNTABLE MOUNT POINT =====================
+    // Runs immediately after the existing countdown-complete hook: the screen
+    // is already on the hard-cut black frame, so the turntable takes over the
+    // same frame. It builds only up to the record playing.
+    //
+    // NEXT-SECTION HOOK: mount the title card / lyrics / record crate by
+    // passing `onPlaybackStarted` here. It fires once when the record is
+    // playing and receives the shared ClipPlayer for lyric sync.
+    //   onPlaybackStarted: (player) => { ...next section... }
+    // Nothing after the record playing is implemented yet.
+    mountTurntable({
+      stage: ctx.stage,
+      zIndex: ctx.z + 20,
+      // The record is playing → the Golden Brown song scene takes over.
+      onPlaybackStarted: () => {
+        mountGoldenBrown({
+          host: ctx.stage,
+          zIndex: ctx.z + 40,
+          // ================= NEXT-SECTION HOOK (title card / message screen) =================
+          // Fires once the scene has bloomed to white after LINE_4 (clip faded out).
+          // Mount the next section here. Also dispatched as window event "goldenBrown:complete".
+          onSceneComplete: () => {
+            /* next section mounts here */
+          },
+        });
+      },
+    });
+    // Pre-render every Golden Brown layer in idle slices while the turntable ritual plays.
+    void prepareGoldenBrown(ctx.W, ctx.H);
+    // =================================================================
+
     onDone();
   }, undefined, at);
 }

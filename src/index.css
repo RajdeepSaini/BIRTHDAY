@@ -833,3 +833,94 @@ body {
   opacity: 0.08;
   background-size: 140px 140px;
 }
+
+/* =============================================================== TURNTABLE
+   Mounted over the countdown's hard-cut black by src/wish/turntable.
+   Pure flat vector shapes + one fixed CSS conic highlight; no images. The
+   overlay is appended to the existing stage as a top layer. */
+.wish-turntable {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: #000000;
+  pointer-events: none;
+  contain: layout paint style;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tt-warm {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+/* The 1000 x 1000 drawing, centred on the same point as the countdown circle.
+   Width/height are set from config geometry at mount and refreshed on resize. */
+.tt-unit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tt-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The sheen is a live child of .tt-unit, NOT of the spinning rotor, so its
+   conic highlight stays fixed in screen space while the record turns under it.
+   DOM order — base SVG, sheen, top SVG — keeps it above the record and below
+   the tonearm without any explicit z-index. */
+.tt-sheen {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  will-change: opacity;
+}
+
+.tt-groove {
+  fill: none;
+}
+
+.tt-control-mark {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.tt-label-title {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.tt-label-side {
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.tt-label-footer {
+  font-family: var(--font-final);
+  font-weight: 500;
+}
+
+.wish-turntable svg text {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wish-turntable {
+    /* The reduced-motion branch is handled in JS (applyReducedState). */
+    scroll-behavior: auto;
+  }
+}

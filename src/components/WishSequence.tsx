@@ -5,6 +5,8 @@ import { AudioBed } from "../wish/audioBed";
 import type { TL, WishCtx } from "../wish/context";
 import { buildWish } from "../wish/master";
 import { buildReducedWish } from "../wish/scenes/reduced";
+import { unmountTurntable } from "../wish/turntable";
+import { unmountGoldenBrown } from "../songs/goldenBrown/scene";
 
 type Phase = "idle" | "playing" | "done";
 
@@ -121,6 +123,9 @@ export default function WishSequence({ reduced }: { reduced: boolean }) {
       window.clearTimeout(timer);
       master?.kill();
       bed.stop(0.1);
+      // Stops the turntable overlay's own audio/timeline if this effect is torn down.
+      unmountTurntable();
+      unmountGoldenBrown();
       stage.replaceChildren();
       root.style.visibility = "";
       skipRef.current = () => {};

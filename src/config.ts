@@ -9,6 +9,8 @@
  * ============================================================================
  */
 
+import { GOLDEN_BROWN_CLIP } from "./songs/goldenBrown/clip";
+
 export type FontKey = "heavy" | "mono" | "serif";
 export type SoundName = "thud" | "hum" | "pop" | "glitch" | "confetti";
 
@@ -508,6 +510,294 @@ export const WISH = {
     audio: {
       creditsMusic: "", // file URL override, e.g. "/sounds/credits.mp3"
       volume: 0.5,
+    },
+  },
+
+  // ------------------------------------------------------------- TURNTABLE
+  // After the countdown's "1" cuts to black, the Turntable sequence mounts from
+  // the existing onCountdownComplete hook. This section builds only up to the
+  // record playing; the next section mounts at `onPlaybackStarted`.
+  //
+  // - Timings are SECONDS unless marked px.
+  // - Sizes are design units in a 1000 x 1000 top-down drawing, unless marked px.
+  // - Colours reuse the palette above; the extra shades are members of those
+  //   same wine / cream / near-black / pink / gold families.
+  turntable: {
+    palette: {
+      pureBlack: "#000000",
+      pureWhite: "#FFFFFF",
+      ink: C.ink,
+      wine: C.wine,
+      maroon: C.maroon,
+      cream: C.cream,
+      gold: C.gold,
+      accent: C.liquid,
+      accentSoft: C.liquidEdge,
+
+      // The backdrop "colour returns" into.
+      backdropCore: "#2B0F19",
+      backdropMid: "#180A0F",
+      backdropEdge: C.ink,
+
+      // Rounded plinth: a warm dark wine face with a light bevel.
+      plinthTop: "#3E1A25",
+      plinthMid: "#271019",
+      plinthBase: "#190B10",
+      plinthRimLight: "rgba(243, 230, 209, 0.30)",
+      plinthRimDark: "rgba(11, 7, 8, 0.9)",
+      plinthBevel: "rgba(243, 230, 209, 0.07)",
+      plinthShadow: "#000000",
+
+      // Platter and strobe marks.
+      platterInner: "#24161B",
+      platterMid: "#100B0D",
+      platterEdge: "#060505",
+      platterRim: "rgba(243, 230, 209, 0.20)",
+      platterRimDark: "rgba(11, 7, 8, 0.9)",
+
+      // Vinyl + grooves (the grooves are near-white lines kept very faint).
+      vinylInner: "#1B1B1C", // neutral near-black so the cast beat stays monochrome
+      vinylMid: "#0F0F10",
+      vinylEdge: "#070708",
+      groove: "#FFFFFF",
+      contactShadow: "#000000",
+
+      // Label.
+      labelCream: C.cream,
+      labelCreamDark: "#E3CDB4",
+      labelInk: C.wine,
+      labelPink: C.liquid,
+      labelPinkSoft: C.liquidEdge,
+      labelGold: C.gold,
+
+      // Tonearm, headshell and controls (cream-family metal, wine shells).
+      metalLight: "#E3D0B9",
+      metalMid: "#B29A87",
+      metalDark: "#6D5950",
+      shellLight: "#4B1D2A",
+      shellDark: "#24101A",
+      armShadow: "#000000",
+      controlBody: "#120A0E",
+      controlRim: "rgba(243, 230, 209, 0.22)",
+      indicator: C.cream,
+      knob: "#190C11",
+    },
+
+    layout: {
+      widthRatio: 0.92, // plinth width as a share of screen width on portrait phones
+      maxHeightRatio: 0.88, // never taller than this share of the screen
+      maxPx: 660, // hard ceiling for very large screens
+    },
+
+    geometry: {
+      viewBox: 1000,
+      center: { x: 500, y: 500 },
+      recordRadius: 358,
+      platterRadius: 386,
+      platterRimWidth: 2.2,
+      labelRadius: 121,
+      labelGoldRingRadius: 26,
+      spindleRadius: 15,
+      grooves: {
+        count: 34,
+        startInset: 9, // first groove starts this far outside the label edge
+        endInset: 9, // last groove ends this far inside the record edge
+        opacityMin: 0.05,
+        opacityMax: 0.19,
+        strokeMin: 0.95,
+        strokeMax: 1.8,
+        jitter: 0.28, // organic spacing wobble as a fraction of one groove gap
+      },
+      strobe: { radius: 374, count: 24, dotRadius: 2.2, opacity: 0.22 },
+      pivot: { x: 750, y: 160 }, // top-right tonearm pivot, design units
+      pivotRadius: 46,
+      armLength: 340, // pivot to needle tip — a long arm that still rests inside the plinth
+      restAngleDeg: 48, // rest direction (degrees clockwise from +x): toward the right shoulder
+      restPostDistance: 152, // cradle position along the arm at rest
+      landingRadiusRatio: 0.925, // needle meets the outer groove
+      controls: {
+        speedX: 160,
+        speedY: 900,
+        speedSlotW: 136,
+        speedSlotH: 40,
+        powerX: 850,
+        powerY: 900,
+        powerRadius: 37,
+        powerTicks: 11,
+      },
+    },
+
+    // THE CIRCLE SURVIVES → grooves.
+    cast: {
+      // Final record radius / the countdown's outer circle radius. On portrait
+      // phones this keeps the plinth at ~92% of the viewport width.
+      expansion: 1.13,
+      countdownSource: {
+        // Mirrors buildCountdown's hard-coded geometry so the first frame is
+        // pixel-identical to the circle that was just on screen.
+        outerWidthRatio: 0.29,
+        outerHeightRatio: 0.25,
+        maxOuterPx: 136,
+        ringGapPx: 14,
+        strokeOuterPx: 3.2,
+        strokeInnerPx: 2.6,
+      },
+      holdBeforeExpandSec: 0.2,
+      expandSec: 1.15,
+      ringStartDelaySec: 0.3,
+      ringStaggerSec: 0.015,
+      ringFadeSec: 0.9,
+      ringStartScale: 0.88, // each fine circle grows outward from this fraction
+      bodyFadeDelaySec: 0.3,
+      bodyFadeSec: 0.7,
+      castFadeStartSec: 1.02,
+      castFadeSec: 0.5,
+      tailSec: 0.08,
+    },
+
+    beats: {
+      // Total pure black + silence after "1" (the existing countdown already
+      // holds `WISH.fakeEnding.countdown.finalBlackHold`; the turntable adds the
+      // remainder, so the circle appears ~0.6 s after "1").
+      blackAfterOneSec: 0.6,
+
+      // COLOR RETURNS SLOWLY + scene assembles around the centred record.
+      color: {
+        bgFadeSec: 2.0,
+        assembleDelaySec: 0.1,
+        assembleSec: 1.55,
+        plinthScaleFrom: 0.985,
+        platterDelaySec: 0.22,
+        platterFadeSec: 1.05,
+        detailsDelaySec: 0.5,
+        detailsSec: 0.9,
+        settleDelaySec: 2.18, // keep >= bgFadeSec; when the record settles
+      },
+
+      // a. The record (already centred) drops the last few pixels onto the platter.
+      settle: {
+        preLiftSec: 0.34, // barely rises before it is released, so the drop has no pop
+        dropHeight: 15,
+        dropSec: 0.4,
+        spinDelaySec: 0.1,
+        shadowFrom: 0.18,
+        shadowTo: 0.55,
+        shadowScaleFrom: 0.96,
+      },
+
+      // b. Platter spin-up: constant-torque ramp, a small wobble, then 33⅓ RPM.
+      spin: {
+        upSec: 1.8,
+        periodSec: 1.8, // one full rotation every 1.8 s = 33⅓ RPM
+        wobbleScale: 0.004,
+        wobbleCycles: 4,
+        wobbleHalfSec: 0.16,
+        wobbleStartDelaySec: 0.05,
+        sheenDelaySec: 0.25,
+        sheenFadeSec: 1.2,
+      },
+
+      // c. Tonearm: lift off the cradle, swing on its arc, hover, lower.
+      arm: {
+        startDelaySec: 0.1,
+        liftSec: 0.36,
+        liftScale: 1.012,
+        liftKickDeg: 0.4,
+        swingSec: 1.05,
+        hoverSec: 0.34,
+        hoverScale: 1.014,
+        lowerSec: 0.42,
+        shadowRest: 0.24,
+        shadowLift: 0.4,
+        shadowHover: 0.44,
+        shadowLower: 0.26,
+      },
+
+      // d. NEEDLE DROP: soft thump → quiet crackle → clip.
+      needle: {
+        crackleStartDelaySec: 0.07,
+        clipStartDelaySec: 0.2,
+        trackingDelaySec: 0.35,
+      },
+
+      // e. The arm drifts gently inward while the groove turns.
+      tracking: {
+        durationSec: 28,
+        inwardFraction: 0.028, // of the record radius, toward the label
+      },
+    },
+
+    // Conic highlight. The gradient stays fixed in screen space while the
+    // record/label rotate underneath it (the rotor lives in the SVG below).
+    sheen: {
+      opacity: 0.82,
+      angleDeg: 208,
+      maskInnerPct: 36.5,
+      maskOuterPct: 97,
+      stops: [
+        [0, "rgba(255, 255, 255, 0)"],
+        [22, "rgba(243, 230, 209, 0.17)"],
+        [54, "rgba(255, 255, 255, 0)"],
+        [146, "rgba(255, 255, 255, 0)"],
+        [170, "rgba(243, 230, 209, 0.1)"],
+        [196, "rgba(255, 255, 255, 0)"],
+        [360, "rgba(255, 255, 255, 0)"],
+      ] as [number, string][],
+    },
+
+    // Tiny invented label copy — no real label, artist or brand.
+    label: {
+      title: "VELVET HOURS",
+      side: "SIDE A · 33.3 RPM",
+      footer: "for you, always",
+    },
+
+    audio: {
+      busGain: 1,
+      // First clip. Drop the file at public/audio/golden-brown.mp3; both ends
+      // are editable positions on the source clip. Set fadeOutMs to 0 for a
+      // hard segment end; it is the fade applied as the segment ends.
+      // Shared with the Golden Brown scene (src/songs/goldenBrown/clip.ts):
+      // edit src/startSec/endSec/fades there so both sections stay in sync.
+      clip: { ...GOLDEN_BROWN_CLIP },
+      // Soft motor hum — sustained partials through a low-pass, faded in during spin-up.
+      motor: {
+        gain: 0.055,
+        fadeInMs: 1500,
+        lowpassHz: 520,
+        partials: [
+          { hz: 55, type: "sine", gain: 0.55 },
+          { hz: 110, type: "triangle", gain: 0.22 },
+          { hz: 165, type: "sine", gain: 0.08 },
+          { hz: 220, type: "sine", gain: 0.03 },
+        ] as { hz: number; type: OscillatorType; gain: number }[],
+      },
+      // Needle contact: a short low thump with a tiny dust tick.
+      needle: {
+        thumpHzStart: 92,
+        thumpHzEnd: 44,
+        thumpDurationMs: 240,
+        thumpGain: 0.26,
+        tickHighpassHz: 1600,
+        tickGain: 0.035,
+        tickDurationMs: 14,
+      },
+      // Light vinyl surface noise + intermittent noise bursts, looped quietly.
+      crackle: {
+        bedGain: 0.085,
+        bedFadeInMs: 380,
+        bedDurationSec: 2.8,
+        hiss: 0.012,
+        popsPerSecond: 16,
+        highpassHz: 650,
+        lowpassHz: 6200,
+        burstIntervalMs: 180,
+        burstChance: 0.55,
+        burstGain: 0.085,
+        burstHighpassHz: 1400,
+        burstLowpassHz: 5200,
+        burstDurationMs: 18,
+      },
     },
   },
 

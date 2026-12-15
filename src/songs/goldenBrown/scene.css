@@ -1,0 +1,135 @@
+/* ============================================================== GOLDEN BROWN
+   Canvas world + DOM overlays. Overlays only ever change opacity/transform. */
+.gb-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+  contain: layout paint style;
+}
+
+.gb-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+}
+
+/* "golden brown": the palette deepens into honey light (multiply) … */
+.gb-honey {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 95% at 50% 40%, #f0c070 0%, #d29243 55%, #94592a 100%);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* … and glows (screen) */
+.gb-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(95% 70% at 55% 45%, rgba(255, 196, 110, 0.95), rgba(255, 170, 80, 0) 72%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.gb-lyrics {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gb-lyrics .gb-ink-light .wish-word {
+  text-shadow: 0 0 22px rgba(70, 35, 10, 0.32);
+}
+
+.gb-lyrics .gb-ink-dark .wish-word {
+  text-shadow: 0 0 26px rgba(255, 242, 218, 0.5);
+}
+
+.gb-grain {
+  position: absolute;
+  inset: -80px;
+  background-size: 140px 140px;
+  mix-blend-mode: soft-light;
+  opacity: 0.75;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.gb-bloom {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, #fffdf4 0%, #fff1cf 50%, rgba(255, 226, 170, 0.92) 100%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.gb-white {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #fffbf0 55%, #fff3dc 100%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* ------------------------------------------------------------ dev scrubber */
+.gb-dev {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 50;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(11, 7, 8, 0.72);
+  color: #f3e6d1;
+  font: 11px/1.3 "Space Mono", ui-monospace, monospace;
+  pointer-events: auto;
+  touch-action: auto;
+}
+
+.gb-dev-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.gb-dev-time {
+  min-width: 64px;
+  font-weight: 700;
+}
+
+.gb-dev-sec {
+  flex: 1;
+  opacity: 0.7;
+}
+
+.gb-dev-range {
+  width: 100%;
+  margin: 6px 0;
+  accent-color: #a8344f;
+}
+
+.gb-dev button {
+  padding: 3px 7px;
+  border: 1px solid rgba(243, 230, 209, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
