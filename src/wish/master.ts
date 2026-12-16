@@ -8,9 +8,10 @@ import { buildRemember } from "./scenes/remember";
 import { buildLoveYouSo } from "./scenes/loveYouSo";
 import { buildScale } from "./scenes/scale";
 import { buildFakeEnding, onCountdownComplete } from "./fakeEnding";
-import { mountTurntable } from "./turntable";
+import { mountTurntable, unmountTurntable } from "./turntable";
 import { prepareGoldenBrown } from "../songs/goldenBrown/scene";
-import { mountSongShell } from "../songShell/mount";
+import { mountSongShell, unmountSongShell } from "../songShell/mount";
+import { mountPlayer } from "../player/mount";
 
 export { onCountdownComplete };
 
@@ -66,6 +67,20 @@ export function finishSequence(
         mountSongShell({
           host: ctx.stage,
           zIndex: ctx.z + 40,
+          // ================= PLAYER SHELL MOUNT POINT =================
+          // The Golden Brown message finished (its existing onComplete).
+          // Take the record off the deck, retire the song shell, and hand
+          // the screen to the seven-record player. Deferred a beat so the
+          // message's React root is never unmounted inside its own tap
+          // handler, and so the player rises out of the black it earned.
+          onComplete: () => {
+            window.setTimeout(() => {
+              unmountSongShell();
+              unmountTurntable();
+              mountPlayer();
+            }, 80);
+          },
+          // ============================================================
         });
       },
     });

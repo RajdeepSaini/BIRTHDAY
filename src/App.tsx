@@ -10,10 +10,15 @@ import GoldenBrownDev from "./songs/goldenBrown/DevStandalone";
 import { devStartTime } from "./songs/goldenBrown/devtools";
 import SongShellDebug from "./songShell/DebugStandalone";
 import { debugStartTime } from "./songShell/debug";
+import PlayerRoot from "./player/PlayerRoot";
+import { applyStoredMute } from "./player/audio";
 
 applyTheme();
 
 const isTapperRoute = () => typeof window !== "undefined" && window.location.hash === "#tapper";
+/** Dev route: ?player=1 opens the record shelf directly (skips the gift). */
+const isPlayerRoute = () =>
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("player") === "1";
 
 /** Routes: #tapper opens the dev tapper (not linked anywhere); everything else is the site. */
 export default function App() {
@@ -44,6 +49,7 @@ function MainApp() {
   const begin = () => {
     if (started) return;
     sfx.unlock(); // the user gesture unlocks WebAudio. Nothing plays before this.
+    applyStoredMute(); // the player's mute switch owns the shared master gain
     setStarted(true);
     const el = startRef.current;
     if (el) {
@@ -57,6 +63,8 @@ function MainApp() {
       setStartGone(true);
     }
   };
+
+  if (isPlayerRoute()) return <PlayerRoot />;
 
   return (
     <main>
