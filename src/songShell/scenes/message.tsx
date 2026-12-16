@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import MessageSequence from "../MessageSequence";
+import MessageSequence from "../../message";
 import { TIMELINE } from "../timeline";
 import type { SceneModule } from "../types";
 

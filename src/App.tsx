@@ -8,6 +8,8 @@ import { sfx } from "./audio/sfx";
 import Tapper from "./songs/goldenBrown/tapper/Tapper";
 import GoldenBrownDev from "./songs/goldenBrown/DevStandalone";
 import { devStartTime } from "./songs/goldenBrown/devtools";
+import SongShellDebug from "./songShell/DebugStandalone";
+import { debugStartTime } from "./songShell/debug";
 
 applyTheme();
 
@@ -29,6 +31,8 @@ function MainApp() {
   const [startGone, setStartGone] = useState(false);
   const startRef = useRef<HTMLDivElement>(null);
 
+  // debug: ?debug=1&t=62 opens the existing song shell directly at that song time
+  const debugT = useMemo(() => debugStartTime(), []);
   // dev: ?t=12.5 jumps straight into the Golden Brown scene (see songs/goldenBrown/devtools.ts)
   const devT = useMemo(() => devStartTime(), []);
 
@@ -56,7 +60,9 @@ function MainApp() {
 
   return (
     <main>
-      {devT === null ? (
+      {debugT !== null ? (
+        <SongShellDebug started={started} startAt={debugT} />
+      ) : devT === null ? (
         <>
           <IntroScene started={started} reduced={reduced} />
           <WishSequence reduced={reduced} />
