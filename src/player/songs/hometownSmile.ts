@@ -9,8 +9,8 @@ const hometownSmile: SongModule = {
     artist: "Bahari",
     teaser: "windows down, hometown light",
     palette: { bg: "#1c1206", glow: "#9a6524", accent: "#f2c57c" },
-    sleeveArt: "/sleeves/hometown-smile.jpg",
-    clip: { src: "", start: 0, end: 22 },
+    sleeveArt: "/sleeves/hometown-smile.webp",
+    clip: { src: "/audio/hometown-smile.mpeg", start: 0, end: 22 },
   },
   lyrics: [
     { t: 0.6, text: "dust on the dashboard", size: "m" },

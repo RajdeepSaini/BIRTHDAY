@@ -9,8 +9,8 @@ const rewriteTheStars: SongModule = {
     artist: "Zac Efron & Zendaya",
     teaser: "the one we'd sing badly, together",
     palette: { bg: "#0b1024", glow: "#3a4b8c", accent: "#cdd8ff" },
-    sleeveArt: "/sleeves/rewrite-the-stars.jpg",
-    clip: { src: "", start: 0, end: 22 },
+    sleeveArt: "/sleeves/rewrite-the-stars.webp",
+    clip: { src: "/audio/rewrite-the-stars.mpeg", start: 0, end: 22 },
   },
   lyrics: [
     { t: 0.6, text: "the chart is blank", size: "m" },

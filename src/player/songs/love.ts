@@ -9,8 +9,8 @@ const love: SongModule = {
     artist: "Nat King Cole",
     teaser: "four letters, spelled out slowly",
     palette: { bg: "#1a080a", glow: "#8e2a38", accent: "#f2b39b" },
-    sleeveArt: "/sleeves/love.jpg",
-    clip: { src: "", start: 0, end: 22 },
+    sleeveArt: "/sleeves/love.webp",
+    clip: { src: "/audio/love.mpeg", start: 0, end: 22 },
   },
   lyrics: [
     { t: 0.6, text: "L is for a line", size: "m" },

@@ -13,8 +13,8 @@ const dieWithASmile: SongModule = {
     artist: "Lady Gaga & Bruno Mars",
     teaser: "save this one for last",
     palette: { bg: "#141014", glow: "#6b3a4a", accent: "#e0aab2" },
-    sleeveArt: "/sleeves/die-with-a-smile.jpg",
-    clip: { src: "", start: 0, end: 24 },
+    sleeveArt: "/sleeves/die-with-a-smile.webp",
+    clip: { src: "/audio/die-with-a-smile.mpeg", start: 0, end: 24 },
   },
   lyrics: [
     { t: 0.8, text: "you waited", size: "m" },

@@ -13,8 +13,8 @@ const iReallyLikeYou: SongModule = {
     artist: "Carly Rae Jepsen",
     teaser: "the one that makes you roll your eyes and smile",
     palette: { bg: "#1d0e12", glow: "#b04a5e", accent: "#ff9fb0" },
-    sleeveArt: "/sleeves/i-really-like-you.jpg",
-    clip: { src: "", start: 0, end: 22 },
+    sleeveArt: "/sleeves/i-really-like-you.webp",
+    clip: { src: "/audio/i-really-like-you.mpeg", start: 0, end: 22 },
   },
   lyrics: [
     { t: 0.6, text: "this verse is still", size: "m" },

@@ -9,8 +9,8 @@ const meBecauseOfYou: SongModule = {
     artist: "Bruno Major",
     teaser: "the quiet one, for the late trains home",
     palette: { bg: "#0a1322", glow: "#33587f", accent: "#a9cbe8" },
-    sleeveArt: "/sleeves/me-because-of-you.jpg",
-    clip: { src: "", start: 0, end: 22 },
+    sleeveArt: "/sleeves/me-because-of-you.webp",
+    clip: { src: "/audio/me-because-of-you.mpeg", start: 0, end: 22 },
   },
   lyrics: [
     { t: 0.6, text: "a placeholder verse,", size: "m" },
