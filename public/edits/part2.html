@@ -1,0 +1,3243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>And I Want You — Kinetic Typography</title>
+  <style>
+    /* =========================================================================
+       DIRECTOR'S NOTE
+       A crush confessed in three emotional shifts: sunlit pop-poster certainty
+       in hot pink, coral, and butter yellow cracks through a plunging period-to-
+       question-mark iris into trembling, tilted deep-wine doubt.
+       The exact same question gathers into a whisper as a warm italic-serif
+       "too" blooms, slowing the camera to a single held breath that never stops.
+       ========================================================================= */
+
+    :root {
+      --cream: #FFF3E0;
+      --cream-bright: #FFF9EE;
+      --blush: #FFD6CE;
+      --yellow: #FFD84D;
+      --yellow-soft: #FFE78A;
+      --coral: #FF6B5B;
+      --pink: #FF2E7E;
+      --pink-bright: #FF4D94;
+      --wine: #3A0A1E;
+      --wine-deep: #240412;
+      --wine-dark: #16020A;
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display",
+        "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino,
+        "Book Antiqua", Georgia, "Times New Roman", serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--wine-deep);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Full-bleed stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--wine-deep);
+      isolation: isolate;
+    }
+
+    /* =========================================================================
+       LAYER 0–3: BACKGROUNDS, IRIS PORTAL & ATMOSPHERIC GLOWS
+       ========================================================================= */
+    #world-1 {
+      position: absolute;
+      inset: -12%;
+      background: radial-gradient(
+        ellipse 95% 80% at 50% 62%,
+        #FF725E 0%,
+        #FF4778 46%,
+        #FF267A 82%,
+        #DC1664 100%
+      );
+      will-change: transform, opacity;
+      z-index: 1;
+    }
+
+    .w1-stripe {
+      position: absolute;
+      left: -30%;
+      width: 160%;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .w1-stripe-a {
+      top: -8%;
+      height: 28%;
+      background: linear-gradient(90deg, rgba(255, 216, 77, 0.22), rgba(255, 216, 77, 0.08));
+      transform: rotate(-7deg);
+    }
+
+    .w1-stripe-b {
+      bottom: -6%;
+      height: 34%;
+      background: linear-gradient(90deg, rgba(58, 10, 30, 0.14), rgba(58, 10, 30, 0.22));
+      transform: rotate(-7deg);
+    }
+
+    .w1-stripe-c {
+      top: 42%;
+      height: 14%;
+      background: rgba(255, 243, 224, 0.1);
+      transform: rotate(-7deg);
+    }
+
+    #w1-sunburst {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 170vmax;
+      height: 170vmax;
+      margin-left: -85vmax;
+      margin-top: -85vmax;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 243, 224, 0.065) 0deg 10deg,
+        rgba(255, 243, 224, 0) 10deg 25.714deg
+      );
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    /* Brief 2-frame punch flash on frame 0 */
+    #intro-flash {
+      position: absolute;
+      inset: 0;
+      background: var(--yellow);
+      pointer-events: none;
+      z-index: 25;
+      will-change: opacity;
+      opacity: 0;
+    }
+
+    /* Iris portal expanding directly out of the period "." in "YOU." */
+    #iris-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      z-index: 4;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    #iris-rim,
+    #iris-fill {
+      position: absolute;
+      left: -60px;
+      top: -60px;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      will-change: transform, opacity;
+    }
+
+    #iris-rim {
+      background: var(--yellow);
+    }
+
+    #iris-fill {
+      background: radial-gradient(
+        circle at 50% 44%,
+        #480D25 0%,
+        #320718 52%,
+        #1D030D 100%
+      );
+    }
+
+    /* Deep wine twilight atmosphere (Acts II & III) */
+    #world-2 {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      will-change: opacity;
+      opacity: 0;
+    }
+
+    #w2-warmth {
+      position: absolute;
+      inset: -10%;
+      background: radial-gradient(
+        ellipse 90% 78% at 50% 52%,
+        #5E1533 0%,
+        #3C0A1F 48%,
+        #1F030E 100%
+      );
+      will-change: opacity, transform;
+      opacity: 0;
+    }
+
+    /* GPU-cheap soft glows via pure radial gradients (zero CSS blur filter) */
+    #glow-2 {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 110vmin;
+      height: 110vmin;
+      margin-left: -55vmin;
+      margin-top: -55vmin;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 107, 91, 0.24) 0%,
+        rgba(255, 46, 126, 0.14) 36%,
+        rgba(255, 46, 126, 0) 70%
+      );
+      will-change: transform, opacity;
+    }
+
+    #glow-3 {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 135vmin;
+      height: 135vmin;
+      margin-left: -67.5vmin;
+      margin-top: -67.5vmin;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 243, 214, 0.42) 0%,
+        rgba(255, 216, 77, 0.28) 22%,
+        rgba(255, 107, 91, 0.14) 46%,
+        rgba(255, 46, 126, 0) 72%
+      );
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    #glow-3-core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46vmin;
+      height: 46vmin;
+      margin-left: -23vmin;
+      margin-top: -23vmin;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 250, 232, 0.72) 0%,
+        rgba(255, 216, 77, 0.34) 34%,
+        rgba(255, 216, 77, 0) 72%
+      );
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    /* Procedural FX canvas (sparks, rings, dot trails, golden dust) */
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       LAYER 5: 3D VIRTUAL CAMERA RIG
+       ========================================================================= */
+    #viewport-3d {
+      position: absolute;
+      inset: 0;
+      perspective: 1050px;
+      perspective-origin: 50% 50%;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #cam-rig,
+    #cam-shake {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .scene-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+
+    /* Centered anchor helper: child (0,0) = exact stage center */
+    .centered-node {
+      position: absolute;
+      left: 0;
+      top: 0;
+      white-space: nowrap;
+      will-change: transform, opacity;
+      transform-origin: 50% 50%;
+    }
+
+    /* =========================================================================
+       SHARED TYPOGRAPHY TOKENS (mirrored by #measure-ghosts & live nodes)
+       ========================================================================= */
+    .t-a1-andi {
+      font-family: var(--font-sans);
+      font-weight: 900;
+      font-size: clamp(19px, 5.2vmin, 42px);
+      letter-spacing: 0.14em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .t-a1-want {
+      font-family: var(--font-sans);
+      font-weight: 900;
+      font-size: clamp(60px, 21.5vmin, 186px);
+      letter-spacing: -0.05em;
+      line-height: 0.84;
+      text-transform: uppercase;
+    }
+
+    .t-a1-you {
+      font-family: var(--font-sans);
+      font-weight: 900;
+      font-size: clamp(70px, 24.5vmin, 214px);
+      letter-spacing: -0.055em;
+      line-height: 0.84;
+      text-transform: uppercase;
+    }
+
+    .t-a2-word {
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: clamp(32px, 9.8vmin, 84px);
+      letter-spacing: -0.02em;
+      line-height: 1.06;
+    }
+
+    .t-a2-word.is-italic {
+      font-style: italic;
+      font-weight: 300;
+      font-family: var(--font-serif);
+      font-size: clamp(36px, 11.2vmin, 96px);
+      letter-spacing: -0.01em;
+    }
+
+    .t-a3-whisper {
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: clamp(18px, 4.1vmin, 34px);
+      letter-spacing: 0.08em;
+      line-height: 1.1;
+    }
+
+    .t-a3-too {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(74px, 18.5vmin, 168px);
+      letter-spacing: -0.015em;
+      line-height: 0.9;
+    }
+
+    /* =========================================================================
+       HIDDEN IDENTITY-TRANSFORM MEASUREMENT GHOSTS
+       ========================================================================= */
+    #measure-ghosts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      visibility: hidden;
+      z-index: -10;
+      overflow: hidden;
+    }
+
+    .mg-group {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mg-a1 {
+      gap: clamp(8px, 1.8vmin, 18px);
+      padding-bottom: 3vmin;
+    }
+
+    .mg-a1-you-row {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: clamp(4px, 1.2vmin, 12px);
+    }
+
+    .mg-dot-1 {
+      display: inline-block;
+      width: clamp(14px, 4.3vmin, 36px);
+      height: clamp(14px, 4.3vmin, 36px);
+      margin-bottom: clamp(4px, 1.1vmin, 11px);
+    }
+
+    .mg-a2 {
+      gap: clamp(4px, 1.2vmin, 12px);
+      padding-bottom: 4vmin;
+    }
+
+    .mg-a2-row1 {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.34em;
+      transform: translateX(-0.42em);
+    }
+
+    .mg-a2-row2 {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.34em;
+      transform: translateX(0.32em);
+    }
+
+    .mg-q-2 {
+      display: inline-block;
+      width: clamp(22px, 6.2vmin, 54px);
+      height: clamp(34px, 9.8vmin, 84px);
+      margin-left: 0.04em;
+      vertical-align: baseline;
+      transform: translateY(0.08em);
+    }
+
+    .mg-a3 {
+      gap: clamp(10px, 2.2vmin, 22px);
+      padding-bottom: 5vmin;
+    }
+
+    .mg-a3-row1 {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.42em;
+    }
+
+    .mg-a3-row2 {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.08em;
+      padding-left: 0.14em;
+    }
+
+    .mg-q-3 {
+      display: inline-block;
+      width: clamp(36px, 9.2vmin, 82px);
+      height: clamp(58px, 14.5vmin, 130px);
+      vertical-align: baseline;
+      transform: translateY(0.06em);
+    }
+
+    /* =========================================================================
+       ACT I: "AND I WANT YOU." — LIVE ELEMENTS
+       ========================================================================= */
+    .a1-ghost-track {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-family: var(--font-sans);
+      font-weight: 900;
+      font-size: clamp(110px, 34vmin, 310px);
+      letter-spacing: -0.05em;
+      line-height: 0.85;
+      text-transform: uppercase;
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(255, 243, 224, 0.2);
+      white-space: nowrap;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    /* Diagonal butter-yellow poster slab behind YOU. */
+    #a1-slab-wrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+
+    #a1-slab {
+      position: relative;
+      background: var(--yellow);
+      border-radius: clamp(8px, 1.8vmin, 16px);
+      overflow: hidden;
+      box-shadow: 0 clamp(6px, 1.6vmin, 16px) 0 var(--wine);
+      will-change: transform;
+    }
+
+    #a1-slab-sheen {
+      position: absolute;
+      top: -40%;
+      left: -40%;
+      width: 34%;
+      height: 180%;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 252, 235, 0.65) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      transform: rotate(22deg);
+      will-change: transform;
+    }
+
+    /* "AND I" bold badge */
+    #a1-andi-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38em;
+      padding: clamp(7px, 1.6vmin, 14px) clamp(16px, 3.6vmin, 32px);
+      background: var(--wine);
+      color: var(--yellow);
+      border-radius: 999px;
+      border: 2px solid rgba(255, 243, 224, 0.85);
+      will-change: transform, opacity;
+    }
+
+    .a1-andi-part {
+      display: inline-block;
+      will-change: transform, opacity;
+    }
+
+    .a1-andi-dot-sep {
+      display: inline-block;
+      width: clamp(5px, 1.1vmin, 9px);
+      height: clamp(5px, 1.1vmin, 9px);
+      border-radius: 50%;
+      background: var(--pink-bright);
+    }
+
+    /* "WANT" stacked with extruded wine shadow twin */
+    .a1-letters-row {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      transform-style: preserve-3d;
+    }
+
+    .a1-ch {
+      display: inline-block;
+      will-change: transform, opacity;
+      transform-origin: 50% 82%;
+    }
+
+    .a1-want-main .a1-ch {
+      color: var(--cream-bright);
+    }
+
+    .a1-want-shadow {
+      position: absolute;
+      inset: 0;
+      display: inline-flex;
+      align-items: baseline;
+      pointer-events: none;
+      transform: translate3d(clamp(4px, 1.1vmin, 11px), clamp(6px, 1.6vmin, 15px), -22px);
+    }
+
+    .a1-want-shadow .a1-ch {
+      color: var(--wine);
+    }
+
+    /* "YOU" bold wine on yellow slab + crisp pink/cream echo */
+    .a1-you-main .a1-ch {
+      color: var(--wine);
+    }
+
+    .a1-you-echo {
+      position: absolute;
+      inset: 0;
+      display: inline-flex;
+      align-items: baseline;
+      pointer-events: none;
+      transform: translate3d(clamp(-4px, -1vmin, -10px), clamp(4px, 1.1vmin, 10px), -18px);
+    }
+
+    .a1-you-echo .a1-ch {
+      color: var(--pink);
+    }
+
+    .a1-you-outline {
+      position: absolute;
+      inset: 0;
+      display: inline-flex;
+      align-items: baseline;
+      pointer-events: none;
+      transform: translate3d(0, 0, 22px);
+    }
+
+    .a1-you-outline .a1-ch {
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 243, 224, 0.55);
+    }
+
+    /* Shared morphing WANT bridge (Act I -> Act II) */
+    #want-bridge {
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--cream-bright);
+      white-space: nowrap;
+      pointer-events: none;
+      will-change: transform, opacity;
+      opacity: 0;
+      z-index: 14;
+    }
+
+    /* =========================================================================
+       ACT II & III: DEPTH ELEMENTS, GUIDES & SHARED LIVE WORDS
+       ========================================================================= */
+    .a2-guide {
+      position: absolute;
+      background: rgba(255, 243, 224, 0.1);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .a2-guide-h {
+      width: 68vmin;
+      height: 1px;
+      margin-left: -34vmin;
+    }
+
+    .a2-guide-v {
+      width: 1px;
+      height: 52vmin;
+      margin-top: -26vmin;
+    }
+
+    #a2-giant-q {
+      position: absolute;
+      left: -32vmin;
+      top: -48vmin;
+      width: 64vmin;
+      height: 96vmin;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    #a2-ring-bg {
+      position: absolute;
+      left: -34vmin;
+      top: -34vmin;
+      width: 68vmin;
+      height: 68vmin;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 216, 77, 0.14);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    /* Persistent shared words: do, you, want, me (Act II -> Act III FLIP) */
+    .live-word-wrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    .live-word-inner {
+      position: relative;
+      display: inline-block;
+      color: var(--cream);
+      white-space: nowrap;
+      will-change: transform, opacity;
+      transform-origin: 50% 65%;
+    }
+
+    .live-word-blush {
+      position: absolute;
+      inset: 0;
+      color: var(--blush);
+      pointer-events: none;
+      will-change: opacity;
+      opacity: 0;
+    }
+
+    .me-ghost {
+      position: absolute;
+      inset: 0;
+      color: var(--pink-bright);
+      pointer-events: none;
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    /* Translucent breath-echo left behind during Act II -> III glide */
+    #a2-echo-ghost {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(4px, 1.2vmin, 12px);
+      color: rgba(255, 198, 196, 0.52);
+      pointer-events: none;
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    /* Act III: "too" — tender luminous italic serif */
+    #a3-too-wrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    #a3-too-row {
+      display: inline-flex;
+      align-items: baseline;
+      padding: 0 0.22em;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .too-ch {
+      display: inline-block;
+      color: var(--cream-bright);
+      text-shadow:
+        0 0 18px rgba(255, 224, 118, 0.55),
+        0 0 42px rgba(255, 140, 105, 0.28);
+      will-change: transform, opacity;
+      transform-origin: 50% 68%;
+    }
+
+    /* =========================================================================
+       PERSISTENT HERO CONNECTOR: "." (Act I) -> "?" (Act II) -> "?" (Act III)
+       Origin of #q-assembly is pinned strictly to the exact center of the dot!
+       ========================================================================= */
+    #q-assembly {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      z-index: 18;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    #q-inner {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      will-change: transform;
+      transform-origin: 0 0;
+    }
+
+    /* SVG viewBox 0 0 64 100 -> dot center is at (32, 85.5), i.e. (50%, 85.5%) */
+    #hero-q-svg {
+      position: absolute;
+      left: -32px;
+      top: -85.5px;
+      width: 64px;
+      height: 100px;
+      overflow: visible;
+      transform-origin: 32px 85.5px;
+      will-change: transform, opacity;
+    }
+
+    #hero-q-path-glow {
+      fill: none;
+      stroke: rgba(255, 216, 77, 0.45);
+      stroke-width: 13;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      will-change: opacity, stroke-dashoffset;
+    }
+
+    #hero-q-path {
+      fill: none;
+      stroke: var(--cream-bright);
+      stroke-width: 6.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      will-change: stroke-dashoffset, opacity;
+    }
+
+    /* The single surviving dot: base radius 4.8px (diameter 9.6px) in 64x100 SVG space */
+    #hero-dot {
+      position: absolute;
+      left: -16px;
+      top: -16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--cream-bright);
+      box-shadow: 0 0 0 2px var(--wine);
+      will-change: transform, opacity, background-color, box-shadow;
+      transform-origin: 50% 50%;
+    }
+
+    #hero-dot-halo {
+      position: absolute;
+      left: -26px;
+      top: -26px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 231, 138, 0.72) 0%,
+        rgba(255, 216, 77, 0) 70%
+      );
+      will-change: transform, opacity;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       LAYER 6: POLISH (16mm GRAIN + VIGNETTE)
+       ========================================================================= */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 82% 76% at 50% 48%,
+        rgba(18, 2, 8, 0) 48%,
+        rgba(18, 2, 8, 0.28) 78%,
+        rgba(12, 1, 5, 0.68) 100%
+      );
+      will-change: opacity;
+      opacity: 0.52;
+    }
+
+    #grain {
+      position: absolute;
+      inset: -140px;
+      z-index: 21;
+      pointer-events: none;
+      opacity: 0.058;
+      background-repeat: repeat;
+      background-size: 128px 128px;
+      will-change: transform;
+    }
+
+    /* =========================================================================
+       MINIMAL CONTROLS (Replay + Debug Scrubber + Sound)
+       ========================================================================= */
+    #hud {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(92vw, 490px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    #sound-hint {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 243, 224, 0.26);
+      background: rgba(24, 4, 12, 0.62);
+      color: var(--cream);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s ease;
+    }
+
+    #sound-hint:hover {
+      background: rgba(42, 8, 22, 0.82);
+    }
+
+    #sound-hint.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+    }
+
+    .hint-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: 0 0 8px var(--yellow);
+    }
+
+    #sync-drawer {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 243, 224, 0.16);
+      background: rgba(20, 3, 10, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 10.5px;
+      color: rgba(255, 243, 224, 0.85);
+    }
+
+    #sync-drawer.is-open {
+      display: flex;
+    }
+
+    .sync-chip {
+      appearance: none;
+      border: 1px solid rgba(255, 243, 224, 0.18);
+      background: rgba(255, 243, 224, 0.07);
+      color: var(--cream);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sync-chip:hover {
+      background: rgba(255, 243, 224, 0.16);
+    }
+
+    .sync-chip.is-active {
+      border-color: var(--yellow);
+      color: var(--yellow);
+      background: rgba(255, 216, 77, 0.12);
+    }
+
+    .sync-readout {
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      min-width: 46px;
+      text-align: center;
+      color: var(--yellow-soft);
+    }
+
+    #hud-bar {
+      pointer-events: auto;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 243, 224, 0.18);
+      background: rgba(20, 3, 10, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.25s ease, background 0.25s ease;
+    }
+
+    #hud-bar:hover,
+    #hud-bar:focus-within {
+      background: rgba(20, 3, 10, 0.78);
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--cream);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(255, 243, 224, 0.13);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    #btn-replay {
+      background: rgba(255, 243, 224, 0.14);
+      padding: 6px 11px;
+    }
+
+    #btn-replay:hover {
+      background: var(--cream);
+      color: var(--wine);
+    }
+
+    .hud-btn svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+    }
+
+    #btn-sound.is-muted {
+      color: rgba(255, 243, 224, 0.45);
+    }
+
+    #btn-sound.is-loading {
+      color: var(--yellow);
+    }
+
+    .scrubber-wrap {
+      position: relative;
+      flex: 1;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      min-width: 72px;
+    }
+
+    #cue-ticks {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 50%;
+      height: 0;
+      pointer-events: none;
+    }
+
+    .cue-tick {
+      position: absolute;
+      top: -5px;
+      width: 2px;
+      height: 10px;
+      margin-left: -1px;
+      border-radius: 1px;
+      background: rgba(255, 216, 77, 0.48);
+    }
+
+    #scrubber {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 20px;
+      margin: 0;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    #scrubber::-webkit-slider-runnable-track {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 243, 224, 0.24);
+    }
+
+    #scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 2px solid var(--wine);
+      margin-top: -4.5px;
+      box-shadow: 0 0 6px rgba(255, 216, 77, 0.55);
+      transition: transform 0.1s ease;
+    }
+
+    #scrubber:active::-webkit-slider-thumb {
+      transform: scale(1.22);
+      background: var(--yellow);
+    }
+
+    #scrubber::-moz-range-track {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 243, 224, 0.24);
+    }
+
+    #scrubber::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 2px solid var(--wine);
+    }
+
+    #time-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      color: rgba(255, 243, 224, 0.78);
+      min-width: 34px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    #btn-sync-toggle {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 5px 6px;
+      color: rgba(255, 243, 224, 0.62);
+    }
+
+    #btn-sync-toggle.is-open {
+      color: var(--yellow);
+    }
+
+    @media (max-width: 420px) {
+      #hud-bar {
+        gap: 5px;
+        padding: 5px 7px;
+      }
+      #btn-replay {
+        padding: 6px 9px;
+        font-size: 10.5px;
+      }
+      .hud-btn {
+        padding: 5px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="Kinetic typography sequence">
+    <!-- Hidden identity-transform reference layout for pixel-exact FLIP & dot anchoring -->
+    <div id="measure-ghosts" aria-hidden="true">
+      <div class="mg-group mg-a1">
+        <div id="m-andi" class="t-a1-andi" style="display:inline-flex;align-items:center;gap:0.38em;padding:clamp(7px,1.6vmin,14px) clamp(16px,3.6vmin,32px);border:2px solid transparent;">
+          <span>AND</span><span class="a1-andi-dot-sep"></span><span>I</span>
+        </div>
+        <div id="m-want" class="t-a1-want">WANT</div>
+        <div class="mg-a1-you-row">
+          <div id="m-you" class="t-a1-you">YOU</div>
+          <span id="m-dot-1" class="mg-dot-1"></span>
+        </div>
+      </div>
+
+      <div class="mg-group mg-a2">
+        <div class="mg-a2-row1 t-a2-word">
+          <span id="m-w2-do">do</span>
+          <span id="m-w2-you">you</span>
+        </div>
+        <div class="mg-a2-row2 t-a2-word">
+          <span id="m-w2-want">want</span>
+          <span id="m-w2-me" class="t-a2-word is-italic">me</span>
+          <span id="m-q-2" class="mg-q-2"></span>
+        </div>
+      </div>
+
+      <div class="mg-group mg-a3">
+        <div class="mg-a3-row1 t-a3-whisper">
+          <span id="m-w3-do">do</span>
+          <span id="m-w3-you">you</span>
+          <span id="m-w3-want">want</span>
+          <span id="m-w3-me" style="font-family:var(--font-serif);font-style:italic;font-size:1.16em;">me</span>
+        </div>
+        <div class="mg-a3-row2">
+          <span id="m-too" class="t-a3-too">too</span>
+          <span id="m-q-3" class="mg-q-3"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Act I bright sunlit hot-pink & coral world -->
+    <div id="world-1" aria-hidden="true">
+      <div id="w1-sunburst"></div>
+      <div class="w1-stripe w1-stripe-a"></div>
+      <div class="w1-stripe w1-stripe-b"></div>
+      <div class="w1-stripe w1-stripe-c"></div>
+    </div>
+
+    <!-- Iris portal expanding out of "." -->
+    <div id="iris-wrap" aria-hidden="true">
+      <div id="iris-rim"></div>
+      <div id="iris-fill"></div>
+    </div>
+
+    <!-- Act II & III deep-wine & warm amber atmosphere -->
+    <div id="world-2" aria-hidden="true">
+      <div id="w2-warmth"></div>
+      <div id="glow-2"></div>
+      <div id="glow-3"></div>
+      <div id="glow-3-core"></div>
+    </div>
+
+    <!-- Deterministic vector FX canvas -->
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- 3D virtual camera rig -->
+    <div id="viewport-3d">
+      <div id="cam-rig">
+        <div id="cam-shake">
+
+          <!-- ACT I: "AND I WANT YOU." -->
+          <div id="act1-layer" class="scene-layer">
+            <div id="a1-ghost-top" class="a1-ghost-track" aria-hidden="true">WANT YOU WANT YOU</div>
+            <div id="a1-ghost-bot" class="a1-ghost-track" aria-hidden="true">AND I WANT YOU</div>
+
+            <div id="a1-slab-wrap" aria-hidden="true">
+              <div id="a1-slab">
+                <div id="a1-slab-sheen"></div>
+              </div>
+            </div>
+
+            <div id="a1-andi-node" class="centered-node">
+              <div id="a1-andi-pill" class="t-a1-andi">
+                <span id="a1-and" class="a1-andi-part">AND</span>
+                <span class="a1-andi-dot-sep" aria-hidden="true"></span>
+                <span id="a1-i" class="a1-andi-part">I</span>
+              </div>
+            </div>
+
+            <div id="a1-want-node" class="centered-node t-a1-want" aria-label="want">
+              <div class="a1-letters-row">
+                <div class="a1-want-shadow" aria-hidden="true">
+                  <span class="a1-ch w-s">W</span><span class="a1-ch w-s">A</span><span class="a1-ch w-s">N</span><span class="a1-ch w-s">T</span>
+                </div>
+                <div class="a1-want-main">
+                  <span class="a1-ch w-m">W</span><span class="a1-ch w-m">A</span><span class="a1-ch w-m">N</span><span class="a1-ch w-m">T</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="a1-you-node" class="centered-node t-a1-you" aria-label="you">
+              <div class="a1-letters-row">
+                <div class="a1-you-echo" aria-hidden="true">
+                  <span class="a1-ch y-e">Y</span><span class="a1-ch y-e">O</span><span class="a1-ch y-e">U</span>
+                </div>
+                <div class="a1-you-main">
+                  <span class="a1-ch y-m">Y</span><span class="a1-ch y-m">O</span><span class="a1-ch y-m">U</span>
+                </div>
+                <div class="a1-you-outline" aria-hidden="true">
+                  <span class="a1-ch y-o">Y</span><span class="a1-ch y-o">O</span><span class="a1-ch y-o">U</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Morphing bridge for shared word WANT -> want -->
+          <div id="want-bridge" class="t-a1-want" aria-hidden="true">WANT</div>
+
+          <!-- ACT II & III: spatial depth cues -->
+          <div id="a2-depth-layer" class="scene-layer" aria-hidden="true">
+            <svg id="a2-giant-q" viewBox="0 0 64 100">
+              <path
+                d="M 32 69 L 32 59 C 32 46, 51 43, 51 27 C 51 14, 42 7, 30.5 7 C 19.5 7, 12.5 14, 12.5 23.5"
+                fill="none"
+                stroke="rgba(255, 198, 196, 0.11)"
+                stroke-width="1.2"
+                stroke-linecap="round"
+              />
+              <circle cx="32" cy="85.5" r="2.2" fill="rgba(255, 216, 77, 0.18)" />
+            </svg>
+            <div id="a2-ring-bg"></div>
+            <div id="a2-gh-1" class="a2-guide a2-guide-h" style="top: -15vmin;"></div>
+            <div id="a2-gh-2" class="a2-guide a2-guide-h" style="top: 16vmin;"></div>
+            <div id="a2-gv-1" class="a2-guide a2-guide-v" style="left: -26vmin;"></div>
+            <div id="a2-gv-2" class="a2-guide a2-guide-v" style="left: 26vmin;"></div>
+          </div>
+
+          <!-- Breath-echo left behind as Act II glides into Act III -->
+          <div id="a2-echo-ghost" class="t-a2-word" aria-hidden="true">
+            <div style="display:inline-flex;gap:0.34em;transform:translateX(-0.42em);"><span>do</span><span>you</span></div>
+            <div style="display:inline-flex;gap:0.34em;transform:translateX(0.32em);"><span>want</span><span class="t-a2-word is-italic">me</span></div>
+          </div>
+
+          <!-- Shared live words (Act II -> Act III FLIP morph) -->
+          <div id="w-do" class="live-word-wrap t-a2-word">
+            <span class="live-word-inner">do<span class="live-word-blush" aria-hidden="true">do</span></span>
+          </div>
+          <div id="w-you" class="live-word-wrap t-a2-word">
+            <span class="live-word-inner">you<span class="live-word-blush" aria-hidden="true">you</span></span>
+          </div>
+          <div id="w-want" class="live-word-wrap t-a2-word">
+            <span class="live-word-inner">want<span class="live-word-blush" aria-hidden="true">want</span></span>
+          </div>
+          <div id="w-me" class="live-word-wrap t-a2-word is-italic">
+            <span class="live-word-inner">
+              me
+              <span class="live-word-blush" aria-hidden="true">me</span>
+              <span id="me-ghost" class="me-ghost" aria-hidden="true">me</span>
+            </span>
+          </div>
+
+          <!-- ACT III: "too" (luminous italic serif held breath) -->
+          <div id="a3-too-wrap" class="t-a3-too" aria-label="too">
+            <div id="a3-too-row">
+              <span id="too-t" class="too-ch">t</span><span id="too-o1" class="too-ch">o</span><span id="too-o2" class="too-ch">o</span>
+            </div>
+          </div>
+
+          <!-- Persistent Hero Connector: "." -> "?" (dot-origin locked) -->
+          <div id="q-assembly" aria-hidden="true">
+            <div id="q-inner">
+              <svg id="hero-q-svg" viewBox="0 0 64 100">
+                <path
+                  id="hero-q-path-glow"
+                  d="M 32 69 L 32 59 C 32 46, 51 43, 51 27 C 51 14, 42 7, 30.5 7 C 19.5 7, 12.5 14, 12.5 23.5"
+                />
+                <path
+                  id="hero-q-path"
+                  d="M 32 69 L 32 59 C 32 46, 51 43, 51 27 C 51 14, 42 7, 30.5 7 C 19.5 7, 12.5 14, 12.5 23.5"
+                />
+              </svg>
+              <div id="hero-dot-halo"></div>
+              <div id="hero-dot"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Polish overlays -->
+    <div id="vignette" aria-hidden="true"></div>
+    <div id="grain" aria-hidden="true"></div>
+    <div id="intro-flash" aria-hidden="true"></div>
+
+    <!-- Screen-reader readable lyric line -->
+    <p style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">
+      And I want you. Do you want me? Do you want me too?
+    </p>
+
+    <!-- Minimal playback & debug HUD -->
+    <div id="hud">
+      <button id="sound-hint" type="button" aria-label="Tap to replay with song audio">
+        <span class="hint-pulse" aria-hidden="true"></span>
+        <span>Tap to play with song audio</span>
+      </button>
+
+      <div id="sync-drawer" aria-label="Audio cue offset">
+        <span style="opacity:0.65;">Cue</span>
+        <button class="sync-chip" type="button" data-nudge="-0.1">-0.1</button>
+        <button class="sync-chip" type="button" data-nudge="-0.02">-0.02</button>
+        <span id="sync-readout" class="sync-readout">44.05s</span>
+        <button class="sync-chip" type="button" data-nudge="0.02">+0.02</button>
+        <button class="sync-chip" type="button" data-nudge="0.1">+0.1</button>
+        <button class="sync-chip is-active" type="button" data-preset="44.05">C1</button>
+        <button class="sync-chip" type="button" data-preset="52.00">C1b</button>
+        <button class="sync-chip" type="button" data-preset="67.60">C1c</button>
+        <button class="sync-chip" type="button" data-preset="197.25">End</button>
+      </div>
+
+      <div id="hud-bar">
+        <button id="btn-replay" class="hud-btn" type="button" aria-label="Replay sequence (R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Replay</span>
+        </button>
+
+        <button id="btn-play" class="hud-btn" type="button" aria-label="Play or pause (Space)">
+          <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none;">
+            <polygon points="6,4 20,12 6,20" />
+          </svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4.5" height="16" rx="1" />
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1" />
+          </svg>
+        </button>
+
+        <div class="scrubber-wrap">
+          <div id="cue-ticks" aria-hidden="true"></div>
+          <input id="scrubber" type="range" min="0" max="1000" step="1" value="0" aria-label="Scrub timeline" />
+        </div>
+
+        <span id="time-readout">0.00</span>
+
+        <button id="btn-sound" class="hud-btn" type="button" aria-label="Toggle sound (M)">
+          <svg id="icon-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.8 5.5a9 9 0 0 1 0 13" />
+          </svg>
+          <svg id="icon-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+        </button>
+
+        <button id="btn-sync-toggle" class="hud-btn" type="button" aria-label="Adjust audio cue timestamp" title="Audio cue offset">
+          cue
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script>
+    /* =========================================================================
+       TIMELINE CONSTANTS (edit these; the entire sequence scales cleanly)
+       ========================================================================= */
+    const WANT_YOU = 0.0;        // "And I want you."
+    const DO_YOU_WANT_ME = 1.3;  // "Do you want me?"
+    const WANT_ME_TOO = 2.4;     // "Do you want me too?"
+    const TOO_HIT = 3.1;         // the word "too" lands
+    const END = 4.0;
+
+    /* Audio source from https://github.com/RajdeepSaini/BIRTHDAY (public/audio/i-really-like-you.mpeg) */
+    let AUDIO_START = 44.05;     // First chorus: "And I want you, do you want me, do you want me too?"
+    const AUDIO_VOLUME = 0.88;
+    const AUDIO_FADE_IN = 0.04;
+    const AUDIO_FADE_OUT = 0.18;
+    const AUDIO_URLS = [
+      "https://raw.githubusercontent.com/RajdeepSaini/BIRTHDAY/main/public/audio/i-really-like-you.mpeg",
+      "https://cdn.jsdelivr.net/gh/RajdeepSaini/BIRTHDAY@main/public/audio/i-really-like-you.mpeg",
+      "/audio/i-really-like-you.mpeg"
+    ];
+
+    /* =========================================================================
+       SHOT-BY-SHOT PLAN
+       1) 0.00–1.02 "AND I WANT YOU." (Certainty)
+          - Bright hot-pink/coral burst with rotating rays & stroked parallax ghosts.
+          - 0.00: Camera slams forward; "AND I" snaps into a butter-yellow/wine pill.
+          - 0.15: "WANT" stomps in per-letter with squash-stretch & 3D wine extrusion.
+          - 0.39: Butter-yellow diagonal slab sweeps across; "YOU" punches in from -Z.
+          - 0.55: Persistent hero "." drops in with bounce & fires crisp vector sparks.
+          - 0.55–1.02: Swaggering push-in, gentle 3D orbit, slab sheen, beat pulse at 0.78.
+       2) 1.02–1.30 Transition I -> II (The Risk)
+          - "." tightens, then launches a deep-wine iris wipe (butter-yellow leading rim)
+            outward from its exact center. "AND I" tumbles up; "YOU" hinges past camera.
+          - Persistent "." arcs across the void to become the dot of "?".
+          - "WANT" bridge flies/shrinks from Act I straight into Act II's "want" slot.
+          - Camera drops backward and tilts +5.2deg into a shy head-tilt.
+       3) 1.30–2.18 "do you / want me?" (Doubt)
+          - Velvet deep wine with soft coral blush glow, faint hairlines, giant ghost "?".
+          - Smaller, lighter lowercase words stagger in with forward lean & shy bounce.
+          - "?" hook draws upward directly out of the surviving "." and nods softly.
+          - Anxious deterministic micro-tremble + pink double-vision ghost on "me".
+          - Tilted handheld camera creeps forward & orbits from -8.5deg to +7deg.
+       4) 2.18–2.42 Transition II -> III (Whispered Echo)
+          - Breath-echo of "do you want me" drifts past the lens and dissolves.
+          - The exact 4 live words FLIP-glide into a single hushed line above center.
+          - "?" assembly sweeps down-right to hold space beside "too?".
+       5) 2.40–4.00 "do you want me / too?" (Hope / Held Breath)
+          - 2.40–2.88: Whispered line softly illuminates word-by-word; tremble calms.
+          - 2.90–3.09: Inhale anticipation — camera pulls back a fraction, "?" leans right,
+            hairline ring contracts to a glowing pinpoint.
+          - 3.10 (TOO_HIT): Warm golden-cream halo & gossamer rings bloom; italic serif
+            "t o o" floats in silkily as "?" settles beside it in soft italic tilt.
+          - 3.28–4.00: Speed ramp to whisper-slow linear dolly-in (never stops); layered
+            Z-parallax drift on "t o o", suspended golden dust, and one quiet double
+            heartbeat pulse (3.51 & 3.66) on the surviving "?" dot.
+       ========================================================================= */
+
+    (function () {
+      "use strict";
+
+      if (typeof gsap === "undefined") {
+        document.body.innerHTML =
+          '<div style="display:grid;place-items:center;height:100%;color:#FFF3E0;font-family:system-ui;padding:24px;text-align:center;">Could not load GSAP from cdnjs. Please check your connection and reload.</div>';
+        return;
+      }
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const easeOut3 = (k) => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+      const easeOut4 = (k) => 1 - Math.pow(1 - clamp(k, 0, 1), 4);
+      const smoothstep = (e0, e1, x) => {
+        const k = clamp((x - e0) / (e1 - e0), 0, 1);
+        return k * k * (3 - 2 * k);
+      };
+
+      /* Seeded PRNG for 100% deterministic scrubbing */
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* DOM references */
+      const $ = (id) => document.getElementById(id);
+      const el = {
+        stage: $("stage"),
+        viewport3d: $("viewport-3d"),
+        camRig: $("cam-rig"),
+        camShake: $("cam-shake"),
+        world1: $("world-1"),
+        w1Sunburst: $("w1-sunburst"),
+        w1StripeA: document.querySelector(".w1-stripe-a"),
+        w1StripeB: document.querySelector(".w1-stripe-b"),
+        w1StripeC: document.querySelector(".w1-stripe-c"),
+        irisWrap: $("iris-wrap"),
+        irisRim: $("iris-rim"),
+        irisFill: $("iris-fill"),
+        world2: $("world-2"),
+        w2Warmth: $("w2-warmth"),
+        glow2: $("glow-2"),
+        glow3: $("glow-3"),
+        glow3Core: $("glow-3-core"),
+        introFlash: $("intro-flash"),
+        vignette: $("vignette"),
+        grain: $("grain"),
+        fxCanvas: $("fx-canvas"),
+
+        act1Layer: $("act1-layer"),
+        a1GhostTop: $("a1-ghost-top"),
+        a1GhostBot: $("a1-ghost-bot"),
+        a1SlabWrap: $("a1-slab-wrap"),
+        a1Slab: $("a1-slab"),
+        a1SlabSheen: $("a1-slab-sheen"),
+        a1AndiNode: $("a1-andi-node"),
+        a1AndiPill: $("a1-andi-pill"),
+        a1And: $("a1-and"),
+        a1I: $("a1-i"),
+        a1WantNode: $("a1-want-node"),
+        a1YouNode: $("a1-you-node"),
+        wantBridge: $("want-bridge"),
+
+        a2DepthLayer: $("a2-depth-layer"),
+        a2GiantQ: $("a2-giant-q"),
+        a2RingBg: $("a2-ring-bg"),
+        a2Gh1: $("a2-gh-1"),
+        a2Gh2: $("a2-gh-2"),
+        a2Gv1: $("a2-gv-1"),
+        a2Gv2: $("a2-gv-2"),
+        a2EchoGhost: $("a2-echo-ghost"),
+
+        wDo: $("w-do"),
+        wYou: $("w-you"),
+        wWant: $("w-want"),
+        wMe: $("w-me"),
+        meGhost: $("me-ghost"),
+
+        a3TooWrap: $("a3-too-wrap"),
+        a3TooRow: $("a3-too-row"),
+        tooT: $("too-t"),
+        tooO1: $("too-o1"),
+        tooO2: $("too-o2"),
+
+        qAssembly: $("q-assembly"),
+        qInner: $("q-inner"),
+        heroQSvg: $("hero-q-svg"),
+        heroQPath: $("hero-q-path"),
+        heroQPathGlow: $("hero-q-path-glow"),
+        heroDot: $("hero-dot"),
+        heroDotHalo: $("hero-dot-halo"),
+
+        btnReplay: $("btn-replay"),
+        btnPlay: $("btn-play"),
+        iconPlay: $("icon-play"),
+        iconPause: $("icon-pause"),
+        scrubber: $("scrubber"),
+        cueTicks: $("cue-ticks"),
+        timeReadout: $("time-readout"),
+        btnSound: $("btn-sound"),
+        iconVolOn: $("icon-vol-on"),
+        iconVolOff: $("icon-vol-off"),
+        soundHint: $("sound-hint"),
+        btnSyncToggle: $("btn-sync-toggle"),
+        syncDrawer: $("sync-drawer"),
+        syncReadout: $("sync-readout")
+      };
+
+      const wantMainChars = Array.from(document.querySelectorAll(".w-m"));
+      const wantShadowChars = Array.from(document.querySelectorAll(".w-s"));
+      const youMainChars = Array.from(document.querySelectorAll(".y-m"));
+      const youEchoChars = Array.from(document.querySelectorAll(".y-e"));
+      const youOutlineChars = Array.from(document.querySelectorAll(".y-o"));
+      const qPathLen = el.heroQPath.getTotalLength();
+
+      /* =========================================================================
+         BUILD 128x128 FILM GRAIN TILE + SOFT PARTICLE SPRITES ONCE
+         ========================================================================= */
+      function initGrainTile() {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 128;
+        const g = c.getContext("2d");
+        const img = g.createImageData(128, 128);
+        const rng = mulberry32(90210);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = (rng() * 255) | 0;
+          img.data[i] = v;
+          img.data[i + 1] = v;
+          img.data[i + 2] = v;
+          img.data[i + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+        el.grain.style.backgroundImage = "url(" + c.toDataURL("image/png") + ")";
+      }
+
+      function makeGlowSprite(inner, mid, outer) {
+        const c = document.createElement("canvas");
+        c.width = 32;
+        c.height = 32;
+        const g = c.getContext("2d");
+        const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+        grad.addColorStop(0, inner);
+        grad.addColorStop(0.38, mid);
+        grad.addColorStop(1, outer);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 32, 32);
+        return c;
+      }
+
+      const sprites = {
+        cream: makeGlowSprite("rgba(255,249,238,1)", "rgba(255,243,224,0.45)", "rgba(255,243,224,0)"),
+        yellow: makeGlowSprite("rgba(255,238,160,1)", "rgba(255,216,77,0.48)", "rgba(255,216,77,0)"),
+        rose: makeGlowSprite("rgba(255,196,192,0.95)", "rgba(255,107,138,0.4)", "rgba(255,46,126,0)")
+      };
+
+      /* Pre-seeded particle arrays */
+      function buildBurst(seed, count, minR, maxR, colors, kind) {
+        const rng = mulberry32(seed);
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+          const baseAngle = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.42;
+          arr.push({
+            angle: baseAngle,
+            dist: lerp(minR, maxR, rng()),
+            size: lerp(0.55, 1.35, rng()),
+            rot: (rng() - 0.5) * 3.2,
+            color: colors[(rng() * colors.length) | 0],
+            shape: kind === "mix" ? (i % 3 === 0 ? "diamond" : i % 3 === 1 ? "pill" : "dot") : kind
+          });
+        }
+        return arr;
+      }
+
+      const bursts = {
+        want: buildBurst(101, 10, 0.7, 1.35, ["#FFF3E0", "#FFD84D", "#3A0A1E"], "diamond"),
+        you: buildBurst(202, 14, 0.8, 1.55, ["#FFF3E0", "#3A0A1E", "#FF2E7E", "#FFD84D"], "pill"),
+        dot: buildBurst(303, 12, 0.65, 1.45, ["#FFF9EE", "#FFD84D", "#3A0A1E"], "mix")
+      };
+
+      const dustMotes = (function () {
+        const rng = mulberry32(777);
+        const arr = [];
+        for (let i = 0; i < 46; i++) {
+          arr.push({
+            x0: rng(),
+            y0: rng(),
+            depth: lerp(0.3, 1.35, rng()),
+            r: lerp(1.8, 6.2, rng()),
+            vx: (rng() - 0.5) * 0.045,
+            vy: -lerp(0.035, 0.11, rng()),
+            phase: rng() * Math.PI * 2,
+            twinkle: lerp(2.2, 5.8, rng()),
+            warm: rng() > 0.42,
+            spark: i % 5 === 0
+          });
+        }
+        return arr;
+      })();
+
+      /* =========================================================================
+         RESPONSIVE LAYOUT MEASUREMENT (reads un-animated identity ghost nodes)
+         ========================================================================= */
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let VMIN = Math.min(W, H);
+      let DPR = 1;
+      let M = null;
+      const fxCtx = el.fxCanvas.getContext("2d");
+
+      function measureNode(id) {
+        const r = $(id).getBoundingClientRect();
+        return {
+          x: r.left + r.width / 2 - W / 2,
+          y: r.top + r.height / 2 - H / 2,
+          w: r.width,
+          h: r.height,
+          left: r.left - W / 2,
+          right: r.right - W / 2,
+          top: r.top - H / 2,
+          bottom: r.bottom - H / 2
+        };
+      }
+
+      function computeMetrics() {
+        const sr = el.stage.getBoundingClientRect();
+        W = Math.max(1, sr.width);
+        H = Math.max(1, sr.height);
+        VMIN = Math.min(W, H);
+        DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+
+        el.fxCanvas.width = Math.round(W * DPR);
+        el.fxCanvas.height = Math.round(H * DPR);
+        const persp = Math.round(clamp(Math.max(W, H) * 0.92, 760, 1320));
+        el.viewport3d.style.perspective = persp + "px";
+
+        const andi = measureNode("m-andi");
+        const want = measureNode("m-want");
+        const you = measureNode("m-you");
+        const dot1 = measureNode("m-dot-1");
+
+        const w2Do = measureNode("m-w2-do");
+        const w2You = measureNode("m-w2-you");
+        const w2Want = measureNode("m-w2-want");
+        const w2Me = measureNode("m-w2-me");
+        const q2 = measureNode("m-q-2");
+
+        const w3Do = measureNode("m-w3-do");
+        const w3You = measureNode("m-w3-you");
+        const w3Want = measureNode("m-w3-want");
+        const w3Me = measureNode("m-w3-me");
+        const too = measureNode("m-too");
+        const q3 = measureNode("m-q-3");
+
+        /* Inside #hero-q-svg (64x100), dot sits at y=85.5% of height */
+        const q2Scale = q2.h / 100;
+        const q2Dot = {
+          x: q2.x,
+          y: q2.top + q2.h * 0.855,
+          scale: q2Scale
+        };
+
+        const q3Scale = q3.h / 100;
+        const q3Dot = {
+          x: q3.x,
+          y: q3.top + q3.h * 0.855,
+          scale: q3Scale
+        };
+
+        /* Act II echo ghost center */
+        const a2CenterX = (Math.min(w2Do.left, w2Want.left) + Math.max(w2You.right, w2Me.right)) / 2;
+        const a2CenterY = (w2Do.top + w2Me.bottom) / 2;
+
+        /* Project dot1 (z=36) through camera pose at tIris (z=96, rotZ=2.2deg) for exact iris alignment */
+        const irisScaleProj = persp / Math.max(120, persp - 132);
+        const rz = (2.2 * Math.PI) / 180;
+        const dot1Iris = {
+          x: (dot1.x * Math.cos(rz) - dot1.y * Math.sin(rz) + VMIN * 0.012) * irisScaleProj,
+          y: (dot1.x * Math.sin(rz) + dot1.y * Math.cos(rz) - VMIN * 0.012) * irisScaleProj
+        };
+
+        /* Max radius needed for iris circle (base r = 60px) to swallow every corner */
+        const maxDist = Math.max(
+          Math.hypot(dot1Iris.x + W / 2, dot1Iris.y + H / 2),
+          Math.hypot(W / 2 - dot1Iris.x, dot1Iris.y + H / 2),
+          Math.hypot(dot1Iris.x + W / 2, H / 2 - dot1Iris.y),
+          Math.hypot(W / 2 - dot1Iris.x, H / 2 - dot1Iris.y)
+        );
+        const irisMaxScale = (maxDist / 60) * 1.18;
+
+        /* Size the butter-yellow slab cleanly around YOU. */
+        const slabLeft = you.left - VMIN * 0.055;
+        const slabRight = dot1.right + VMIN * 0.05;
+        const slabW = slabRight - slabLeft;
+        const slabH = you.h * 1.06;
+        const slabCX = (slabLeft + slabRight) / 2;
+        const slabCY = you.y + VMIN * 0.008;
+
+        M = {
+          persp, andi, want, you, dot1, dot1Iris,
+          w2Do, w2You, w2Want, w2Me, q2Dot,
+          w3Do, w3You, w3Want, w3Me, too, q3Dot,
+          a2CenterX, a2CenterY,
+          irisMaxScale,
+          slab: { x: slabCX, y: slabCY, w: slabW, h: slabH }
+        };
+
+        el.a1Slab.style.width = slabW.toFixed(1) + "px";
+        el.a1Slab.style.height = slabH.toFixed(1) + "px";
+      }
+
+      /* Derived proportional milestone times */
+      function getTimes() {
+        const d1 = Math.max(0.55, DO_YOU_WANT_ME - WANT_YOU);
+        const d2 = Math.max(0.55, WANT_ME_TOO - DO_YOU_WANT_ME);
+        const d3a = Math.max(0.35, TOO_HIT - WANT_ME_TOO);
+        const d3b = Math.max(0.35, END - TOO_HIT);
+
+        return {
+          d1, d2, d3a, d3b,
+          tAndI: WANT_YOU,
+          tWant: WANT_YOU + d1 * 0.12,
+          tYou: WANT_YOU + d1 * 0.30,
+          tDotDrop: WANT_YOU + d1 * 0.37,
+          tDotLand: WANT_YOU + d1 * 0.42,
+          tBeat: WANT_YOU + d1 * 0.60,
+          tAntic1: WANT_YOU + d1 * 0.78,
+          tIris: WANT_YOU + d1 * 0.86,
+
+          tDo2: DO_YOU_WANT_ME,
+          tYou2: DO_YOU_WANT_ME + d2 * 0.12,
+          tWant2: DO_YOU_WANT_ME + d2 * 0.25,
+          tMe2: DO_YOU_WANT_ME + d2 * 0.42,
+          tQDrawStart: DO_YOU_WANT_ME + d2 * 0.06,
+          tQDrawEnd: DO_YOU_WANT_ME + d2 * 0.56,
+          tFlipStart: DO_YOU_WANT_ME + d2 * 0.77,
+
+          tDo3: WANT_ME_TOO,
+          tYou3: WANT_ME_TOO + d3a * 0.16,
+          tWant3: WANT_ME_TOO + d3a * 0.33,
+          tMe3: WANT_ME_TOO + d3a * 0.50,
+          tInhale: WANT_ME_TOO + d3a * 0.72,
+
+          tToo: TOO_HIT,
+          tTooSettle: TOO_HIT + d3b * 0.20,
+          tLub: TOO_HIT + d3b * 0.46,
+          tDub: TOO_HIT + d3b * 0.62,
+          tEnd: END
+        };
+      }
+
+      /* =========================================================================
+         PROXY STATE ANIMATED BY THE SINGLE GSAP MASTER TIMELINE
+         (keeps micro-tremble, recoil, bloom & canvas 100% deterministic)
+         ========================================================================= */
+      const fx = {
+        tremble: 0,
+        punchX: 0,
+        punchY: 0,
+        punchR: 0,
+        qTremble: 0,
+        world1Vis: 1,
+        world2Vis: 0,
+        hopeMix: 0,
+        tooFloat: 0
+      };
+
+      /* Fast setters for per-frame additive micro-motion */
+      const setCamShakeX = gsap.quickSetter(el.camShake, "x", "px");
+      const setCamShakeY = gsap.quickSetter(el.camShake, "y", "px");
+      const setCamShakeR = gsap.quickSetter(el.camShake, "rotation", "deg");
+      const setGrainX = gsap.quickSetter(el.grain, "x", "px");
+      const setGrainY = gsap.quickSetter(el.grain, "y", "px");
+      const setMeGhostX = gsap.quickSetter(el.meGhost, "x", "px");
+      const setMeGhostY = gsap.quickSetter(el.meGhost, "y", "px");
+
+      const wordInnerSetters = [el.wDo, el.wYou, el.wWant, el.wMe].map((node) => {
+        const inner = node.querySelector(".live-word-inner");
+        return {
+          x: gsap.quickSetter(inner, "x", "px"),
+          y: gsap.quickSetter(inner, "y", "px"),
+          r: gsap.quickSetter(inner, "rotation", "deg")
+        };
+      });
+
+      const qInnerSetX = gsap.quickSetter(el.qInner, "x", "px");
+      const qInnerSetY = gsap.quickSetter(el.qInner, "y", "px");
+
+      /* Piecewise smooth integral of dust velocity for speed-ramp on TOO_HIT */
+      function dustIntegral(t, T) {
+        const t0 = DO_YOU_WANT_ME - 0.1;
+        if (t <= t0) return 0;
+        const rFast = 1.05;
+        const rSlow = 0.16;
+        const a = Math.min(t, T.tDo3) - t0;
+        let total = a * rFast;
+        if (t <= T.tDo3) return total;
+
+        const span = Math.max(0.01, T.tToo - T.tDo3);
+        const u = Math.min(t, T.tToo) - T.tDo3;
+        total += rFast * u + ((rSlow - rFast) / (2 * span)) * u * u;
+        if (t <= T.tToo) return total;
+
+        total += (t - T.tToo) * rSlow;
+        return total;
+      }
+
+      function drawBurst(ctx, arr, cx, cy, t, tStart, dur, scaleUnit) {
+        const k = (t - tStart) / dur;
+        if (k <= 0 || k >= 1) return;
+        const distK = easeOut4(k);
+        const alpha = k < 0.18 ? k / 0.18 : 1 - Math.pow((k - 0.18) / 0.82, 1.6);
+        if (alpha <= 0.01) return;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.globalAlpha = alpha;
+
+        for (let i = 0; i < arr.length; i++) {
+          const p = arr[i];
+          const r = p.dist * scaleUnit * distK;
+          const x = Math.cos(p.angle) * r;
+          const y = Math.sin(p.angle) * r;
+          const s = p.size * VMIN * 0.014 * (1 - k * 0.45);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(p.angle + p.rot * k);
+          ctx.fillStyle = p.color;
+          if (p.shape === "diamond") {
+            ctx.beginPath();
+            ctx.moveTo(0, -s * 1.4);
+            ctx.lineTo(s * 0.85, 0);
+            ctx.lineTo(0, s * 1.4);
+            ctx.lineTo(-s * 0.85, 0);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.shape === "pill") {
+            const len = s * (2.6 - k * 1.5);
+            const th = Math.max(1.5, s * 0.52);
+            ctx.fillRect(-len / 2, -th / 2, len, th);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(1.2, s * 0.72), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawRing(ctx, cx, cy, t, tStart, dur, r0, r1, color, lw0, lw1, maxA) {
+        const k = (t - tStart) / dur;
+        if (k <= 0 || k >= 1) return;
+        const ek = easeOut3(k);
+        const r = lerp(r0, r1, ek);
+        const alpha = (k < 0.12 ? k / 0.12 : 1 - Math.pow((k - 0.12) / 0.88, 1.5)) * maxA;
+        if (alpha <= 0.005 || r <= 0.5) return;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lerp(lw0, lw1, ek);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawArcTrail(ctx, p0, ctrl, p1, t, tStart, dur, fadeDur, color, maxA) {
+        const k = (t - tStart) / dur;
+        const fk = (t - (tStart + dur)) / fadeDur;
+        if (k <= 0 || fk >= 1) return;
+        const head = clamp(k, 0, 1);
+        const tail = clamp((t - tStart - 0.05) / (dur + fadeDur * 0.7), 0, head);
+        const alpha = (fk > 0 ? 1 - fk : 1) * maxA;
+        if (alpha <= 0.008 || head - tail < 0.01) return;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineCap = "round";
+        ctx.setLineDash([3, 7]);
+        ctx.lineWidth = Math.max(1.2, VMIN * 0.003);
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        const steps = 20;
+        for (let i = 0; i <= steps; i++) {
+          const u = lerp(tail, head, i / steps);
+          const inv = 1 - u;
+          const x = inv * inv * p0.x + 2 * inv * u * ctrl.x + u * u * p1.x;
+          const y = inv * inv * p0.y + 2 * inv * u * ctrl.y + u * u * p1.y;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawSparkle4(ctx, x, y, r, color, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r);
+        ctx.quadraticCurveTo(0, 0, -r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* Per-frame deterministic render hook called by master timeline onUpdate */
+      let T = getTimes();
+      let lastGrainStep = -1;
+
+      function renderFrame() {
+        if (!master || !M) return;
+        const t = master.time();
+
+        /* 1. Stepped 18fps analog film grain shift (deterministic) */
+        const gStep = Math.floor(t * 18);
+        if (gStep !== lastGrainStep) {
+          lastGrainStep = gStep;
+          const ox = ((Math.sin(gStep * 127.1 + 311.7) * 43758.5453) % 1 + 1) % 1;
+          const oy = ((Math.sin(gStep * 269.5 + 183.3) * 43758.5453) % 1 + 1) % 1;
+          setGrainX(-ox * 124);
+          setGrainY(-oy * 124);
+        }
+
+        /* 2. Additive camera living motion (always alive, never zero!) + anxious tremble */
+        const tr = fx.tremble;
+        const driftScale = lerp(1, 0.32, fx.hopeMix);
+        const liveX = Math.sin(t * 1.9 + 0.4) * 4.5 * driftScale + Math.cos(t * 0.85) * 2.5 * driftScale;
+        const liveY = Math.cos(t * 1.55 + 1.1) * 3.8 * driftScale + Math.sin(t * 0.72) * 2.0 * driftScale;
+        const liveR = Math.sin(t * 1.25 + 0.2) * 0.45 * driftScale;
+
+        const jitterX = (Math.sin(t * 31.4) * 0.9 + Math.sin(t * 53.7 + 1.7) * 0.55) * tr;
+        const jitterY = (Math.cos(t * 27.9 + 0.8) * 0.85 + Math.cos(t * 47.3 + 2.4) * 0.5) * tr;
+        const jitterR = Math.sin(t * 22.1 + 0.5) * 0.38 * tr;
+
+        setCamShakeX(fx.punchX + liveX + jitterX);
+        setCamShakeY(fx.punchY + liveY + jitterY);
+        setCamShakeR(fx.punchR + liveR + jitterR);
+
+        /* 3. Per-word vulnerable micro-tremble (Act II) -> calm whisper float (Act III) */
+        const wAmp = tr * (VMIN * 0.0026);
+        const fAmp = fx.world2Vis * (1 - tr * 0.4) * (VMIN * 0.0032);
+        for (let i = 0; i < 4; i++) {
+          const ph = i * 1.65 + 0.4;
+          const wx = Math.sin(t * 29.0 + ph) * wAmp + Math.sin(t * 1.7 + ph) * fAmp * 0.45;
+          const wy = Math.cos(t * 34.5 + ph * 1.3) * wAmp + Math.sin(t * 2.1 + ph) * fAmp;
+          const wr = Math.sin(t * 24.0 + ph * 0.9) * (tr * 0.75) + Math.cos(t * 1.4 + ph) * (fAmp * 0.14);
+          wordInnerSetters[i].x(wx);
+          wordInnerSetters[i].y(wy);
+          wordInnerSetters[i].r(wr);
+        }
+
+        /* Faint out-of-phase pink ghost behind "me" */
+        if (tr > 0.01) {
+          setMeGhostX(-2.8 + Math.cos(t * 38.2) * 1.8 * tr);
+          setMeGhostY(1.8 + Math.sin(t * 41.6) * 1.4 * tr);
+        }
+
+        /* Question mark subtle nervous quiver */
+        const qt = fx.qTremble;
+        qInnerSetX(Math.sin(t * 33.1 + 2.0) * 1.6 * qt);
+        qInnerSetY(Math.cos(t * 29.4 + 0.6) * 1.4 * qt + Math.sin(t * 2.3) * fx.tooFloat * 2.0);
+
+        /* 4. Deterministic 2D Canvas FX */
+        fxCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        fxCtx.clearRect(0, 0, W, H);
+        const cx = W / 2;
+        const cy = H / 2;
+
+        /* Act I punch rings & geometric sparks */
+        if (fx.world1Vis > 0.01) {
+          fxCtx.save();
+          fxCtx.globalAlpha = fx.world1Vis;
+          drawRing(fxCtx, cx, cy, t, T.tAndI, 0.34, VMIN * 0.05, VMIN * 0.62, "#FFD84D", 5, 0.5, 0.55);
+          drawRing(fxCtx, cx, cy, t, T.tAndI + 0.03, 0.36, VMIN * 0.03, VMIN * 0.48, "#FFF3E0", 2.5, 0.4, 0.4);
+          drawRing(fxCtx, cx + M.want.x, cy + M.want.y, t, T.tWant, 0.32, VMIN * 0.08, VMIN * 0.44, "#FFF3E0", 4, 0.5, 0.48);
+          drawRing(fxCtx, cx + M.you.x, cy + M.you.y, t, T.tYou, 0.38, VMIN * 0.1, VMIN * 0.56, "#3A0A1E", 4.5, 0.6, 0.38);
+          drawRing(fxCtx, cx + M.dot1.x, cy + M.dot1.y, t, T.tDotLand, 0.28, VMIN * 0.02, VMIN * 0.22, "#FFF9EE", 3.5, 0.4, 0.72);
+
+          drawBurst(fxCtx, bursts.want, cx + M.want.x, cy + M.want.y, t, T.tWant, 0.36, VMIN * 0.28);
+          drawBurst(fxCtx, bursts.you, cx + M.you.x, cy + M.you.y, t, T.tYou, 0.42, VMIN * 0.34);
+          drawBurst(fxCtx, bursts.dot, cx + M.dot1.x, cy + M.dot1.y, t, T.tDotLand, 0.34, VMIN * 0.18);
+          fxCtx.restore();
+        }
+
+        /* Faint dotted connector trails for "." -> "?" and "me?" -> "too?" */
+        drawArcTrail(
+          fxCtx,
+          { x: cx + M.dot1Iris.x, y: cy + M.dot1Iris.y },
+          { x: cx + lerp(M.dot1Iris.x, M.q2Dot.x, 0.5), y: cy + Math.min(M.dot1Iris.y, M.q2Dot.y) - VMIN * 0.16 },
+          { x: cx + M.q2Dot.x, y: cy + M.q2Dot.y },
+          t, T.tIris, Math.max(0.08, T.tDo2 - T.tIris), 0.24,
+          "#FFE78A", 0.58
+        );
+
+        drawArcTrail(
+          fxCtx,
+          { x: cx + M.q2Dot.x, y: cy + M.q2Dot.y },
+          { x: cx + lerp(M.q2Dot.x, M.q3Dot.x, 0.5) + VMIN * 0.08, y: cy + lerp(M.q2Dot.y, M.q3Dot.y, 0.5) + VMIN * 0.1 },
+          { x: cx + M.q3Dot.x, y: cy + M.q3Dot.y },
+          t, T.tFlipStart, Math.max(0.1, T.tDo3 - T.tFlipStart + 0.05), 0.22,
+          "#FFF3E0", 0.36
+        );
+
+        /* Act II & III ambient floating dust motes (with speed-ramp integral) */
+        if (fx.world2Vis > 0.01) {
+          const dt = dustIntegral(t, T);
+          const camParallaxX = Math.sin(t * 1.1) * 18;
+          const camParallaxY = Math.cos(t * 0.9) * 12;
+
+          for (let i = 0; i < dustMotes.length; i++) {
+            const m = dustMotes[i];
+            const mx = (((m.x0 + m.vx * dt * m.depth + Math.sin(dt * 1.6 + m.phase) * 0.018) % 1) + 1) % 1;
+            const my = (((m.y0 + m.vy * dt * m.depth) % 1) + 1) % 1;
+            const px = mx * W + camParallaxX * (m.depth - 0.6);
+            const py = my * H + camParallaxY * (m.depth - 0.6);
+            const tw = 0.52 + 0.48 * Math.sin(t * m.twinkle + m.phase);
+            const baseA = fx.world2Vis * tw * lerp(0.32, 0.68, fx.hopeMix) * clamp(m.depth * 0.8, 0.25, 0.95);
+            const rad = m.r * (VMIN / 700 + 0.42) * lerp(0.9, 1.15, fx.hopeMix);
+
+            if (m.spark && fx.hopeMix > 0.25) {
+              drawSparkle4(
+                fxCtx,
+                px,
+                py,
+                rad * 1.15,
+                m.warm ? "#FFE78A" : "#FFF9EE",
+                baseA * fx.hopeMix * 0.95
+              );
+            } else {
+              const sp = fx.hopeMix > 0.45 ? (m.warm ? sprites.yellow : sprites.cream) : (m.warm ? sprites.rose : sprites.cream);
+              fxCtx.globalAlpha = baseA;
+              fxCtx.drawImage(sp, px - rad, py - rad, rad * 2, rad * 2);
+            }
+          }
+          fxCtx.globalAlpha = 1;
+        }
+
+        /* Inhale contracting pinpoint ring (2.90 -> 3.09) */
+        const tooCX = cx + M.too.x;
+        const tooCY = cy + M.too.y;
+        const inhaleDur = Math.max(0.08, T.tToo - T.tInhale);
+        const ik = (t - T.tInhale) / inhaleDur;
+        if (ik > 0 && ik < 1) {
+          const eik = ik * ik;
+          const r = lerp(VMIN * 0.26, VMIN * 0.015, eik);
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.sin(ik * Math.PI) * 0.45;
+          fxCtx.strokeStyle = "#FFE78A";
+          fxCtx.lineWidth = 1.4;
+          fxCtx.beginPath();
+          fxCtx.arc(tooCX, tooCY, r, 0, Math.PI * 2);
+          fxCtx.stroke();
+          fxCtx.restore();
+        }
+
+        /* Tender bloom rings on TOO_HIT (3.10) */
+        drawRing(fxCtx, tooCX, tooCY, t, T.tToo, Math.max(0.55, T.d3b * 0.92), VMIN * 0.02, VMIN * 0.56, "#FFE78A", 2.2, 0.35, 0.52);
+        drawRing(fxCtx, tooCX, tooCY, t, T.tToo + 0.055, Math.max(0.6, T.d3b * 0.96), VMIN * 0.01, VMIN * 0.42, "#FFF9EE", 1.2, 0.25, 0.38);
+
+        /* Quiet single double heartbeat on the surviving "?" dot (3.51 & 3.66) */
+        const qCX = cx + M.q3Dot.x;
+        const qCY = cy + M.q3Dot.y;
+        drawRing(fxCtx, qCX, qCY, t, T.tLub, 0.36, VMIN * 0.008, VMIN * 0.14, "#FFE78A", 1.6, 0.2, 0.52);
+        drawRing(fxCtx, qCX, qCY, t, T.tDub, 0.34, VMIN * 0.008, VMIN * 0.11, "#FFF9EE", 1.1, 0.2, 0.36);
+
+        /* Update scrubber & timestamp readout when not actively dragging */
+        if (!isScrubbing) {
+          el.scrubber.value = Math.round((t / END) * 1000);
+        }
+        el.timeReadout.textContent = t.toFixed(2);
+      }
+
+      /* =========================================================================
+         BUILD THE SINGLE GSAP MASTER TIMELINE
+         ========================================================================= */
+      let master = null;
+
+      function buildTimeline() {
+        T = getTimes();
+        computeMetrics();
+
+        if (master) {
+          master.kill();
+        }
+
+        /* Clear any stale inline props before laying out keyframes */
+        gsap.set([
+          el.camRig, el.world1, el.w1Sunburst, el.w1StripeA, el.w1StripeB, el.w1StripeC,
+          el.irisWrap, el.irisRim, el.irisFill,
+          el.world2, el.w2Warmth, el.glow2, el.glow3, el.glow3Core, el.introFlash, el.vignette,
+          el.act1Layer, el.a1GhostTop, el.a1GhostBot, el.a1SlabWrap, el.a1Slab, el.a1SlabSheen,
+          el.a1AndiNode, el.a1AndiPill, el.a1And, el.a1I, el.a1WantNode, el.a1YouNode, el.wantBridge,
+          el.a2DepthLayer, el.a2GiantQ, el.a2RingBg, el.a2Gh1, el.a2Gh2, el.a2Gv1, el.a2Gv2, el.a2EchoGhost,
+          el.wDo, el.wYou, el.wWant, el.wMe, el.meGhost,
+          el.a3TooWrap, el.a3TooRow, el.tooT, el.tooO1, el.tooO2,
+          el.qAssembly, el.heroQSvg, el.heroQPath, el.heroQPathGlow, el.heroDot, el.heroDotHalo,
+          ...wantMainChars, ...wantShadowChars, ...youMainChars, ...youEchoChars, ...youOutlineChars
+        ], { clearProps: "transform,opacity" });
+        gsap.set(el.heroDot, { clearProps: "backgroundColor,boxShadow" });
+        gsap.set(el.heroQPath, { clearProps: "stroke,strokeWidth,strokeDashoffset" });
+        gsap.set(el.heroQPathGlow, { clearProps: "strokeDashoffset" });
+        gsap.set(el.wantBridge, { clearProps: "color" });
+        gsap.set(document.querySelectorAll(".live-word-blush"), { clearProps: "opacity" });
+
+        const dotBase = 32;
+        const dot1Scale = M.dot1.w / dotBase;
+        /* In SVG 64x100, dot diameter is ~9px when scaled by qScale */
+        const dot2Scale = (9.0 * M.q2Dot.scale) / dotBase;
+        const dot3Scale = (8.2 * M.q3Dot.scale) / dotBase;
+
+        /* Word FLIP scale ratios (Act II base -> Act III whisper) */
+        const s3Do = M.w3Do.h / M.w2Do.h;
+        const s3You = M.w3You.h / M.w2You.h;
+        const s3Want = M.w3Want.h / M.w2Want.h;
+        const s3Me = M.w3Me.h / M.w2Me.h;
+
+        /* Create the ONE master timeline */
+        master = gsap.timeline({
+          paused: true,
+          defaults: { overwrite: false },
+          onUpdate: renderFrame,
+          onComplete: handleTimelineComplete
+        });
+
+        /* Anchor total duration cleanly to END */
+        master.set({}, {}, END);
+
+        /* ---------------------------------------------------------------------
+           INITIAL FRAME (t = 0.00) — vibrant, already bursting with confidence
+           --------------------------------------------------------------------- */
+        master.set(fx, {
+          tremble: 0, punchX: 0, punchY: 0, punchR: 0,
+          qTremble: 0, world1Vis: 1, world2Vis: 0, hopeMix: 0, tooFloat: 0
+        }, 0);
+
+        master.set(el.world1, { opacity: 1, scale: 1.08, rotation: -2 }, 0);
+        master.set(el.w1Sunburst, { rotation: 0, opacity: 0.9 }, 0);
+        master.set(el.introFlash, { opacity: 0.34 }, 0);
+        master.set(el.vignette, { opacity: 0.48 }, 0);
+
+        master.set(el.irisWrap, { x: M.dot1Iris.x, y: M.dot1Iris.y }, 0);
+        master.set([el.irisRim, el.irisFill], { scale: 0, opacity: 0 }, 0);
+
+        master.set(el.world2, { opacity: 0 }, 0);
+        master.set(el.w2Warmth, { opacity: 0, scale: 0.95 }, 0);
+        master.set(el.glow2, { x: -VMIN * 0.06, y: VMIN * 0.04, scale: 0.85, opacity: 0.85 }, 0);
+        master.set(el.glow3, { x: M.too.x, y: M.too.y, scale: 0.12, opacity: 0 }, 0);
+        master.set(el.glow3Core, { x: M.too.x, y: M.too.y, scale: 0.08, opacity: 0 }, 0);
+
+        /* Camera rig initial pose (Act I heroic low-angle slam) */
+        master.set(el.camRig, {
+          x: -VMIN * 0.02,
+          y: VMIN * 0.03,
+          z: -240,
+          rotationX: 11,
+          rotationY: -7,
+          rotationZ: -7.5
+        }, 0);
+
+        /* Act I elements positioned at exact measured centers */
+        master.set(el.act1Layer, { opacity: 1 }, 0);
+        master.set(el.a1GhostTop, { xPercent: -50, yPercent: -50, x: -VMIN * 0.08, y: -VMIN * 0.3, z: -290, rotation: -6, opacity: 0.75 }, 0);
+        master.set(el.a1GhostBot, { xPercent: -50, yPercent: -50, x: VMIN * 0.08, y: VMIN * 0.32, z: -260, rotation: -6, opacity: 0.65 }, 0);
+
+        master.set(el.a1SlabWrap, { xPercent: -50, yPercent: -50, x: M.slab.x, y: M.slab.y, z: -42, rotation: -2.4, opacity: 0 }, 0);
+        master.set(el.a1Slab, { scaleX: 0.02, scaleY: 1.08, transformOrigin: "8% 50%" }, 0);
+        master.set(el.a1SlabSheen, { xPercent: -60 }, 0);
+
+        master.set(el.a1AndiNode, { xPercent: -50, yPercent: -50, x: M.andi.x, y: M.andi.y - VMIN * 0.02, z: 24, rotation: -3.2 }, 0);
+        master.set(el.a1AndiPill, { scaleX: 1.28, scaleY: 0.74, opacity: 1, skewX: -10 }, 0);
+        master.set(el.a1And, { x: -VMIN * 0.14, opacity: 0.8 }, 0);
+        master.set(el.a1I, { x: VMIN * 0.14, opacity: 0.8 }, 0);
+
+        master.set(el.a1WantNode, { xPercent: -50, yPercent: -50, x: M.want.x, y: M.want.y, z: 0, rotation: -1.2 }, 0);
+        master.set([...wantMainChars, ...wantShadowChars], { y: VMIN * 0.18, scaleY: 1.48, scaleX: 0.68, rotation: (i) => (i - 1.5) * 9, opacity: 0 }, 0);
+
+        master.set(el.a1YouNode, { xPercent: -50, yPercent: -50, x: M.you.x, y: M.you.y, z: -220, rotation: -2.2, scale: 0.34, opacity: 0 }, 0);
+        master.set([...youMainChars, ...youEchoChars, ...youOutlineChars], { y: VMIN * 0.08, scaleY: 1.35, scaleX: 0.78 }, 0);
+
+        master.set(el.wantBridge, {
+          xPercent: -50, yPercent: -50,
+          x: M.want.x, y: M.want.y, z: 0,
+          scale: 1, rotation: -0.6, opacity: 0
+        }, 0);
+
+        /* Act II & III elements */
+        master.set(el.a2DepthLayer, { opacity: 0 }, 0);
+        master.set(el.a2GiantQ, { z: -340, rotation: -10, scale: 0.9, opacity: 0 }, 0);
+        master.set(el.a2RingBg, { z: -240, rotation: 0, scale: 0.78, opacity: 0 }, 0);
+        master.set([el.a2Gh1, el.a2Gh2], { scaleX: 0, z: -140, opacity: 0 }, 0);
+        master.set([el.a2Gv1, el.a2Gv2], { scaleY: 0, z: -140, opacity: 0 }, 0);
+
+        master.set(el.a2EchoGhost, {
+          xPercent: -50, yPercent: -50,
+          x: M.a2CenterX, y: M.a2CenterY, z: 0, scale: 1, opacity: 0
+        }, 0);
+
+        const initWord = (node, pos, dy) => {
+          master.set(node, {
+            xPercent: -50, yPercent: -50,
+            x: pos.x, y: pos.y + dy, z: -28,
+            scale: 0.86, skewX: -9, rotation: 2.5, rotationX: 16, opacity: 0
+          }, 0);
+        };
+        initWord(el.wDo, M.w2Do, VMIN * 0.032);
+        initWord(el.wYou, M.w2You, VMIN * 0.032);
+        initWord(el.wWant, M.w2Want, 0);
+        initWord(el.wMe, M.w2Me, VMIN * 0.038);
+        master.set(el.meGhost, { opacity: 0 }, 0);
+        master.set(document.querySelectorAll(".live-word-blush"), { opacity: 0 }, 0);
+
+        /* Act III "too" */
+        master.set(el.a3TooWrap, {
+          xPercent: -50, yPercent: -50,
+          x: M.too.x, y: M.too.y, z: 0, opacity: 0
+        }, 0);
+        master.set(el.a3TooRow, { scale: 0.88 }, 0);
+        master.set(el.tooT, { x: -VMIN * 0.025, y: VMIN * 0.032, z: -14, scaleY: 1.18, opacity: 0 }, 0);
+        master.set(el.tooO1, { x: 0, y: VMIN * 0.038, z: -4, scaleY: 1.2, opacity: 0 }, 0);
+        master.set(el.tooO2, { x: VMIN * 0.025, y: VMIN * 0.044, z: -10, scaleY: 1.18, opacity: 0 }, 0);
+
+        /* Persistent Hero Connector ("." -> "?") */
+        master.set(el.qAssembly, {
+          x: M.dot1.x, y: M.dot1.y - VMIN * 0.22, z: 36,
+          rotation: 0, skewX: 0, opacity: 0
+        }, 0);
+        master.set(el.heroDot, {
+          scaleX: dot1Scale * 0.72, scaleY: dot1Scale * 1.48,
+          backgroundColor: "#3A0A1E",
+          boxShadow: "0 0 0 3px #FFF9EE",
+          opacity: 1
+        }, 0);
+        master.set(el.heroDotHalo, { scale: 0.2, opacity: 0 }, 0);
+        master.set(el.heroQSvg, { scale: M.q2Dot.scale, rotation: 0, opacity: 0 }, 0);
+        master.set([el.heroQPath, el.heroQPathGlow], {
+          strokeDasharray: qPathLen + 2,
+          strokeDashoffset: qPathLen + 2
+        }, 0);
+        master.set(el.heroQPathGlow, { opacity: 0 }, 0);
+        master.set(el.heroQPath, { stroke: "#FFF9EE", strokeWidth: 6.4 }, 0);
+
+        /* =====================================================================
+           ACT I: "AND I WANT YOU." (0.00 -> DO_YOU_WANT_ME)
+           ===================================================================== */
+        master.to(el.introFlash, { opacity: 0, duration: 0.14, ease: "power2.out" }, T.tAndI);
+
+        /* Continuous confident background rotation, stripe drift & parallax ghost scroll */
+        master.to(el.w1Sunburst, { rotation: 24, duration: T.d1, ease: "none" }, T.tAndI);
+        master.to(el.world1, { scale: 1.18, rotation: 1.5, duration: T.d1, ease: "none" }, T.tAndI);
+        master.to(el.w1StripeA, { xPercent: 4, yPercent: 8, duration: T.d1, ease: "none" }, T.tAndI);
+        master.to(el.w1StripeB, { xPercent: -4, yPercent: -6, duration: T.d1, ease: "none" }, T.tAndI);
+        master.to(el.w1StripeC, { xPercent: 3, duration: T.d1, ease: "none" }, T.tAndI);
+        master.to(el.a1GhostTop, { x: VMIN * 0.16, duration: T.d1, ease: "none" }, T.tAndI);
+        master.to(el.a1GhostBot, { x: -VMIN * 0.16, duration: T.d1, ease: "none" }, T.tAndI);
+
+        /* Camera: slam in -> swaggering orbit & push-in */
+        master.to(el.camRig, {
+          x: 0, y: 0, z: -18,
+          rotationX: 2.2, rotationY: -3.2, rotationZ: -2.0,
+          duration: 0.24, ease: "power4.out"
+        }, T.tAndI);
+
+        master.to(el.camRig, {
+          x: VMIN * 0.012, y: -VMIN * 0.012, z: 78,
+          rotationX: -2.0, rotationY: 5.2, rotationZ: 0.9,
+          duration: Math.max(0.2, T.tAntic1 - (T.tAndI + 0.24)),
+          ease: "power1.inOut"
+        }, T.tAndI + 0.24);
+
+        /* "AND I" crisp opposing snap at 0.00 (finishes cleanly before tBeat) */
+        master.to(el.a1AndiPill, { scaleX: 1, scaleY: 1, skewX: -4, duration: 0.22, ease: "back.out(2.2)" }, T.tAndI);
+        master.to(el.a1And, { x: 0, opacity: 1, duration: 0.18, ease: "back.out(2)" }, T.tAndI);
+        master.to(el.a1I, { x: 0, opacity: 1, duration: 0.18, ease: "back.out(2)" }, T.tAndI + 0.03);
+        master.to(el.a1AndiNode, {
+          y: M.andi.y, rotation: -1.4,
+          duration: Math.min(0.42, Math.max(0.16, T.tBeat - T.tAndI - 0.16)),
+          ease: "sine.inOut"
+        }, T.tAndI + 0.12);
+
+        /* "WANT" staggered squash-and-stretch stomp at 0.15 */
+        wantMainChars.forEach((ch, i) => {
+          const t0 = T.tWant + i * 0.024;
+          const sh = wantShadowChars[i];
+          master.to([ch, sh], {
+            y: 0, scaleY: 0.86, scaleX: 1.14, rotation: 0, opacity: 1,
+            duration: 0.13, ease: "power3.out"
+          }, t0);
+          master.to([ch, sh], {
+            scaleY: 1, scaleX: 1,
+            duration: 0.16, ease: "back.out(2.6)"
+          }, t0 + 0.13);
+        });
+        master.to(el.a1WantNode, {
+          rotation: -0.4, z: 8,
+          duration: Math.min(0.62, Math.max(0.2, T.tIris - (T.tWant + 0.18) - 0.02)),
+          ease: "sine.inOut"
+        }, T.tWant + 0.18);
+
+        /* Subtle camera punch on WANT (clamped strictly before tYou) */
+        const wantRecDur = Math.max(0.05, Math.min(0.17, T.tYou - (T.tWant + 0.05) - 0.008));
+        master.to(fx, { punchY: 14, punchR: 1.3, duration: 0.05, ease: "power2.out" }, T.tWant);
+        master.to(fx, { punchY: 0, punchR: 0, duration: wantRecDur, ease: "power3.out" }, T.tWant + 0.05);
+
+        /* "YOU" slab sweep + colossal punch at 0.39 */
+        const slabSettleDur = Math.max(0.08, Math.min(0.18, T.tBeat - (T.tYou + 0.14) - 0.01));
+        master.to(el.a1SlabWrap, { opacity: 1, duration: 0.04 }, T.tYou - 0.02);
+        master.to(el.a1Slab, { scaleX: 1.04, scaleY: 0.96, duration: 0.16, ease: "power4.out" }, T.tYou - 0.02);
+        master.to(el.a1Slab, { scaleX: 1, scaleY: 1, duration: slabSettleDur, ease: "back.out(2.2)" }, T.tYou + 0.14);
+        master.to(el.a1SlabSheen, { xPercent: 480, duration: Math.min(0.56, Math.max(0.25, T.tIris - T.tYou - 0.08)), ease: "power2.inOut" }, T.tYou + 0.08);
+        master.to(el.a1SlabWrap, { rotation: -0.8, duration: Math.min(0.52, Math.max(0.2, T.tIris - (T.tYou + 0.16) - 0.02)), ease: "sine.inOut" }, T.tYou + 0.16);
+
+        const youSettleDur = Math.max(0.08, Math.min(0.2, T.tBeat - (T.tYou + 0.15) - 0.01));
+        master.to(el.a1YouNode, {
+          z: 36, scale: 1.07, opacity: 1, rotation: -0.6,
+          duration: 0.15, ease: "power4.out"
+        }, T.tYou);
+        master.to(el.a1YouNode, {
+          scale: 1, z: 42, rotation: -1.3,
+          duration: youSettleDur, ease: "back.out(2.1)"
+        }, T.tYou + 0.15);
+        master.to([...youMainChars, ...youEchoChars, ...youOutlineChars], {
+          y: 0, scaleY: 1, scaleX: 1,
+          duration: 0.2, stagger: 0.02, ease: "back.out(2.2)"
+        }, T.tYou);
+
+        /* Stronger camera recoil on YOU (clamped strictly before tDotLand) */
+        const youRecDur = Math.max(0.04, Math.min(0.14, T.tDotLand - (T.tYou + 0.05) - 0.008));
+        master.to(fx, { punchY: -12, punchX: -6, punchR: -1.8, duration: 0.05, ease: "power2.out" }, T.tYou);
+        master.to(fx, { punchY: 0, punchX: 0, punchR: 0, duration: youRecDur, ease: "power3.out" }, T.tYou + 0.05);
+
+        /* Hero period "." drops in at 0.55 with crisp bounce */
+        master.to(el.qAssembly, {
+          opacity: 1, y: M.dot1.y,
+          duration: Math.max(0.05, T.tDotLand - T.tDotDrop),
+          ease: "power3.in"
+        }, T.tDotDrop);
+        master.to(el.heroDot, {
+          scaleX: dot1Scale * 1.42, scaleY: dot1Scale * 0.62,
+          duration: 0.055, ease: "power2.out"
+        }, T.tDotLand);
+        master.to(el.heroDot, {
+          scaleX: dot1Scale, scaleY: dot1Scale,
+          duration: Math.min(0.18, Math.max(0.08, T.tAntic1 - (T.tDotLand + 0.055) - 0.02)),
+          ease: "back.out(2.8)"
+        }, T.tDotLand + 0.055);
+
+        /* Tiny punch on dot landing */
+        master.to(fx, { punchY: 9, punchR: 1.0, duration: 0.04, ease: "power2.out" }, T.tDotLand);
+        master.to(fx, { punchY: 0, punchR: 0, duration: 0.14, ease: "power3.out" }, T.tDotLand + 0.04);
+
+        /* Pop-groove rhythmic beat bounce on the hold (0.78) so Act I feels alive */
+        const beatUp = Math.min(0.07, Math.max(0.04, (T.tIris - T.tBeat) * 0.25));
+        const beatDn = Math.min(0.14, Math.max(0.06, (T.tIris - T.tBeat) * 0.5));
+        master.to(el.a1YouNode, { scale: 1.045, duration: beatUp, ease: "power2.out" }, T.tBeat);
+        master.to(el.a1YouNode, { scale: 1.0, duration: beatDn, ease: "power2.inOut" }, T.tBeat + beatUp);
+        master.to(el.a1AndiNode, { y: M.andi.y - VMIN * 0.012, duration: beatUp, ease: "power2.out" }, T.tBeat + 0.02);
+        master.to(el.a1AndiNode, { y: M.andi.y - VMIN * 0.002, duration: beatDn, ease: "power2.inOut" }, T.tBeat + 0.02 + beatUp);
+        master.to(el.a1Slab, { scaleY: 1.07, duration: beatUp, ease: "power2.out" }, T.tBeat);
+        master.to(el.a1Slab, { scaleY: 1.0, duration: beatDn, ease: "power2.inOut" }, T.tBeat + beatUp);
+
+        /* =====================================================================
+           TRANSITION I -> II (1.01 -> 1.30): PERIOD IRIS + DOT ARC + WANT PIVOT
+           ===================================================================== */
+        const antic1Dur = Math.max(0.06, T.tIris - T.tAntic1);
+        const irisDur = Math.max(0.12, T.tDo2 - T.tIris);
+
+        /* Anticipation wind-up */
+        master.to(el.heroDot, {
+          scaleX: dot1Scale * 0.62, scaleY: dot1Scale * 0.62,
+          backgroundColor: "#FFF9EE",
+          boxShadow: "0 0 12px rgba(255,216,77,0.85)",
+          duration: antic1Dur, ease: "power2.in"
+        }, T.tAntic1);
+        master.to(el.camRig, { z: 96, rotationZ: 2.2, duration: antic1Dur, ease: "power2.in" }, T.tAntic1);
+
+        /* Deep-wine iris portal explodes out of "." (with yellow rim slightly ahead) */
+        master.set([el.irisRim, el.irisFill], { opacity: 1 }, T.tIris);
+        master.to(el.irisRim, { scale: M.irisMaxScale * 1.04, duration: irisDur * 0.92, ease: "power3.in" }, T.tIris);
+        master.to(el.irisFill, { scale: M.irisMaxScale, duration: irisDur * 0.96, ease: "power3.in" }, T.tIris + 0.022);
+
+        /* Act I elements peel & hinge away */
+        master.to(el.a1AndiNode, {
+          y: M.andi.y - VMIN * 0.28, x: M.andi.x - VMIN * 0.16,
+          rotationX: 52, rotation: -18, opacity: 0,
+          duration: irisDur * 0.85, ease: "power3.in"
+        }, T.tIris);
+
+        master.to(el.a1YouNode, {
+          x: M.you.x + VMIN * 0.18, z: 320, rotationY: -62, rotation: 8, opacity: 0,
+          duration: irisDur * 0.88, ease: "power3.in"
+        }, T.tIris);
+
+        master.to(el.a1Slab, { scaleX: 0.01, scaleY: 0.4, transformOrigin: "92% 50%", duration: irisDur * 0.75, ease: "power3.in" }, T.tIris);
+        master.to(el.a1SlabWrap, { opacity: 0, duration: irisDur * 0.65, ease: "power2.in" }, T.tIris + irisDur * 0.2);
+
+        master.to([el.a1GhostTop, el.a1GhostBot], { opacity: 0, duration: irisDur * 0.6 }, T.tIris);
+        master.to(fx, { world1Vis: 0, duration: irisDur * 0.7, ease: "power2.in" }, T.tIris);
+        master.set(el.act1Layer, { opacity: 0 }, T.tDo2 + 0.02);
+        master.set(el.world1, { opacity: 0 }, T.tDo2 + 0.02);
+
+        /* Shared word connector: WANT -> want */
+        const wantScaleTo2 = (M.w2Want.w / M.want.w) * 1.04;
+        master.set(el.a1WantNode, { opacity: 0 }, T.tIris);
+        master.set(el.wantBridge, {
+          opacity: 1, x: M.want.x, y: M.want.y, z: 8, scale: 1, rotation: -0.4, color: "#FFF9EE"
+        }, T.tIris);
+        master.to(el.wantBridge, {
+          x: M.w2Want.x, y: M.w2Want.y, z: -20,
+          scale: wantScaleTo2, rotation: 2.2, skewX: -8,
+          color: "#FFD6CE", opacity: 0.44,
+          duration: irisDur * 1.05, ease: "power3.inOut"
+        }, T.tIris);
+        master.to(el.wantBridge, { opacity: 0, duration: 0.14, ease: "power1.out" }, T.tWant2 - 0.04);
+
+        /* Persistent "." arcs gracefully to become the dot of Act II's "?" */
+        const arcMidY1 = Math.min(M.dot1.y, M.q2Dot.y) - VMIN * 0.16;
+        master.to(el.qAssembly, { x: M.q2Dot.x, z: 0, duration: irisDur, ease: "power2.inOut" }, T.tIris);
+        master.to(el.qAssembly, {
+          keyframes: [
+            { y: arcMidY1, duration: irisDur * 0.5, ease: "power2.out" },
+            { y: M.q2Dot.y, duration: irisDur * 0.5, ease: "power2.in" }
+          ]
+        }, T.tIris);
+        master.to(el.heroDot, {
+          scaleX: dot2Scale, scaleY: dot2Scale,
+          boxShadow: "0 0 0 0 rgba(0,0,0,0)",
+          duration: irisDur, ease: "power2.inOut"
+        }, T.tIris);
+
+        /* Camera drops BACK and tilts into vulnerable head-tilt */
+        master.to(el.camRig, {
+          x: -VMIN * 0.015, y: VMIN * 0.015, z: -135,
+          rotationX: 6.5, rotationY: -8.2, rotationZ: 5.0,
+          duration: irisDur * 1.08, ease: "power3.inOut"
+        }, T.tIris);
+
+        /* Deep wine world & vignette settle in */
+        master.to(el.world2, { opacity: 1, duration: 0.16, ease: "power1.out" }, T.tIris + irisDur * 0.55);
+        master.to(el.vignette, { opacity: 0.94, duration: 0.24, ease: "power1.inOut" }, T.tIris + irisDur * 0.4);
+        master.to(fx, { world2Vis: 1, duration: 0.22, ease: "power1.out" }, T.tIris + irisDur * 0.65);
+
+        /* =====================================================================
+           ACT II: "do you / want me?" (DO_YOU_WANT_ME -> WANT_ME_TOO)
+           ===================================================================== */
+        const a2Span = Math.max(0.25, T.tFlipStart - T.tDo2 - 0.008);
+        master.to(el.a2DepthLayer, { opacity: 1, duration: 0.28 }, T.tDo2);
+        master.to(el.a2GiantQ, { opacity: 0.85, rotation: 5, scale: 1.02, duration: a2Span, ease: "sine.inOut" }, T.tDo2);
+        master.to(el.a2RingBg, { opacity: 0.8, rotation: -32, scale: 0.98, duration: a2Span, ease: "none" }, T.tDo2);
+        master.to([el.a2Gh1, el.a2Gh2], { scaleX: 1, opacity: 0.7, duration: Math.min(0.42, a2Span * 0.55), stagger: 0.08, ease: "power2.out" }, T.tDo2 + 0.04);
+        master.to([el.a2Gv1, el.a2Gv2], { scaleY: 1, opacity: 0.55, duration: Math.min(0.42, a2Span * 0.55), stagger: 0.08, ease: "power2.out" }, T.tDo2 + 0.08);
+        master.to(el.glow2, { x: VMIN * 0.07, y: -VMIN * 0.03, scale: 1.04, duration: a2Span, ease: "sine.inOut" }, T.tDo2);
+
+        /* Camera: cautious tilted orbit creeping closer to hear the answer */
+        master.to(el.camRig, {
+          x: VMIN * 0.018, y: -VMIN * 0.008, z: -28,
+          rotationX: 3.0, rotationY: 6.8, rotationZ: 3.8,
+          duration: Math.max(0.25, T.tFlipStart - (T.tIris + irisDur * 1.08)),
+          ease: "sine.inOut"
+        }, T.tIris + irisDur * 1.08);
+
+        /* Words tiptoe in hesitantly (leaning slightly forward) */
+        const revealShy = (node, pos, tStart, zEnd, opEnd) => {
+          master.to(node, {
+            y: pos.y, z: zEnd, scale: 1, skewX: -5, rotation: 0.8, rotationX: 4,
+            opacity: opEnd, duration: 0.2, ease: "power2.out"
+          }, tStart);
+        };
+
+        revealShy(el.wDo, M.w2Do, T.tDo2, -8, 0.92);
+        revealShy(el.wYou, M.w2You, T.tYou2, -4, 0.94);
+
+        /* "want" inherits the faint bridge handoff at tDo2, then brightens shyly at tWant2 */
+        const wantLeadDur = Math.max(0.06, T.tWant2 - T.tDo2 - 0.015);
+        master.set(el.wWant, { y: M.w2Want.y, z: -18, scale: 0.96, skewX: -6, rotation: 1.2, rotationX: 6 }, T.tDo2);
+        master.to(el.wWant, { opacity: 0.38, duration: wantLeadDur, ease: "power1.out" }, T.tDo2);
+        master.to(el.wWant, {
+          z: 0, scale: 1.02, skewX: -4.5, rotation: 0.4, rotationX: 2,
+          opacity: 0.96, duration: 0.18, ease: "power2.out"
+        }, T.tWant2);
+        master.to(el.wWant, { scale: 1, duration: 0.14, ease: "sine.out" }, T.tWant2 + 0.18);
+
+        /* "me" arrives with shy blush tint & trembling pink echo */
+        revealShy(el.wMe, M.w2Me, T.tMe2, 14, 1);
+        master.to(el.wMe.querySelector(".live-word-blush"), { opacity: 0.85, duration: 0.22 }, T.tMe2 + 0.02);
+        master.to(el.meGhost, { opacity: 0.46, duration: 0.2, ease: "power2.out" }, T.tMe2 + 0.04);
+
+        /* Question mark hook springs UP directly out of the surviving dot */
+        master.set(el.heroQSvg, { opacity: 1, scale: M.q2Dot.scale, rotation: -12 }, T.tQDrawStart);
+        master.to([el.heroQPath, el.heroQPathGlow], {
+          strokeDashoffset: 0,
+          duration: Math.max(0.18, T.tQDrawEnd - T.tQDrawStart),
+          ease: "power2.inOut"
+        }, T.tQDrawStart);
+        master.to(el.heroQSvg, { rotation: 9, duration: Math.max(0.14, T.tQDrawEnd - T.tQDrawStart), ease: "power2.out" }, T.tQDrawStart);
+        master.to(el.heroQSvg, { rotation: 2.5, duration: 0.2, ease: "back.out(2.4)" }, T.tQDrawEnd);
+        master.to(el.heroQPathGlow, { opacity: 0.28, duration: 0.22 }, T.tQDrawEnd - 0.14);
+
+        /* Nervous micro-tremble builds while "me?" hangs */
+        master.to(fx, { tremble: 0.72, qTremble: 0.7, duration: 0.26, ease: "power1.in" }, T.tDo2 + 0.12);
+        master.to(fx, { tremble: 1.0, qTremble: 1.0, duration: 0.22, ease: "sine.inOut" }, T.tMe2);
+
+        /* =====================================================================
+           TRANSITION II -> III (2.15 -> 2.40): DIRECT FLIP WORD GLIDE
+           ===================================================================== */
+        const flipGap = Math.max(0.14, T.tDo3 - T.tFlipStart);
+        const flipDur = Math.max(0.11, flipGap - 0.042);
+
+        /* Translucent breath-echo floats past the lens */
+        master.set(el.a2EchoGhost, { opacity: 0.34, z: 4, scale: 1 }, T.tFlipStart);
+        master.to(el.a2EchoGhost, { z: 220, scale: 1.18, y: M.a2CenterY - VMIN * 0.02, opacity: 0, duration: flipGap * 1.18, ease: "power2.out" }, T.tFlipStart);
+
+        /* Architectural hairlines softly pull back */
+        master.to([el.a2Gh1, el.a2Gh2], { scaleX: 0.25, opacity: 0, duration: flipGap, ease: "power2.inOut" }, T.tFlipStart);
+        master.to([el.a2Gv1, el.a2Gv2], { scaleY: 0.25, opacity: 0, duration: flipGap, ease: "power2.inOut" }, T.tFlipStart);
+        master.to(el.a2GiantQ, { opacity: 0.16, scale: 1.16, rotation: 10, duration: flipGap * 1.4, ease: "power1.out" }, T.tFlipStart);
+        master.to(el.a2RingBg, { rotation: -42, scale: 0.92, opacity: 0.42, duration: Math.max(0.2, T.tToo - T.tFlipStart - 0.008), ease: "none" }, T.tFlipStart);
+
+        /* Exact 4 live words glide, straighten & shrink into single whispered line (all land before tDo3) */
+        const flipWord = (node, target, scaleTarget, stagger) => {
+          master.to(node, {
+            x: target.x, y: target.y, z: -26,
+            scale: scaleTarget, skewX: 0, rotation: 0, rotationX: 0,
+            opacity: 0.42,
+            duration: flipDur, ease: "power3.inOut"
+          }, T.tFlipStart + stagger);
+        };
+        flipWord(el.wDo, M.w3Do, s3Do, 0);
+        flipWord(el.wYou, M.w3You, s3You, 0.012);
+        flipWord(el.wWant, M.w3Want, s3Want, 0.024);
+        flipWord(el.wMe, M.w3Me, s3Me, 0.036);
+
+        master.to(el.meGhost, { opacity: 0, duration: flipDur * 0.65 }, T.tFlipStart);
+        master.to(el.wMe.querySelector(".live-word-blush"), { opacity: 0.25, duration: flipDur * 0.85 }, T.tFlipStart);
+
+        /* "?" assembly arcs smoothly down-right to hold open space beside "too?" */
+        const arcMidY2 = lerp(M.q2Dot.y, M.q3Dot.y, 0.5) + VMIN * 0.08;
+        const qFlipDur = Math.max(0.14, flipGap * 1.05);
+        master.to(el.qAssembly, {
+          x: M.q3Dot.x + VMIN * 0.018, z: 6,
+          duration: qFlipDur, ease: "power2.inOut"
+        }, T.tFlipStart);
+        master.to(el.qAssembly, {
+          keyframes: [
+            { y: arcMidY2, duration: qFlipDur * 0.5, ease: "power2.out" },
+            { y: M.q3Dot.y, duration: qFlipDur * 0.5, ease: "power2.in" }
+          ]
+        }, T.tFlipStart);
+        master.to(el.heroQSvg, { scale: M.q3Dot.scale, rotation: 8, duration: qFlipDur, ease: "power2.inOut" }, T.tFlipStart);
+        master.to(el.heroDot, { scaleX: dot3Scale, scaleY: dot3Scale, duration: qFlipDur, ease: "power2.inOut" }, T.tFlipStart);
+
+        /* Camera swings upright & calm as deep wine warms softly */
+        const camFlipDur = Math.max(0.16, Math.min(flipGap * 1.15, T.tInhale - T.tFlipStart - 0.02));
+        master.to(el.camRig, {
+          x: 0, y: VMIN * 0.004, z: 4,
+          rotationX: 0.6, rotationY: -2.4, rotationZ: -1.1,
+          duration: camFlipDur, ease: "power2.inOut"
+        }, T.tFlipStart);
+
+        master.to(fx, { tremble: 0.18, qTremble: 0.2, hopeMix: 0.28, duration: flipGap * 1.1, ease: "power2.out" }, T.tFlipStart);
+        master.to(el.w2Warmth, { opacity: 0.42, scale: 1.0, duration: flipGap * 1.3, ease: "sine.inOut" }, T.tFlipStart);
+        master.to(el.glow2, { opacity: 0.42, duration: flipGap * 1.2 }, T.tFlipStart);
+
+        /* =====================================================================
+           ACT III: "do you want me / too?" (WANT_ME_TOO -> END)
+           ===================================================================== */
+        /* Soft sequential whisper illumination (every recovery ends strictly before tInhale) */
+        const whisperWords = [
+          { node: el.wDo, pos: M.w3Do, t: T.tDo3 },
+          { node: el.wYou, pos: M.w3You, t: T.tYou3 },
+          { node: el.wWant, pos: M.w3Want, t: T.tWant3 },
+          { node: el.wMe, pos: M.w3Me, t: T.tMe3 }
+        ];
+        whisperWords.forEach(({ node, pos, t }) => {
+          const avail = Math.max(0.08, T.tInhale - t - 0.008);
+          const up = Math.min(0.085, avail * 0.42);
+          const dn = Math.min(0.15, avail - up);
+          master.to(node, { opacity: 0.94, y: pos.y - VMIN * 0.008, duration: up, ease: "power2.out" }, t);
+          master.to(node, { opacity: 0.72, y: pos.y, duration: dn, ease: "sine.inOut" }, t + up);
+        });
+
+        /* Subtle slow breath camera move before inhale */
+        const preInhaleStart = T.tFlipStart + camFlipDur;
+        if (T.tInhale > preInhaleStart + 0.01) {
+          master.to(el.camRig, {
+            z: 16, rotationY: -1.6, rotationZ: -0.9,
+            duration: T.tInhale - preInhaleStart, ease: "sine.inOut"
+          }, preInhaleStart);
+        }
+
+        /* Inhale anticipation (2.90 -> 3.09): everything draws a quiet breath inward */
+        const inhDur = Math.max(0.08, T.tToo - T.tInhale);
+        master.to(el.camRig, {
+          z: -16, y: -VMIN * 0.008, rotationX: 1.4, rotationY: -2.0, rotationZ: -1.25,
+          duration: inhDur, ease: "power2.inOut"
+        }, T.tInhale);
+        master.to(fx, { tremble: 0, qTremble: 0, duration: inhDur * 0.85, ease: "power2.out" }, T.tInhale);
+        whisperWords.forEach(({ node, pos }) => {
+          master.to(node, {
+            opacity: 0.52, z: -56, y: pos.y - VMIN * 0.006,
+            duration: inhDur, ease: "power2.inOut"
+          }, T.tInhale);
+        });
+        master.to(el.qAssembly, {
+          x: M.q3Dot.x + VMIN * 0.036,
+          duration: inhDur, ease: "power2.inOut"
+        }, T.tInhale);
+        master.to(el.heroQSvg, { rotation: 15, duration: inhDur, ease: "power2.inOut" }, T.tInhale);
+        master.to(el.glow3Core, { opacity: 0.42, scale: 0.22, duration: inhDur, ease: "power2.in" }, T.tInhale);
+
+        /* TOO_HIT (3.10): tender glowing bloom (NOT a loud slam!) */
+        const bloomDur = Math.max(0.14, T.tTooSettle - T.tToo);
+        const holdDur = Math.max(0.18, T.tEnd - T.tTooSettle);
+
+        master.to(fx, { hopeMix: 1, tooFloat: 1, duration: bloomDur * 1.4, ease: "power2.out" }, T.tToo);
+        master.to(el.w2Warmth, { opacity: 0.96, scale: 1.06, duration: T.tEnd - T.tToo, ease: "sine.out" }, T.tToo);
+        master.to(el.vignette, { opacity: 0.72, duration: Math.min(0.4, T.tEnd - T.tToo), ease: "sine.out" }, T.tToo);
+        master.to(el.glow2, { opacity: 0.16, duration: Math.min(0.35, T.tEnd - T.tToo) }, T.tToo);
+
+        const g3In = bloomDur * 1.3;
+        master.to(el.glow3, { opacity: 0.92, scale: 0.92, duration: g3In, ease: "power3.out" }, T.tToo);
+        master.to(el.glow3, { scale: 1.24, opacity: 0.98, duration: Math.max(0.1, T.tEnd - (T.tToo + g3In)), ease: "none" }, T.tToo + g3In);
+
+        const c3In = bloomDur * 1.18;
+        master.to(el.glow3Core, { opacity: 0.78, scale: 1.05, duration: c3In, ease: "power3.out" }, T.tToo);
+        master.to(el.glow3Core, { opacity: 0.46, scale: 1.36, duration: Math.max(0.1, T.tEnd - (T.tToo + c3In)), ease: "none" }, T.tToo + c3In);
+
+        master.to(el.a2RingBg, { opacity: 0.26, scale: 1.28, rotation: -48, duration: T.tEnd - T.tToo, ease: "power2.out" }, T.tToo);
+
+        /* "t o o" staggered silk reveal -> continuous non-overlapping held-breath drift */
+        master.set(el.a3TooWrap, { opacity: 1 }, T.tToo);
+        const rowIn = bloomDur * 1.2;
+        master.to(el.a3TooRow, { scale: 1.0, duration: rowIn, ease: "power3.out" }, T.tToo);
+        master.to(el.a3TooRow, { scale: 1.052, y: -VMIN * 0.01, duration: Math.max(0.1, T.tEnd - (T.tToo + rowIn)), ease: "none" }, T.tToo + rowIn);
+
+        const tooLetters = [
+          { node: el.tooT, delay: 0, rev: bloomDur * 1.05, z0: 10, z1: 14, dy: -0.004 },
+          { node: el.tooO1, delay: 0.04, rev: bloomDur * 1.12, z0: 22, z1: 28, dy: -0.009 },
+          { node: el.tooO2, delay: 0.08, rev: bloomDur * 1.18, z0: 14, z1: 18, dy: -0.005 }
+        ];
+        tooLetters.forEach(({ node, delay, rev, z0, z1, dy }) => {
+          const ts = T.tToo + delay;
+          const te = ts + rev;
+          master.to(node, { x: 0, y: 0, z: z0, scaleY: 1, opacity: 1, duration: rev, ease: "power3.out" }, ts);
+          if (T.tEnd > te + 0.01) {
+            master.to(node, { y: VMIN * dy, z: z1, duration: T.tEnd - te, ease: "none" }, te);
+          }
+        });
+
+        /* "?" settles snug beside "too" in delicate warm italic alignment, then drifts slowly */
+        const qIn = bloomDur * 1.15;
+        const qHoldStart = T.tToo + qIn;
+        master.to(el.qAssembly, {
+          x: M.q3Dot.x, y: M.q3Dot.y, z: 18, skewX: -9,
+          duration: qIn, ease: "power3.out"
+        }, T.tToo);
+        master.to(el.qAssembly, {
+          x: M.q3Dot.x + VMIN * 0.006, y: M.q3Dot.y - VMIN * 0.01, z: 24,
+          duration: Math.max(0.1, T.tEnd - qHoldStart), ease: "none"
+        }, qHoldStart);
+        master.to(el.heroQSvg, { rotation: 3.5, duration: qIn, ease: "power3.out" }, T.tToo);
+        master.to(el.heroQSvg, { rotation: 6.2, duration: Math.max(0.1, T.tEnd - qHoldStart), ease: "none" }, qHoldStart);
+        master.to(el.heroQPath, { stroke: "#FFE9A6", strokeWidth: 5.4, duration: qIn }, T.tToo);
+        master.to(el.heroQPathGlow, { opacity: 0.42, duration: qIn }, T.tToo);
+        master.to(el.heroDot, { backgroundColor: "#FFE78A", duration: qIn }, T.tToo);
+        master.to(el.heroDotHalo, { opacity: 0.55, scale: 0.9, duration: qIn, ease: "power2.out" }, T.tToo);
+
+        /* Camera lands softly at TOO_HIT, then speed-ramps into ultra-slow linear dolly-in */
+        master.to(el.camRig, {
+          x: 0, y: 0, z: 28,
+          rotationX: 0.4, rotationY: -1.3, rotationZ: -0.95,
+          duration: bloomDur, ease: "power3.out"
+        }, T.tToo);
+
+        /* HELD BREATH (3.28 -> 4.00): NEVER STILL — constant silky linear creep */
+        master.to(el.camRig, {
+          x: VMIN * 0.008, y: -VMIN * 0.012, z: 104,
+          rotationX: -0.6, rotationY: 0.75, rotationZ: 0.35,
+          duration: holdDur, ease: "none"
+        }, T.tTooSettle);
+
+        whisperWords.forEach(({ node, pos }) => {
+          master.to(node, {
+            y: pos.y - VMIN * 0.016, z: -74, opacity: 0.42,
+            duration: holdDur, ease: "none"
+          }, T.tTooSettle);
+        });
+
+        /* Quiet single double heartbeat (lub-dub) on the surviving "?" dot */
+        master.to(el.heroDot, { scaleX: dot3Scale * 1.48, scaleY: dot3Scale * 1.48, duration: 0.055, ease: "power2.out" }, T.tLub);
+        master.to(el.heroDot, { scaleX: dot3Scale * 1.02, scaleY: dot3Scale * 1.02, duration: 0.075, ease: "power2.in" }, T.tLub + 0.055);
+        master.to(el.heroDotHalo, { scale: 1.55, opacity: 0.88, duration: 0.06, ease: "power2.out" }, T.tLub);
+        master.to(el.heroDotHalo, { scale: 0.95, opacity: 0.5, duration: 0.075, ease: "power2.in" }, T.tLub + 0.06);
+
+        master.to(el.heroDot, { scaleX: dot3Scale * 1.32, scaleY: dot3Scale * 1.32, duration: 0.05, ease: "power2.out" }, T.tDub);
+        master.to(el.heroDot, { scaleX: dot3Scale, scaleY: dot3Scale, duration: 0.14, ease: "sine.out" }, T.tDub + 0.05);
+        master.to(el.heroDotHalo, { scale: 1.35, opacity: 0.72, duration: 0.055, ease: "power2.out" }, T.tDub);
+        master.to(el.heroDotHalo, { scale: 0.85, opacity: 0.42, duration: 0.16, ease: "sine.out" }, T.tDub + 0.055);
+
+        /* Build cue tick marks on the debug scrubber */
+        el.cueTicks.innerHTML = "";
+        [WANT_YOU, DO_YOU_WANT_ME, WANT_ME_TOO, TOO_HIT].forEach((ct) => {
+          const tick = document.createElement("span");
+          tick.className = "cue-tick";
+          tick.style.left = clamp((ct / END) * 100, 0, 100).toFixed(2) + "%";
+          el.cueTicks.appendChild(tick);
+        });
+
+        /* Prime timeline cleanly */
+        master.progress(1).progress(0);
+        renderFrame();
+      }
+
+      /* =========================================================================
+         AUDIO ENGINE (with multi-URL + Blob MIME fallback & phase-locked sync)
+         ========================================================================= */
+      const audio = new Audio();
+      audio.preload = "auto";
+      audio.playsInline = true;
+      let audioSourceIdx = 0;
+      let blobAttempted = false;
+      let audioReady = false;
+      let audioFailed = false;
+      let isMuted = false;
+      let needsAudioGesture = true;
+      let isPlaying = false;
+      let isScrubbing = false;
+      let audioDriving = false;
+      let syncAudioTime = 0;
+      let syncPerfTime = 0;
+      let playToken = 0;
+
+      function updateSoundUI() {
+        el.iconVolOn.style.display = isMuted ? "none" : "block";
+        el.iconVolOff.style.display = isMuted ? "block" : "none";
+        el.btnSound.classList.toggle("is-muted", isMuted || audioFailed);
+        el.soundHint.classList.toggle("is-hidden", !needsAudioGesture || isMuted || audioFailed);
+      }
+
+      function updatePlayUI() {
+        el.iconPlay.style.display = isPlaying ? "none" : "block";
+        el.iconPause.style.display = isPlaying ? "block" : "none";
+      }
+
+      function loadAudioSource(idx) {
+        if (idx < AUDIO_URLS.length) {
+          audioSourceIdx = idx;
+          audioReady = false;
+          audio.src = AUDIO_URLS[idx];
+          audio.load();
+          return;
+        }
+        /* Final fallback: fetch bytes and assign explicit audio/mpeg Blob URL */
+        if (!blobAttempted) {
+          blobAttempted = true;
+          fetch(AUDIO_URLS[0])
+            .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+            .catch(() => fetch(AUDIO_URLS[1]).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())))
+            .then((buf) => {
+              const url = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
+              audioReady = false;
+              audio.src = url;
+              audio.load();
+            })
+            .catch(() => {
+              audioFailed = true;
+              el.btnSound.classList.remove("is-loading");
+              updateSoundUI();
+            });
+          return;
+        }
+        audioFailed = true;
+        el.btnSound.classList.remove("is-loading");
+        updateSoundUI();
+      }
+
+      audio.addEventListener("canplay", () => {
+        audioReady = true;
+        el.btnSound.classList.remove("is-loading");
+      });
+
+      audio.addEventListener("loadedmetadata", () => {
+        if (!isPlaying && !isNaN(audio.duration) && audio.duration > AUDIO_START) {
+          try { audio.currentTime = AUDIO_START; } catch (_) {}
+        }
+      });
+
+      audio.addEventListener("error", () => {
+        if (!audioFailed) {
+          loadAudioSource(audioSourceIdx + 1);
+        }
+      });
+
+      function waitForSeekAndCanPlay(targetTime, timeoutMs) {
+        return new Promise((resolve) => {
+          let done = false;
+          const finish = (ok) => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            audio.removeEventListener("canplay", onReady);
+            audio.removeEventListener("seeked", onSeeked);
+            resolve(ok);
+          };
+          const trySeek = () => {
+            if (!isNaN(audio.duration) && targetTime < audio.duration) {
+              if (Math.abs(audio.currentTime - targetTime) < 0.03) {
+                if (audio.readyState >= 2) finish(true);
+                return;
+              }
+              try { audio.currentTime = targetTime; } catch (_) { finish(false); }
+            } else if (!isNaN(audio.duration)) {
+              finish(false);
+            }
+          };
+          const onReady = () => {
+            if (Math.abs(audio.currentTime - targetTime) < 0.05) finish(true);
+            else trySeek();
+          };
+          const onSeeked = () => {
+            if (audio.readyState >= 2) finish(true);
+          };
+          const timer = setTimeout(() => finish(audio.readyState >= 2), timeoutMs);
+          audio.addEventListener("canplay", onReady);
+          audio.addEventListener("seeked", onSeeked);
+          if (audio.readyState >= 1) trySeek();
+        });
+      }
+
+      function applyAudioEnvelope(t) {
+        let env = 1;
+        if (t < AUDIO_FADE_IN) env = clamp(t / AUDIO_FADE_IN, 0, 1);
+        else if (t > END - AUDIO_FADE_OUT) env = clamp((END - t) / AUDIO_FADE_OUT, 0, 1);
+        audio.volume = isMuted ? 0 : AUDIO_VOLUME * env;
+      }
+
+      function stopAudio() {
+        audioDriving = false;
+        try { audio.pause(); } catch (_) {}
+      }
+
+      function handleTimelineComplete() {
+        isPlaying = false;
+        stopAudio();
+        master.pause(END);
+        renderFrame();
+        updatePlayUI();
+      }
+
+      /* Smooth phase-locked ticker driving master timeline from audio.currentTime */
+      gsap.ticker.add(() => {
+        if (!isPlaying || !audioDriving || !master) return;
+        if (audio.ended) {
+          audioDriving = false;
+          master.play(master.time());
+          return;
+        }
+        if (audio.paused) return;
+
+        const now = performance.now();
+        const cur = audio.currentTime;
+
+        if (cur !== syncAudioTime) {
+          syncAudioTime = cur;
+          syncPerfTime = now;
+        }
+
+        const pred = syncAudioTime + Math.min(0.08, (now - syncPerfTime) / 1000);
+        const rel = pred - AUDIO_START;
+
+        if (rel >= END) {
+          handleTimelineComplete();
+          return;
+        }
+
+        if (rel >= 0) {
+          applyAudioEnvelope(rel);
+          master.time(rel, false);
+        }
+      });
+
+      async function playFrom(startSec, allowAudio) {
+        const token = ++playToken;
+        const fromT = clamp(startSec, 0, END - 0.001);
+        stopAudio();
+        master.pause(fromT);
+        isPlaying = true;
+        updatePlayUI();
+
+        const wantSound = allowAudio && !isMuted && !audioFailed && !needsAudioGesture;
+        if (!wantSound) {
+          master.play(fromT);
+          return;
+        }
+
+        el.btnSound.classList.toggle("is-loading", !audioReady);
+        const target = AUDIO_START + fromT;
+        audio.volume = 0;
+
+        /* Call play() synchronously inside gesture tick when possible to unlock mobile Safari */
+        let playPromise;
+        try {
+          if (audio.readyState >= 1) {
+            try { audio.currentTime = target; } catch (_) {}
+          }
+          playPromise = audio.play();
+        } catch (_) {
+          playPromise = Promise.reject();
+        }
+
+        try {
+          await playPromise;
+          if (token !== playToken || !isPlaying) {
+            try { audio.pause(); } catch (_) {}
+            return;
+          }
+          if (audio.readyState < 2 || Math.abs(audio.currentTime - target) > 0.12) {
+            audio.pause();
+            const ok = await waitForSeekAndCanPlay(target, 1600);
+            if (token !== playToken || !isPlaying) return;
+            if (!ok) {
+              el.btnSound.classList.remove("is-loading");
+              master.play(fromT);
+              return;
+            }
+            await audio.play();
+          }
+          if (token !== playToken || !isPlaying) {
+            try { audio.pause(); } catch (_) {}
+            return;
+          }
+
+          el.btnSound.classList.remove("is-loading");
+          syncAudioTime = audio.currentTime;
+          syncPerfTime = performance.now();
+          applyAudioEnvelope(fromT);
+          audioDriving = true;
+        } catch (err) {
+          if (token !== playToken || !isPlaying) return;
+          el.btnSound.classList.remove("is-loading");
+          if (err && err.name === "NotAllowedError") {
+            needsAudioGesture = true;
+            updateSoundUI();
+          }
+          master.play(fromT);
+        }
+      }
+
+      function pauseNow() {
+        playToken++;
+        isPlaying = false;
+        stopAudio();
+        master.pause();
+        renderFrame();
+        updatePlayUI();
+      }
+
+      function unlockAndReplay() {
+        needsAudioGesture = false;
+        if (isMuted) isMuted = false;
+        updateSoundUI();
+        playFrom(0, true);
+      }
+
+      /* =========================================================================
+         CONTROLS & EVENTS
+         ========================================================================= */
+      el.btnReplay.addEventListener("click", (e) => {
+        e.stopPropagation();
+        needsAudioGesture = false;
+        updateSoundUI();
+        playFrom(0, true);
+      });
+
+      el.soundHint.addEventListener("click", (e) => {
+        e.stopPropagation();
+        unlockAndReplay();
+      });
+
+      el.stage.addEventListener("click", (e) => {
+        if (e.target.closest("#hud")) return;
+        if (needsAudioGesture && !isMuted && !audioFailed) {
+          unlockAndReplay();
+        }
+      });
+
+      el.btnPlay.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (isPlaying) {
+          pauseNow();
+        } else {
+          needsAudioGesture = false;
+          updateSoundUI();
+          const cur = master.time();
+          playFrom(cur >= END - 0.02 ? 0 : cur, true);
+        }
+      });
+
+      el.btnSound.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (audioFailed) return;
+        isMuted = !isMuted;
+        needsAudioGesture = false;
+        updateSoundUI();
+        if (isMuted) {
+          if (isPlaying && audioDriving) {
+            const t = master.time();
+            stopAudio();
+            master.play(t);
+          }
+        } else if (isPlaying) {
+          playFrom(master.time(), true);
+        }
+      });
+
+      /* Debug scrubber */
+      el.scrubber.addEventListener("pointerdown", () => {
+        isScrubbing = true;
+        if (isPlaying) pauseNow();
+      });
+      el.scrubber.addEventListener("input", () => {
+        isScrubbing = true;
+        if (isPlaying) pauseNow();
+        const t = (parseFloat(el.scrubber.value) / 1000) * END;
+        master.pause(clamp(t, 0, END));
+        renderFrame();
+      });
+      const endScrub = () => { isScrubbing = false; };
+      el.scrubber.addEventListener("pointerup", endScrub);
+      el.scrubber.addEventListener("change", endScrub);
+
+      /* Collapsible audio cue drawer */
+      function refreshCueReadout() {
+        el.syncReadout.textContent = AUDIO_START.toFixed(2) + "s";
+        el.syncDrawer.querySelectorAll("[data-preset]").forEach((b) => {
+          b.classList.toggle("is-active", Math.abs(parseFloat(b.dataset.preset) - AUDIO_START) < 0.015);
+        });
+      }
+
+      el.btnSyncToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = el.syncDrawer.classList.toggle("is-open");
+        el.btnSyncToggle.classList.toggle("is-open", open);
+      });
+
+      el.syncDrawer.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        if (btn.dataset.nudge) {
+          AUDIO_START = Math.max(0, Math.round((AUDIO_START + parseFloat(btn.dataset.nudge)) * 100) / 100);
+          refreshCueReadout();
+          needsAudioGesture = false;
+          updateSoundUI();
+          playFrom(0, true);
+        } else if (btn.dataset.preset) {
+          AUDIO_START = parseFloat(btn.dataset.preset);
+          refreshCueReadout();
+          needsAudioGesture = false;
+          updateSoundUI();
+          playFrom(0, true);
+        }
+      });
+
+      /* Keyboard shortcuts: R replay, Space play/pause, M mute, Left/Right step */
+      window.addEventListener("keydown", (e) => {
+        if (e.target && e.target.tagName === "INPUT") return;
+        if (e.code === "KeyR") {
+          e.preventDefault();
+          needsAudioGesture = false;
+          updateSoundUI();
+          playFrom(0, true);
+        } else if (e.code === "Space") {
+          e.preventDefault();
+          el.btnPlay.click();
+        } else if (e.code === "KeyM") {
+          e.preventDefault();
+          el.btnSound.click();
+        } else if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
+          e.preventDefault();
+          if (isPlaying) pauseNow();
+          const step = (e.shiftKey ? 0.1 : 0.02) * (e.code === "ArrowRight" ? 1 : -1);
+          master.pause(clamp(master.time() + step, 0, END));
+          renderFrame();
+        }
+      });
+
+      /* Responsive rebuild preserving exact playhead */
+      let resizeTimer = null;
+      function handleResize() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const curT = master ? master.time() : 0;
+          const wasPlaying = isPlaying;
+          const wasAudio = audioDriving;
+          buildTimeline();
+          master.pause(clamp(curT, 0, END));
+          renderFrame();
+          if (wasPlaying && !wasAudio) {
+            master.play(curT);
+          }
+        }, 70);
+      }
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("orientationchange", handleResize);
+
+      /* =========================================================================
+         BOOT
+         ========================================================================= */
+      initGrainTile();
+      refreshCueReadout();
+      buildTimeline();
+      const isEmbed = new URLSearchParams(location.search).get("embed") === "1";
+      if (isEmbed) {
+        const st = document.createElement("style");
+        st.textContent = "#hud { display: none !important; }";
+        document.head.appendChild(st);
+        master.pause(0);
+        renderFrame();
+        window.addEventListener("message", (e) => {
+          if (e.data && e.data.type === "setTime" && master) {
+            master.pause(clamp(e.data.t, 0, END));
+            renderFrame();
+          }
+        });
+      } else {
+        loadAudioSource(0);
+        updateSoundUI();
+
+        /* Attempt autoplay silently first if blocked, so motion begins immediately */
+        isPlaying = true;
+        updatePlayUI();
+        master.play(0);
+
+        /* Check if browser permits immediate unmuted autoplay (e.g. high MEI desktop) */
+        if (navigator.userActivation && navigator.userActivation.hasBeenActive) {
+          needsAudioGesture = false;
+          updateSoundUI();
+          playFrom(0, true);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

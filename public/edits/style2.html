@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>I Really Like You — Liquid Morph</title>
+<style>
+  /*
+   * DIRECTOR'S NOTE
+   * A crush imagined as warm, glossy syrup swelling past surface tension until it bursts in golden joy and shrinks into a single shy dewdrop.
+   * Every transition melts physically from one form into the next—letters stretching into metaballs, rings expanding out of vowels, a period turning into twilight—with zero cuts.
+   * Certainty lands bold in sunlit cream before dissolving into rose-lit wine, ending in a suspended golden breath on "too?" that trembles just shy of stillness.
+   */
+
+  :root {
+    --cream: #FFF3E0;
+    --butter: #FFD84D;
+    --peach: #FF9E7D;
+    --coral: #FF6B5B;
+    --pink: #FF2E7E;
+    --wine: #3A0A1E;
+    --font-display: ui-rounded, 'SF Pro Rounded', 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-lyric: ui-serif, 'New York', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #FF5468;
+    color: var(--cream);
+    font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #app {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  canvas.layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+
+  #bg-canvas { z-index: 1; }
+  #stage {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    perspective: 960px;
+    perspective-origin: 50% 50%;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  #fg-canvas { z-index: 3; }
+
+  #camera {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  /* 3D CSS spatial halo rings (zero filters) */
+  .ring-3d {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform-origin: 50% 50%;
+    will-change: transform, opacity;
+  }
+  #ring-3d-a {
+    width: 72vmin;
+    height: 72vmin;
+    border: 0.9vmin solid rgba(255, 216, 77, 0.72);
+    box-shadow: inset 0 0 0 0.28vmin rgba(255, 243, 224, 0.35);
+  }
+  #ring-3d-b {
+    width: 90vmin;
+    height: 90vmin;
+    border: 0.65vmin solid rgba(255, 107, 91, 0.75);
+    box-shadow: inset 0 0 0 0.2vmin rgba(255, 216, 77, 0.35);
+  }
+
+  /* Word groups & per-character wrappers */
+  .word-group {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transform-origin: 50% 50%;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+  }
+
+  .word-line {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    line-height: 0.92;
+  }
+
+  .ch-outer {
+    display: inline-block;
+    position: relative;
+    transform-origin: 50% 62%;
+    will-change: transform, opacity;
+  }
+
+  .ch-inner {
+    display: inline-block;
+    transform-origin: 50% 62%;
+    will-change: transform;
+  }
+
+  .ch-space {
+    display: inline-block;
+    width: 0.27em;
+  }
+
+  /* Typography voices */
+  .wg-i {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(2.1rem, min(14vmin, 14vw), 148px);
+    color: var(--cream);
+    letter-spacing: -0.04em;
+    text-shadow: 0 0.6vmin 2.4vmin rgba(58, 10, 30, 0.24);
+  }
+  .wg-r1 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(2.4rem, min(16.5vmin, 17vw), 178px);
+    color: var(--cream);
+    letter-spacing: -0.045em;
+    text-shadow: 0 0.7vmin 2.8vmin rgba(58, 10, 30, 0.22);
+  }
+  .wg-r2 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(2.7rem, min(19vmin, 19.5vw), 205px);
+    color: var(--cream);
+    letter-spacing: -0.05em;
+    text-shadow: 0 0.9vmin 3.2vmin rgba(58, 10, 30, 0.26), 0 -0.25vmin 1.2vmin rgba(255, 216, 77, 0.28);
+  }
+  .wg-r3 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-style: italic;
+    font-size: clamp(2.9rem, min(21vmin, 20.5vw), 224px);
+    color: var(--butter);
+    letter-spacing: -0.05em;
+    text-shadow: 0 1vmin 3.2vmin rgba(58, 10, 30, 0.34), 0 0.3vmin 0 rgba(255, 107, 91, 0.55);
+  }
+  .wg-r4 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-style: italic;
+    font-size: clamp(3.1rem, min(22.5vmin, 21.5vw), 240px);
+    color: var(--cream);
+    letter-spacing: -0.055em;
+    text-shadow: 0 1.1vmin 3.4vmin rgba(58, 10, 30, 0.36);
+  }
+  .wg-r4-echo {
+    color: transparent;
+    -webkit-text-stroke: 0.42vmin rgba(255, 243, 224, 0.72);
+    text-shadow: none;
+  }
+  .wg-r4-echo2 {
+    color: transparent;
+    -webkit-text-stroke: 0.36vmin rgba(255, 216, 77, 0.65);
+    text-shadow: none;
+  }
+  .wg-r5 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(3.1rem, min(24vmin, 21.5vw), 255px);
+    color: var(--butter);
+    letter-spacing: -0.055em;
+    text-shadow: 0 1.2vmin 3.6vmin rgba(58, 10, 30, 0.52), 0 0.35vmin 0 rgba(255, 46, 126, 0.7);
+  }
+  .wg-r5-echo {
+    color: transparent;
+    -webkit-text-stroke: 0.38vmin rgba(255, 107, 91, 0.7);
+    text-shadow: none;
+  }
+  .wg-r6 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(3.2rem, min(26.5vmin, 22.5vw), 275px);
+    color: var(--wine);
+    letter-spacing: -0.06em;
+    text-shadow: 0 0.5vmin 0 rgba(255, 107, 91, 0.38), 0 1.8vmin 4vmin rgba(58, 10, 30, 0.16);
+  }
+
+  .wg-like {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(1.65rem, min(10.2vmin, 11.8vw), 112px);
+    color: var(--cream);
+    letter-spacing: 0.015em;
+    text-shadow: 0 0.5vmin 2.8vmin rgba(255, 107, 91, 0.42), 0 0 1.2vmin rgba(255, 243, 224, 0.35);
+  }
+
+  .wg-want {
+    gap: 0.6vmin;
+  }
+  .wg-want .line-lead {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.3rem, min(7.4vmin, 8.6vw), 82px);
+    color: var(--pink);
+    letter-spacing: 0.02em;
+    margin-bottom: 0.2vmin;
+  }
+  .wg-want .line-hero {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(2.6rem, min(19.5vmin, 17vw), 208px);
+    color: var(--wine);
+    letter-spacing: -0.052em;
+    text-shadow: 0 0.4vmin 0 rgba(255, 107, 91, 0.24);
+  }
+  .wg-want .ch-dot .ch-inner {
+    color: var(--pink);
+  }
+
+  .wg-ask1 {
+    gap: 0.4vmin;
+  }
+  .wg-ask1 .line-a {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(1.65rem, min(10.4vmin, 11.5vw), 112px);
+    color: var(--cream);
+    letter-spacing: 0.01em;
+    transform: translateX(-6.5vmin);
+    text-shadow: 0 0.5vmin 2.8vmin rgba(255, 46, 126, 0.35);
+  }
+  .wg-ask1 .line-b {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(1.8rem, min(11.6vmin, 12.6vw), 126px);
+    color: var(--cream);
+    letter-spacing: 0.01em;
+    transform: translateX(5.5vmin);
+    text-shadow: 0 0.5vmin 3vmin rgba(255, 46, 126, 0.38);
+  }
+  .wg-ask1 .ch-q .ch-inner {
+    color: var(--butter);
+    text-shadow: 0 0 2vmin rgba(255, 216, 77, 0.52);
+  }
+
+  .wg-ask2 {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(1.2rem, min(6.8vmin, 7.6vw), 74px);
+    color: rgba(255, 243, 224, 0.92);
+    letter-spacing: 0.02em;
+    text-shadow: 0 0.4vmin 2.4vmin rgba(255, 107, 91, 0.34);
+  }
+
+  .wg-too {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(3.3rem, min(22.5vmin, 25vw), 240px);
+    color: var(--cream);
+    letter-spacing: -0.015em;
+    text-shadow: 0 0.6vmin 3.4vmin rgba(58, 10, 30, 0.72), 0 0 1.8vmin rgba(255, 46, 126, 0.44);
+  }
+  .wg-too .ch-q .ch-inner {
+    color: #FFE8A3;
+    text-shadow: 0 0.5vmin 2.8vmin rgba(58, 10, 30, 0.65), 0 0 2.2vmin rgba(255, 216, 77, 0.55);
+  }
+
+  /* Polish layer: lightweight tiled grain + soft vignette (no blur filters) */
+  #grain {
+    position: fixed;
+    inset: -32px;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0.048;
+    mix-blend-mode: overlay;
+    background-repeat: repeat;
+    will-change: transform;
+  }
+
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 48%, rgba(58, 10, 30, 0) 44%, rgba(36, 4, 17, 0.46) 80%, rgba(22, 2, 10, 0.88) 100%);
+    opacity: 0.3;
+    will-change: opacity;
+  }
+
+  /* Minimal floating HUD: Play/Pause, Replay, debug scrubber + beat ticks */
+  #hud {
+    position: fixed;
+    left: 50%;
+    bottom: max(14px, env(safe-area-inset-bottom, 14px));
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: min(560px, calc(100vw - 24px));
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgba(38, 6, 19, 0.72);
+    border: 1px solid rgba(255, 243, 224, 0.24);
+    box-shadow: 0 8px 24px rgba(18, 2, 9, 0.32);
+    color: var(--cream);
+    font-size: 12px;
+    touch-action: manipulation;
+  }
+
+  .hud-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 243, 224, 0.24);
+    background: rgba(255, 243, 224, 0.1);
+    color: var(--cream);
+    border-radius: 999px;
+    height: 30px;
+    padding: 0 11px;
+    font-family: var(--font-display);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+  }
+  .hud-btn:hover {
+    background: rgba(255, 243, 224, 0.2);
+    border-color: rgba(255, 216, 77, 0.55);
+  }
+  .hud-btn:active { transform: scale(0.94); }
+  .hud-btn.icon-only { width: 30px; padding: 0; }
+  .hud-btn.is-ended {
+    background: var(--butter);
+    color: var(--wine);
+    border-color: var(--cream);
+  }
+
+  .scrub-wrap {
+    position: relative;
+    flex: 1;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    min-width: 80px;
+  }
+
+  .scrub-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 243, 224, 0.22);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .scrub-fill {
+    height: 100%;
+    width: 100%;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, var(--coral), var(--pink), var(--butter));
+    will-change: transform;
+  }
+
+  #beat-ticks {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 10px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .beat-tick {
+    position: absolute;
+    top: 1px;
+    width: 2px;
+    height: 8px;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    background: rgba(255, 243, 224, 0.48);
+  }
+  .beat-tick.major {
+    height: 12px;
+    top: -1px;
+    background: rgba(255, 216, 77, 0.85);
+  }
+
+  #scrubber {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 26px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+    touch-action: none;
+  }
+  #scrubber:focus { outline: none; }
+  #scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 2px solid var(--pink);
+    box-shadow: 0 0 0 2px rgba(255, 216, 77, 0.35);
+    cursor: grab;
+  }
+  #scrubber::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 2px solid var(--pink);
+    box-shadow: 0 0 0 2px rgba(255, 216, 77, 0.35);
+    cursor: grab;
+  }
+
+  #timecode {
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: rgba(255, 243, 224, 0.84);
+    flex-shrink: 0;
+    min-width: 64px;
+    text-align: right;
+  }
+
+  @media (max-width: 460px) {
+    #hud { gap: 6px; padding: 6px 9px; }
+    .hud-btn { height: 28px; padding: 0 9px; font-size: 11px; }
+    .hud-btn.icon-only { width: 28px; }
+    #timecode { font-size: 10.5px; min-width: 58px; }
+    .wg-ask1 .line-a { transform: translateX(-4.5vmin); }
+    .wg-ask1 .line-b { transform: translateX(4vmin); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="bg-canvas" class="layer"></canvas>
+
+  <div id="stage">
+    <div id="camera">
+      <div id="ring-3d-a" class="ring-3d"></div>
+      <div id="ring-3d-b" class="ring-3d"></div>
+
+      <div id="wg-i" class="word-group wg-i"></div>
+      <div id="wg-r1" class="word-group wg-r1"></div>
+      <div id="wg-r2" class="word-group wg-r2"></div>
+      <div id="wg-r3" class="word-group wg-r3"></div>
+
+      <div id="wg-r4-e1" class="word-group wg-r4 wg-r4-echo"></div>
+      <div id="wg-r4" class="word-group wg-r4"></div>
+      <div id="wg-r4-e2" class="word-group wg-r4 wg-r4-echo2"></div>
+
+      <div id="wg-r5-e1" class="word-group wg-r5 wg-r5-echo"></div>
+      <div id="wg-r5" class="word-group wg-r5"></div>
+
+      <div id="wg-r6" class="word-group wg-r6"></div>
+
+      <div id="wg-like" class="word-group wg-like"></div>
+      <div id="wg-want" class="word-group wg-want"></div>
+      <div id="wg-ask1" class="word-group wg-ask1"></div>
+      <div id="wg-ask2" class="word-group wg-ask2"></div>
+      <div id="wg-too" class="word-group wg-too"></div>
+    </div>
+  </div>
+
+  <canvas id="fg-canvas" class="layer"></canvas>
+  <div id="grain"></div>
+  <div id="vignette"></div>
+
+  <div id="hud" role="region" aria-label="Playback controls">
+    <button id="btn-play" class="hud-btn icon-only" type="button" aria-label="Pause or play">
+      <svg id="ico-pause" width="11" height="12" viewBox="0 0 11 12" fill="currentColor"><rect x="1" y="1" width="3.2" height="10" rx="1.2"/><rect x="6.8" y="1" width="3.2" height="10" rx="1.2"/></svg>
+      <svg id="ico-play" width="11" height="12" viewBox="0 0 11 12" fill="currentColor" style="display:none"><path d="M2 1.3c0-.6.65-.97 1.17-.67l6.9 4.7a.78.78 0 0 1 0 1.34l-6.9 4.7A.78.78 0 0 1 2 10.7V1.3z"/></svg>
+    </button>
+    <button id="btn-replay" class="hud-btn" type="button">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.35-3.6L2.2 6"/><path d="M2.2 2.4V6h3.6"/></svg>
+      Replay
+    </button>
+    <div class="scrub-wrap">
+      <div class="scrub-track"><div id="scrub-fill" class="scrub-fill"></div></div>
+      <div id="beat-ticks"></div>
+      <input id="scrubber" type="range" min="0" max="9" step="0.005" value="0" aria-label="Timeline scrubber" />
+    </div>
+    <span id="timecode">0.00 / 9.00</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // === TIMELINE CONSTANTS (edit to retune hits) ===
+  const REALLY_TIMES = [0.0, 0.45, 0.9, 1.35, 1.8, 2.25];
+  const LIKE_YOU = 3.0;
+  const WANT_YOU = 4.2;
+  const DO_YOU_WANT_ME = 5.5;
+  const WANT_ME_TOO = 6.6;
+  const TOO_HIT = 7.3;
+  const END = 9.0;
+
+  if (typeof gsap === 'undefined') {
+    document.getElementById('timecode').textContent = 'GSAP missing';
+    return;
+  }
+
+  // === DOM & CANVAS REFERENCES ===
+  const bgCanvas = document.getElementById('bg-canvas');
+  const fgCanvas = document.getElementById('fg-canvas');
+  const bgCtx = bgCanvas.getContext('2d', { alpha: false });
+  const fgCtx = fgCanvas.getContext('2d', { alpha: true });
+  const camEl = document.getElementById('camera');
+  const ring3dA = document.getElementById('ring-3d-a');
+  const ring3dB = document.getElementById('ring-3d-b');
+  const grainEl = document.getElementById('grain');
+  const vigEl = document.getElementById('vignette');
+  const btnPlay = document.getElementById('btn-play');
+  const icoPause = document.getElementById('ico-pause');
+  const icoPlay = document.getElementById('ico-play');
+  const btnReplay = document.getElementById('btn-replay');
+  const scrubber = document.getElementById('scrubber');
+  const scrubFill = document.getElementById('scrub-fill');
+  const beatTicksEl = document.getElementById('beat-ticks');
+  const timecodeEl = document.getElementById('timecode');
+
+  scrubber.max = String(END);
+
+  // Build split-character DOM nodes for every lyric group
+  function buildLines(el, lines) {
+    el.innerHTML = '';
+    const outers = [];
+    const inners = [];
+    const lineEls = [];
+    lines.forEach((cfg) => {
+      const line = document.createElement('div');
+      line.className = 'word-line' + (cfg.cls ? ' ' + cfg.cls : '');
+      const text = cfg.text;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === ' ') {
+          const sp = document.createElement('span');
+          sp.className = 'ch-space';
+          line.appendChild(sp);
+          continue;
+        }
+        const outer = document.createElement('span');
+        outer.className = 'ch-outer';
+        if (cfg.mark && cfg.mark[i]) outer.classList.add(cfg.mark[i]);
+        const inner = document.createElement('span');
+        inner.className = 'ch-inner';
+        inner.textContent = ch;
+        outer.appendChild(inner);
+        line.appendChild(outer);
+        outers.push(outer);
+        inners.push(inner);
+      }
+      el.appendChild(line);
+      lineEls.push(line);
+    });
+    return { el, outers, inners, lineEls, fit: 1, anchors: [], maxSafe: 0.88 };
+  }
+
+  const WG = {
+    i:    buildLines(document.getElementById('wg-i'), [{ text: 'i' }]),
+    r1:   buildLines(document.getElementById('wg-r1'), [{ text: 'really' }]),
+    r2:   buildLines(document.getElementById('wg-r2'), [{ text: 'really' }]),
+    r3:   buildLines(document.getElementById('wg-r3'), [{ text: 'really' }]),
+    r4e1: buildLines(document.getElementById('wg-r4-e1'), [{ text: 'really' }]),
+    r4:   buildLines(document.getElementById('wg-r4'), [{ text: 'really' }]),
+    r4e2: buildLines(document.getElementById('wg-r4-e2'), [{ text: 'really' }]),
+    r5e1: buildLines(document.getElementById('wg-r5-e1'), [{ text: 'REALLY' }]),
+    r5:   buildLines(document.getElementById('wg-r5'), [{ text: 'REALLY' }]),
+    r6:   buildLines(document.getElementById('wg-r6'), [{ text: 'REALLY' }]),
+    like: buildLines(document.getElementById('wg-like'), [{ text: 'like you' }]),
+    want: buildLines(document.getElementById('wg-want'), [
+      { text: 'And I', cls: 'line-lead' },
+      { text: 'want you.', cls: 'line-hero', mark: { 8: 'ch-dot' } }
+    ]),
+    ask1: buildLines(document.getElementById('wg-ask1'), [
+      { text: 'Do you', cls: 'line-a' },
+      { text: 'want me?', cls: 'line-b', mark: { 7: 'ch-q' } }
+    ]),
+    ask2: buildLines(document.getElementById('wg-ask2'), [{ text: 'Do you want me' }]),
+    too:  buildLines(document.getElementById('wg-too'), [{ text: 'too?', mark: { 3: 'ch-q' } }])
+  };
+
+  // Safe max viewport width ratio so text never clips during tilts/zooms
+  WG.r1.maxSafe = 0.72;
+  WG.r2.maxSafe = 0.76;
+  WG.r3.maxSafe = 0.80;
+  WG.r4.maxSafe = WG.r4e1.maxSafe = WG.r4e2.maxSafe = 0.80;
+  WG.r5.maxSafe = WG.r5e1.maxSafe = 0.82;
+  WG.r6.maxSafe = 0.84;
+  WG.like.maxSafe = 0.76;
+  WG.want.maxSafe = 0.84;
+  WG.ask1.maxSafe = 0.82;
+  WG.ask2.maxSafe = 0.84;
+  WG.too.maxSafe = 0.74;
+
+  // Viewport metrics (U = 1vmin in CSS px)
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let U = Math.min(W, H) / 100;
+  let diagU = Math.hypot(W, H) / U;
+  let isPortrait = H > W;
+  let dpr = 1;
+
+  // Invariant layout-based glyph center measurement (ignores CSS transforms)
+  function measureAnchors() {
+    Object.values(WG).forEach((g) => {
+      const gw = g.el.offsetWidth || 1;
+      const gh = g.el.offsetHeight || 1;
+      g.fit = Math.min(1, (W * g.maxSafe) / gw);
+      g.wU = (gw / U) * g.fit;
+      g.hU = (gh / U) * g.fit;
+      g.anchors = g.outers.map((outer) => {
+        const line = outer.parentElement;
+        const cx = line.offsetLeft + outer.offsetLeft + outer.offsetWidth * 0.5 - gw * 0.5;
+        const cy = line.offsetTop + outer.offsetTop + outer.offsetHeight * 0.5 - gh * 0.5;
+        return {
+          x: (cx / U) * g.fit,
+          y: (cy / U) * g.fit,
+          w: (outer.offsetWidth / U) * g.fit,
+          h: (outer.offsetHeight / U) * g.fit
+        };
+      });
+    });
+  }
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    U = Math.max(1, Math.min(W, H) / 100);
+    diagU = Math.hypot(W, H) / U;
+    isPortrait = H > W;
+    dpr = Math.min(window.devicePixelRatio || 1, W < 768 ? 1.5 : 1.75);
+    bgCanvas.width = Math.round(W * dpr);
+    bgCanvas.height = Math.round(H * dpr);
+    fgCanvas.width = Math.round(W * dpr);
+    fgCanvas.height = Math.round(H * dpr);
+    measureAnchors();
+    if (typeof render === 'function' && master) {
+      render(master.time(), isEnded ? ambientTime : 0);
+    }
+  }
+
+  // Beat tick markers behind debug scrubber
+  function populateTicks() {
+    beatTicksEl.innerHTML = '';
+    const marks = [
+      ...REALLY_TIMES.map((t, i) => ({ t, major: i === 5 })),
+      { t: LIKE_YOU, major: true },
+      { t: WANT_YOU, major: true },
+      { t: DO_YOU_WANT_ME, major: true },
+      { t: WANT_ME_TOO, major: false },
+      { t: TOO_HIT, major: true }
+    ];
+    marks.forEach((m) => {
+      if (m.t <= 0 || m.t >= END) return;
+      const d = document.createElement('span');
+      d.className = 'beat-tick' + (m.major ? ' major' : '');
+      d.style.left = (m.t / END) * 100 + '%';
+      beatTicksEl.appendChild(d);
+    });
+  }
+
+  // === COLOR & MATH HELPERS ===
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInCubic = (t) => Math.pow(clamp(t, 0, 1), 3);
+  const easeInOutSine = (t) => -(Math.cos(Math.PI * clamp(t, 0, 1)) - 1) * 0.5;
+  const easeOutBack = (t, s = 1.7) => {
+    const x = clamp(t, 0, 1) - 1;
+    return 1 + (s + 1) * x * x * x + s * x * x;
+  };
+  const hash1 = (n) => {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+
+  const C = {
+    cream:  [255, 243, 224],
+    butter: [255, 216, 77],
+    gold:   [255, 198, 56],
+    peach:  [255, 158, 125],
+    coral:  [255, 107, 91],
+    pink:   [255, 46, 126],
+    berry:  [196, 22, 92],
+    rose:   [118, 18, 58],
+    wine:   [58, 10, 30],
+    deep:   [32, 4, 16]
+  };
+
+  function mixRGB(a, b, t) {
+    const k = clamp(t, 0, 1);
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * k),
+      Math.round(a[1] + (b[1] - a[1]) * k),
+      Math.round(a[2] + (b[2] - a[2]) * k)
+    ];
+  }
+  const rgbStr = (c, a = 1) => a >= 0.999 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+
+  // Generate one tiny 96x96 monochrome noise tile (shifted via transform on ticks)
+  function initGrain() {
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 96;
+    const g = c.getContext('2d');
+    const img = g.createImageData(96, 96);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = (hash1(i * 0.13) * 255) | 0;
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    grainEl.style.backgroundImage = `url(${c.toDataURL('image/png')})`;
+  }
+
+  // Deterministic ambient floating motes (parallax depths)
+  const MOTES = Array.from({ length: 18 }, (_, i) => ({
+    x: (hash1(i * 3.1) - 0.5) * 185,
+    y: (hash1(i * 7.3 + 2) - 0.5) * 155,
+    r: 0.45 + hash1(i * 11.7 + 5) * 1.65,
+    depth: i < 12 ? 0.35 + hash1(i * 5.9) * 0.45 : 1.15 + hash1(i * 9.1) * 0.45,
+    sp: 0.55 + hash1(i * 13.3) * 1.05,
+    ph: hash1(i * 17.7) * TAU,
+    warm: i % 3 === 0 ? 1 : (i % 3 === 1 ? 0.5 : 0)
+  }));
+
+  // Map a point from stage-camera space (vmin) into canvas CSS px matching #camera
+  function camToScreen(xU, yU, cam) {
+    const sc = cam.s;
+    const rad = (cam.r * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const sx = xU * sc;
+    const sy = yU * sc;
+    const rx = sx * cos - sy * sin + cam.x;
+    const ry = sx * sin + sy * cos + cam.y;
+    return [W * 0.5 + rx * U, H * 0.5 + ry * U];
+  }
+
+  // Apply the same 2D virtual camera transform to a canvas context
+  function pushCam(ctx, cam, parallax = 1) {
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.translate(W * 0.5 + cam.x * U * parallax, H * 0.5 + cam.y * U * parallax);
+    ctx.rotate((cam.r * Math.PI) / 180 * parallax);
+    const sc = 1 + (cam.s - 1) * parallax;
+    ctx.scale(sc, sc);
+  }
+
+  // Living radial liquid backdrop (no filters; smooth silky gradients)
+  function drawBackdrop(ctx, t, mood) {
+    // mood: { bg1, bg2, bg3, spot1, spot2, sweep, gloss }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const rad = Math.max(W, H) * 0.92;
+    const ox = Math.sin(t * 0.72) * W * 0.14;
+    const oy = Math.cos(t * 0.58) * H * 0.12;
+    const g = ctx.createRadialGradient(W * 0.5 + ox * 0.5, H * 0.44 + oy * 0.5, rad * 0.04, W * 0.5, H * 0.5, rad);
+    g.addColorStop(0, rgbStr(mood.bg1));
+    g.addColorStop(0.56, rgbStr(mood.bg2));
+    g.addColorStop(1, rgbStr(mood.bg3));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Drifting warm syrup lobe 1
+    if (mood.spot1A > 0.005) {
+      const s1x = W * 0.5 + Math.cos(t * 0.9 + 0.7) * W * 0.28;
+      const s1y = H * 0.5 + Math.sin(t * 0.8 + 1.2) * H * 0.26;
+      const s1r = Math.max(W, H) * 0.56;
+      const g1 = ctx.createRadialGradient(s1x, s1y, 0, s1x, s1y, s1r);
+      g1.addColorStop(0, rgbStr(mood.spot1, mood.spot1A));
+      g1.addColorStop(0.58, rgbStr(mood.spot1, mood.spot1A * 0.28));
+      g1.addColorStop(1, rgbStr(mood.spot1, 0));
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Drifting counter-lobe 2
+    if (mood.spot2A > 0.005) {
+      const s2x = W * 0.5 - Math.cos(t * 0.75 + 2.1) * W * 0.3;
+      const s2y = H * 0.5 - Math.sin(t * 0.95 + 0.4) * H * 0.24;
+      const s2r = Math.max(W, H) * 0.52;
+      const g2 = ctx.createRadialGradient(s2x, s2y, 0, s2x, s2y, s2r);
+      g2.addColorStop(0, rgbStr(mood.spot2, mood.spot2A));
+      g2.addColorStop(0.6, rgbStr(mood.spot2, mood.spot2A * 0.22));
+      g2.addColorStop(1, rgbStr(mood.spot2, 0));
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // Organic multi-lobe undulating wobble-blob path
+  function traceBlob(ctx, cx, cy, r, lobes, amp, rot, seed = 0, segs = 40) {
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * TAU;
+      const w1 = Math.sin(a * lobes + rot + seed) * amp;
+      const w2 = Math.cos(a * (lobes + 2) - rot * 1.35 + seed * 1.7) * amp * 0.42;
+      const rr = r * (1 + w1 + w2);
+      const x = cx + Math.cos(a) * rr;
+      const y = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  // Draw a glossy filled organic blob with optional specular crescent & soft glow
+  function drawGlossBlob(ctx, cx, cy, r, opts) {
+    if (r <= 0.15) return;
+    const {
+      lobes = 5, amp = 0.08, rot = 0, seed = 0, segs = 42,
+      cLight = C.butter, cMid = C.coral, cDark = C.pink,
+      alpha = 1, spec = 0.34, glow = 0, glowCol = cLight
+    } = opts;
+    if (alpha <= 0.004) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    if (glow > 0.01) {
+      const gr = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * (1.7 + glow * 0.9));
+      gr.addColorStop(0, rgbStr(glowCol, 0.32 * glow));
+      gr.addColorStop(1, rgbStr(glowCol, 0));
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * (1.7 + glow * 0.9), 0, TAU);
+      ctx.fill();
+    }
+
+    const g = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.3, r * 0.06, cx + r * 0.12, cy + r * 0.16, r * 1.18);
+    g.addColorStop(0, rgbStr(cLight));
+    g.addColorStop(0.55, rgbStr(cMid));
+    g.addColorStop(1, rgbStr(cDark));
+    traceBlob(ctx, cx, cy, r, lobes, amp, rot, seed, segs);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    if (spec > 0.01 && r > 4) {
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = rgbStr(C.cream, spec);
+      ctx.beginPath();
+      ctx.ellipse(cx - r * 0.3, cy - r * 0.34, r * 0.34, r * 0.15, -0.58, 0, TAU);
+      ctx.fill();
+      // Tiny secondary rim bounce
+      ctx.strokeStyle = rgbStr(C.cream, spec * 0.45);
+      ctx.lineWidth = Math.max(1, r * 0.045);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.88, 0.35, 1.35);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Variable-thickness hollow organic liquid ring (even-odd winding)
+  function drawLiquidRing(ctx, cx, cy, rIn, rOut, opts) {
+    if (rOut <= 0.2 || rOut <= rIn + 0.1) return;
+    const {
+      lobes = 5, ampIn = 0.05, ampOut = 0.075, rot = 0, seed = 0,
+      cLight = C.cream, cMid = C.butter, cDark = C.coral,
+      alpha = 1, segs = 48, rimAlpha = 0
+    } = opts;
+    if (alpha <= 0.004) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * TAU;
+      const ro = rOut * (1 + Math.sin(a * lobes + rot + seed) * ampOut + Math.cos(a * (lobes + 2) - rot * 1.2) * ampOut * 0.38);
+      const x = cx + Math.cos(a) * ro;
+      const y = cy + Math.sin(a) * ro;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    if (rIn > 0.2) {
+      for (let i = segs; i >= 0; i--) {
+        const a = (i / segs) * TAU;
+        const ri = Math.min(rOut * 0.992, rIn * (1 + Math.sin(a * lobes + rot + seed + 0.65) * ampIn));
+        const x = cx + Math.cos(a) * ri;
+        const y = cy + Math.sin(a) * ri;
+        if (i === segs) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    }
+    const g = ctx.createRadialGradient(cx - rOut * 0.2, cy - rOut * 0.25, Math.max(1, rIn * 0.7), cx, cy, rOut * 1.08);
+    g.addColorStop(0, rgbStr(cLight));
+    g.addColorStop(0.58, rgbStr(cMid));
+    g.addColorStop(1, rgbStr(cDark));
+    ctx.fillStyle = g;
+    ctx.fill('evenodd');
+
+    if (rimAlpha > 0.01 && rIn > 2) {
+      ctx.strokeStyle = rgbStr(C.butter, rimAlpha);
+      ctx.lineWidth = Math.max(1.2, (rOut - rIn) * 0.14);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rIn, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Analytical Jürg Lehni metaball bridge between two circles (smooth glossy neck)
+  function metaballBridge(ctx, x1, y1, r1, x2, y2, r2, maxDist, v = 0.52, handleScale = 2.25) {
+    if (r1 <= 0.25 || r2 <= 0.25) return false;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const d = Math.hypot(dx, dy);
+    if (d <= Math.abs(r1 - r2) + 0.05 || d >= maxDist || d < 0.001) return false;
+
+    const u1 = d < r1 + r2 ? Math.acos(clamp((r1 * r1 + d * d - r2 * r2) / (2 * r1 * d), -1, 1)) : 0;
+    const u2 = d < r1 + r2 ? Math.acos(clamp((r2 * r2 + d * d - r1 * r1) / (2 * r2 * d), -1, 1)) : 0;
+    const angBetween = Math.atan2(dy, dx);
+    const maxSpread = Math.acos(clamp((r1 - r2) / d, -1, 1));
+    const spread = v * (maxSpread - u1);
+    const spread2 = v * (maxSpread - u2);
+
+    const a1 = angBetween + u1 + spread;
+    const a2 = angBetween - u1 - spread;
+    const a3 = angBetween + Math.PI - u2 - spread2;
+    const a4 = angBetween - Math.PI + u2 + spread2;
+
+    const p1x = x1 + Math.cos(a1) * r1, p1y = y1 + Math.sin(a1) * r1;
+    const p2x = x1 + Math.cos(a2) * r1, p2y = y1 + Math.sin(a2) * r1;
+    const p3x = x2 + Math.cos(a3) * r2, p3y = y2 + Math.sin(a3) * r2;
+    const p4x = x2 + Math.cos(a4) * r2, p4y = y2 + Math.sin(a4) * r2;
+
+    const totalR = r1 + r2;
+    const d2Base = Math.min(v * handleScale, Math.hypot(p1x - p3x, p1y - p3y) / totalR);
+    const d2 = d2Base * Math.min(1, (d * 2) / totalR);
+    const h1 = r1 * d2;
+    const h2 = r2 * d2;
+
+    const pi2 = Math.PI * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(p1x, p1y);
+    ctx.bezierCurveTo(
+      p1x + Math.cos(a1 - pi2) * h1, p1y + Math.sin(a1 - pi2) * h1,
+      p3x + Math.cos(a3 + pi2) * h2, p3y + Math.sin(a3 + pi2) * h2,
+      p3x, p3y
+    );
+    ctx.lineTo(p4x, p4y);
+    ctx.bezierCurveTo(
+      p4x + Math.cos(a4 - pi2) * h2, p4y + Math.sin(a4 - pi2) * h2,
+      p2x + Math.cos(a2 + pi2) * h1, p2y + Math.sin(a2 + pi2) * h1,
+      p2x, p2y
+    );
+    ctx.closePath();
+    ctx.fill();
+    return true;
+  }
+
+  // Render a connected glossy metaball cluster from [{x, y, r, c?}, ...]
+  function drawMetaballCluster(ctx, balls, opts) {
+    if (!balls.length) return;
+    const {
+      cLight = C.cream, cMid = C.butter, cDark = C.coral,
+      alpha = 1, reach = 2.55, v = 0.52, spec = 0.42, glow = 0, glowCol = cLight
+    } = opts;
+    if (alpha <= 0.004) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Pairwise tangent-arc necks (drawn cleanly first with matching linear bridge fill)
+    for (let i = 0; i < balls.length; i++) {
+      const a = balls[i];
+      if (a.r <= 0.3) continue;
+      for (let j = i + 1; j < balls.length; j++) {
+        const b = balls[j];
+        if (b.r <= 0.3) continue;
+        const maxD = (a.r + b.r) * reach;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= maxD * maxD) continue;
+        const d = Math.sqrt(d2);
+        const pull = 1 - smoothstep((a.r + b.r) * 1.15, maxD, d);
+        if (pull <= 0.01) continue;
+        const bg = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+        bg.addColorStop(0, rgbStr(a.c || cMid));
+        bg.addColorStop(0.5, rgbStr(cLight));
+        bg.addColorStop(1, rgbStr(b.c || cMid));
+        ctx.fillStyle = bg;
+        metaballBridge(ctx, a.x, a.y, a.r, b.x, b.y, b.r, maxD, v * (0.45 + 0.55 * pull), 2.15);
+      }
+    }
+
+    // Glossy spheres
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (b.r <= 0.3) continue;
+      if (glow > 0.01) {
+        const gr = ctx.createRadialGradient(b.x, b.y, b.r * 0.3, b.x, b.y, b.r * 2.1);
+        gr.addColorStop(0, rgbStr(b.gc || glowCol, 0.28 * glow));
+        gr.addColorStop(1, rgbStr(b.gc || glowCol, 0));
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * 2.1, 0, TAU);
+        ctx.fill();
+      }
+      const g = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.32, b.r * 0.06, b.x + b.r * 0.1, b.y + b.r * 0.14, b.r * 1.15);
+      g.addColorStop(0, rgbStr(b.cl || cLight));
+      g.addColorStop(0.58, rgbStr(b.c || cMid));
+      g.addColorStop(1, rgbStr(b.cd || cDark));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, TAU);
+      ctx.fill();
+
+      if (spec > 0.01 && b.r > 2.2) {
+        ctx.fillStyle = rgbStr(C.cream, spec * (b.sa ?? 1));
+        ctx.beginPath();
+        ctx.ellipse(b.x - b.r * 0.3, b.y - b.r * 0.33, b.r * 0.3, b.r * 0.14, -0.58, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Rolling glossy crest edge ribbon (used in sunlit "And I want you." daylight pool)
+  function drawEdgeCrest(ctx, isTop, yBase, amp, phase, cTop, cBot, alpha) {
+    if (alpha <= 0.005) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const steps = 28;
+    ctx.beginPath();
+    ctx.moveTo(-20, isTop ? -20 : H + 20);
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const x = -20 + u * (W + 40);
+      const w = Math.sin(u * Math.PI * 3.2 + phase) * amp + Math.cos(u * Math.PI * 5.8 - phase * 1.25) * amp * 0.42;
+      const y = yBase + (isTop ? w : -w);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W + 20, isTop ? -20 : H + 20);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, isTop ? 0 : H, 0, yBase + (isTop ? amp * 2 : -amp * 2));
+    g.addColorStop(0, rgbStr(cTop));
+    g.addColorStop(1, rgbStr(cBot));
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Soft glowing droplet mote field (background or foreground layer)
+  function drawMotes(ctx, t, cam, isFg, tint, intensity) {
+    if (intensity <= 0.01) return;
+    pushCam(ctx, cam, isFg ? 1.18 : 0.48);
+    for (let i = 0; i < MOTES.length; i++) {
+      const m = MOTES[i];
+      if ((m.depth > 1) !== isFg) continue;
+      const x = (m.x + Math.sin(t * m.sp + m.ph) * 7.5) * U;
+      const y = (m.y + Math.cos(t * m.sp * 0.82 + m.ph * 1.3) * 6.5) * U;
+      const pulse = 0.78 + 0.28 * Math.sin(t * m.sp * 1.9 + m.ph);
+      const r = m.r * pulse * U * (isPortrait ? 1.08 : 1);
+      const col = m.warm > 0.7 ? C.butter : (m.warm > 0.2 ? tint : C.cream);
+      ctx.fillStyle = rgbStr(col, (isFg ? 0.26 : 0.34) * intensity);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fill();
+      if (r > 3.2) {
+        ctx.fillStyle = rgbStr(C.cream, 0.38 * intensity);
+        ctx.beginPath();
+        ctx.arc(x - r * 0.28, y - r * 0.28, r * 0.28, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // === CHOREOGRAPHY STATE (driven strictly by ONE GSAP master timeline) ===
+  const S = {
+    // Virtual 3D camera (vmin, deg, scale)
+    camX: 4, camY: 1, camS: 0.96, camR: -2, camRX: 0, camRY: 0,
+    // Palette crossfades (0..1)
+    mHot: 0, mDark5: 0, mGold6: 0, mWine: 0, mCream: 0, mFinal: 0,
+    vig: 0.24, moteA: 0.72,
+    // 1. i + really #1 -> ring
+    iBridge: 0, r1Orbit: 0, r1RingPop: 0,
+    // 2. really #2 -> comet
+    r2Comet: 0,
+    // 3. really #3 -> drips & lasso
+    r3Drip: 0, r3Lasso: 0,
+    // 4. really #4 -> 4-lobe clover & echoes -> orb
+    r4Blob: 0, r4Spin: 0, r4Orb: 0,
+    // 5. REALLY #5 -> molten pulse -> singularity inhale
+    r5Vortex: 0, r5Inhale: 0,
+    // 6. REALLY #6 peak flood -> shy dewdrop collapse
+    r6Flood: 0, r6Collapse: 0, dewPulse: 0,
+    // 7. like you -> "o" ring fly-through portal
+    likeRipple: 0, oGlow: 0, oPortal: 0,
+    // 8. And I want you. -> crests -> "." wine droplet flood
+    wantCrest: 0, dotFlood: 0,
+    // 9. Do you want me? -> trembling filament -> draw together
+    askSep: 1, askFil: 0, askRise: 0,
+    // 10. Do you want me too? -> kiss into radiant jewel + eclipse halo
+    tooKiss: 0, tooHalo: 0, tooBreath: 0,
+    // 3D CSS halo rings
+    raA: 0, raS: 0.2, raRX: 62, raRY: -18, raRZ: 0, raZ: -40,
+    rbA: 0, rbS: 0.2, rbRX: -58, rbRY: 24, rbRZ: 0, rbZ: 60
+  };
+
+  // Word-group placement & visibility proxy state (driven by GSAP for exact scrub)
+  const WS = {};
+  Object.keys(WG).forEach((k) => {
+    WS[k] = { a: 0, x: 0, y: 0, z: 0, sx: 1, sy: 1, r: 0, rx: 0, ry: 0, sk: 0, melt: 0, spread: 0 };
+  });
+
+  // Helper: map relative beat progress p in [0,1] between two beat timestamps
+  const at = (a, b, p) => a + (b - a) * p;
+  const dur = (a, b, p0, p1) => Math.max(0.01, (b - a) * (p1 - p0));
+
+  // Scrub-safe segment chain on a single property of target (adjacent fromTo segments)
+  function chain(tl, target, prop, keys) {
+    // keys: [[time, value, ease?], ...]
+    for (let i = 0; i < keys.length - 1; i++) {
+      const [t0, v0] = keys[i];
+      const [t1, v1, ease = 'sine.inOut'] = keys[i + 1];
+      if (t1 <= t0) continue;
+      tl.fromTo(
+        target,
+        { [prop]: v0 },
+        { [prop]: v1, duration: t1 - t0, ease, immediateRender: i === 0 },
+        t0
+      );
+    }
+  }
+
+  let master = null;
+  let isPlaying = true;
+  let isEnded = false;
+  let isScrubbing = false;
+  let ambientTime = 0;
+  let lastNow = performance.now();
+
+  function buildTimeline() {
+    if (master) master.kill();
+    const [r0, r1, r2, r3, r4, r5] = REALLY_TIMES;
+    const tl = gsap.timeline({ paused: true });
+
+    // --- CONTINUOUS VIRTUAL 3D CAMERA (never still!) ---
+    chain(tl, S, 'camX', [
+      [0, 5], [at(r0, r1, 0.8), -3, 'sine.inOut'],
+      [r1, -11, 'power2.out'], [at(r1, r2, 0.85), -14, 'sine.inOut'],
+      [r2, 4, 'back.out(1.2)'], [r3, -2, 'power2.inOut'],
+      [r4, 1.5, 'power3.inOut'], [at(r4, r5, 0.9), 0, 'power2.in'],
+      [r5, 0, 'expo.out'], [LIKE_YOU, 0, 'power2.inOut'],
+      [at(LIKE_YOU, WANT_YOU, 0.65), -2, 'sine.inOut'],
+      [WANT_YOU, 0, 'power2.out'], [DO_YOU_WANT_ME, 0, 'sine.inOut'],
+      [WANT_ME_TOO, 0, 'sine.inOut'], [END, 0, 'sine.out']
+    ]);
+    chain(tl, S, 'camY', [
+      [0, 2], [r1, -4, 'sine.inOut'], [r2, 6, 'power2.inOut'],
+      [r3, 0, 'power2.out'], [r4, -2, 'sine.inOut'],
+      [r5, 0, 'expo.out'], [LIKE_YOU, 0, 'power2.inOut'],
+      [WANT_YOU, 1, 'power2.out'], [at(WANT_YOU, DO_YOU_WANT_ME, 0.72), 0, 'sine.inOut'],
+      [DO_YOU_WANT_ME, -1, 'sine.inOut'], [WANT_ME_TOO, 1, 'sine.inOut'],
+      [TOO_HIT, 0, 'power3.out'], [END, -0.6, 'sine.out']
+    ]);
+    chain(tl, S, 'camS', [
+      [0, 0.92], [r1, 1.03, 'sine.inOut'], [r2, 1.09, 'sine.inOut'],
+      [r3, 1.15, 'power2.inOut'], [r4, 1.24, 'back.out(1.1)'],
+      [at(r4, r5, 0.88), 0.82, 'power3.in'], // inhale anticipation dip
+      [r5 + 0.06, 1.18, 'expo.out'],          // peak explosion
+      [at(r5, LIKE_YOU, 0.88), 0.94, 'power2.inOut'],
+      [LIKE_YOU, 0.90, 'sine.out'],           // vast quiet space
+      [at(LIKE_YOU, WANT_YOU, 0.62), 0.95, 'sine.inOut'],
+      [WANT_YOU, 1.08, 'power3.inOut'],       // smooth glide through "o" portal
+      [at(WANT_YOU, DO_YOU_WANT_ME, 0.16), 1.0, 'power3.out'],
+      [at(WANT_YOU, DO_YOU_WANT_ME, 0.66), 1.04, 'sine.inOut'],
+      [DO_YOU_WANT_ME, 0.95, 'power2.inOut'],
+      [WANT_ME_TOO, 1.0, 'sine.inOut'],
+      [TOO_HIT, 1.05, 'power2.out'],
+      [END, 1.10, 'power2.out']               // slow suspended breath zoom
+    ]);
+    chain(tl, S, 'camR', [
+      [0, -2.5], [r1, 6.5, 'sine.inOut'], [r2, -8.5, 'power2.inOut'],
+      [r3, 10.5, 'power2.inOut'], [r4, -12, 'power3.inOut'],
+      [at(r4, r5, 0.88), 16, 'power2.in'],
+      [r5 + 0.05, -2.5, 'expo.out'],
+      [LIKE_YOU, 0, 'power2.inOut'],
+      [at(LIKE_YOU, WANT_YOU, 0.6), 1.6, 'sine.inOut'],
+      [WANT_YOU, 0, 'power2.out'],
+      [DO_YOU_WANT_ME, -1.8, 'sine.inOut'],
+      [WANT_ME_TOO, 1.1, 'sine.inOut'],
+      [TOO_HIT, 0, 'power3.out'],
+      [END, 0.35, 'sine.out']
+    ]);
+    chain(tl, S, 'camRX', [
+      [0, 3], [r1, -5, 'sine.inOut'], [r2, 7, 'sine.inOut'],
+      [r3, -9, 'power2.inOut'], [r4, 11, 'power2.inOut'],
+      [r5, 0, 'expo.out'], [LIKE_YOU, 0, 'sine.out'],
+      [DO_YOU_WANT_ME, 2.5, 'sine.inOut'], [TOO_HIT, 0, 'power2.out'], [END, 0]
+    ]);
+    chain(tl, S, 'camRY', [
+      [0, -6], [r1, 9, 'sine.inOut'], [r2, -10, 'sine.inOut'],
+      [r3, 12, 'power2.inOut'], [r4, -14, 'power2.inOut'],
+      [r5, 0, 'expo.out'], [LIKE_YOU, 0, 'sine.out'],
+      [DO_YOU_WANT_ME, -3, 'sine.inOut'], [TOO_HIT, 0, 'power2.out'], [END, 0]
+    ]);
+
+    // --- PALETTE CROSSFADES ---
+    chain(tl, S, 'mHot',   [[0, 0], [r2, 0.55], [r3, 1], [r4, 0.35], [r5, 0]]);
+    chain(tl, S, 'mDark5', [[0, 0], [r4 - 0.1, 0], [r4 + 0.05, 1, 'power2.out'], [r5, 0.2], [r5 + 0.08, 0]]);
+    chain(tl, S, 'mGold6', [[0, 0], [r5 + 0.12, 0], [r5 + 0.24, 0.28, 'sine.out'], [at(r5, LIKE_YOU, 0.42), 0, 'sine.in']]);
+    chain(tl, S, 'mWine',  [[0, 0], [r5 + 0.14, 0], [r5 + 0.30, 1, 'sine.inOut'], [WANT_YOU - 0.06, 1], [WANT_YOU, 0, 'power2.out'], [DO_YOU_WANT_ME - 0.08, 0], [DO_YOU_WANT_ME - 0.02, 1, 'power2.out'], [END, 1]]);
+    chain(tl, S, 'mCream', [[0, 0], [WANT_YOU - 0.06, 0], [WANT_YOU, 1, 'power2.out'], [DO_YOU_WANT_ME - 0.08, 1], [DO_YOU_WANT_ME - 0.02, 0, 'power2.out'], [END, 0]]);
+    chain(tl, S, 'mFinal', [[0, 0], [WANT_ME_TOO, 0], [TOO_HIT, 0.55, 'sine.inOut'], [END, 1, 'power2.out']]);
+    chain(tl, S, 'vig',    [[0, 0.22], [r4, 0.52], [r5, 0.16], [LIKE_YOU, 0.72], [WANT_YOU, 0.14], [DO_YOU_WANT_ME, 0.74], [TOO_HIT, 0.62], [END, 0.68]]);
+    chain(tl, S, 'moteA',  [[0, 0.78], [r4, 0.95], [r5, 0.45], [LIKE_YOU, 0.55], [WANT_YOU, 0.32], [DO_YOU_WANT_ME, 0.68], [END, 0.58]]);
+
+    // --- SHOT 1: "i really" (r0 -> r1) ---
+    chain(tl, S, 'iBridge',   [[r0, 0], [at(r0, r1, 0.32), 1, 'power2.out'], [at(r0, r1, 0.68), 0, 'power2.in']]);
+    chain(tl, S, 'r1Orbit',   [[at(r0, r1, 0.55), 0], [r1, 1, 'power2.inOut'], [r1 + 0.04, 0]]);
+    chain(tl, S, 'r1RingPop', [[r1 - 0.06, 0], [r1 + 0.28, 1, 'power3.out']]);
+
+    chain(tl, WS.i, 'a',  [[r0, 0], [r0 + 0.06, 1, 'power2.out'], [at(r0, r1, 0.58), 1], [at(r0, r1, 0.76), 0, 'power2.in']]);
+    chain(tl, WS.i, 'x',  [[r0, -34], [at(r0, r1, 0.25), -26, 'back.out(1.6)'], [at(r0, r1, 0.76), -4, 'power2.in']]);
+    chain(tl, WS.i, 'y',  [[r0, -4], [at(r0, r1, 0.5), 1, 'sine.inOut'], [at(r0, r1, 0.76), -12, 'power2.in']]);
+    chain(tl, WS.i, 'sx', [[r0, 0.2], [r0 + 0.1, 1.15, 'back.out(2)'], [at(r0, r1, 0.5), 1], [at(r0, r1, 0.76), 2.1, 'power2.in']]);
+    chain(tl, WS.i, 'sy', [[r0, 1.6], [r0 + 0.1, 0.9, 'back.out(2)'], [at(r0, r1, 0.5), 1], [at(r0, r1, 0.76), 0.3, 'power2.in']]);
+
+    chain(tl, WS.r1, 'a',    [[r0 + 0.02, 0], [r0 + 0.1, 1, 'power2.out'], [at(r0, r1, 0.56), 1], [at(r0, r1, 0.78), 0, 'power2.in']]);
+    chain(tl, WS.r1, 'x',    [[r0, -8], [at(r0, r1, 0.34), 6, 'back.out(1.5)'], [at(r0, r1, 0.8), 22, 'power2.in']]);
+    chain(tl, WS.r1, 'y',    [[r0, 2], [at(r0, r1, 0.45), -1, 'sine.inOut'], [at(r0, r1, 0.8), -10, 'power2.in']]);
+    chain(tl, WS.r1, 'sx',   [[r0, 1.65], [at(r0, r1, 0.32), 0.96, 'back.out(1.8)'], [at(r0, r1, 0.55), 1.04], [at(r0, r1, 0.8), 1.85, 'power2.in']]);
+    chain(tl, WS.r1, 'sy',   [[r0, 0.42], [at(r0, r1, 0.32), 1.06, 'back.out(1.8)'], [at(r0, r1, 0.55), 0.98], [at(r0, r1, 0.8), 0.25, 'power2.in']]);
+    chain(tl, WS.r1, 'sk',   [[r0, -18], [at(r0, r1, 0.32), 4, 'back.out(1.4)'], [at(r0, r1, 0.8), -26, 'power2.in']]);
+    chain(tl, WS.r1, 'melt', [[at(r0, r1, 0.5), 0], [at(r0, r1, 0.8), 1, 'power2.in']]);
+
+    // --- SHOT 2: "really" #2 (r1 -> r2) ---
+    chain(tl, S, 'r2Comet', [[at(r1, r2, 0.52), 0], [r2 + 0.04, 1, 'power2.inOut'], [r2 + 0.1, 0]]);
+    chain(tl, WS.r2, 'a',    [[r1 - 0.02, 0], [r1 + 0.06, 1, 'power2.out'], [at(r1, r2, 0.56), 1], [at(r1, r2, 0.78), 0, 'power2.in']]);
+    chain(tl, WS.r2, 'x',    [[r1 - 0.02, 16], [at(r1, r2, 0.35), 4, 'back.out(1.6)'], [at(r1, r2, 0.8), -22, 'power2.in']]);
+    chain(tl, WS.r2, 'y',    [[r1 - 0.02, -10], [at(r1, r2, 0.35), 0, 'back.out(1.6)'], [at(r1, r2, 0.8), 18, 'power2.in']]);
+    chain(tl, WS.r2, 'sx',   [[r1 - 0.02, 0.3], [at(r1, r2, 0.28), 1.12, 'back.out(2.1)'], [at(r1, r2, 0.55), 1.0], [at(r1, r2, 0.8), 0.38, 'power2.in']]);
+    chain(tl, WS.r2, 'sy',   [[r1 - 0.02, 1.8], [at(r1, r2, 0.28), 0.92, 'back.out(2.1)'], [at(r1, r2, 0.55), 1.02], [at(r1, r2, 0.8), 1.9, 'power2.in']]);
+    chain(tl, WS.r2, 'r',    [[r1, 8], [at(r1, r2, 0.35), -7, 'back.out(1.5)'], [at(r1, r2, 0.8), -22, 'power2.in']]);
+    chain(tl, WS.r2, 'melt', [[at(r1, r2, 0.5), 0], [at(r1, r2, 0.8), 1, 'power2.in']]);
+
+    // --- SHOT 3: "really" #3 butter yellow + drips -> lasso (r2 -> r3) ---
+    chain(tl, S, 'r3Drip',  [[r2, 0], [at(r2, r3, 0.62), 1, 'power1.out'], [r3, 0, 'power2.in']]);
+    chain(tl, S, 'r3Lasso', [[at(r2, r3, 0.56), 0], [r3 + 0.02, 1, 'power2.inOut'], [r3 + 0.08, 0]]);
+    chain(tl, WS.r3, 'a',    [[r2 - 0.02, 0], [r2 + 0.05, 1, 'power2.out'], [at(r2, r3, 0.58), 1], [at(r2, r3, 0.78), 0, 'power2.in']]);
+    chain(tl, WS.r3, 'x',    [[r2 - 0.02, -16], [at(r2, r3, 0.32), -1, 'back.out(1.5)'], [at(r2, r3, 0.8), 0, 'power2.in']]);
+    chain(tl, WS.r3, 'y',    [[r2 - 0.02, 22], [at(r2, r3, 0.32), -3, 'back.out(1.8)'], [at(r2, r3, 0.8), 2, 'power2.in']]);
+    chain(tl, WS.r3, 'sx',   [[r2 - 0.02, 0.48], [at(r2, r3, 0.28), 1.18, 'back.out(2.0)'], [at(r2, r3, 0.56), 1.05], [at(r2, r3, 0.8), 0.22, 'power2.in']]);
+    chain(tl, WS.r3, 'sy',   [[r2 - 0.02, 1.9], [at(r2, r3, 0.28), 0.88, 'back.out(2.0)'], [at(r2, r3, 0.56), 1.0], [at(r2, r3, 0.8), 0.22, 'power2.in']]);
+    chain(tl, WS.r3, 'r',    [[r2, -14], [at(r2, r3, 0.32), 6, 'back.out(1.5)'], [at(r2, r3, 0.8), 32, 'power2.in']]);
+    chain(tl, WS.r3, 'melt', [[at(r2, r3, 0.5), 0], [at(r2, r3, 0.8), 1, 'power2.in']]);
+
+    // --- SHOT 4: "really" #4 clover blob + 3D parallax orbital echoes (r3 -> r4) ---
+    chain(tl, S, 'r4Blob', [[r3 - 0.04, 0], [r3 + 0.14, 1, 'back.out(1.8)'], [at(r3, r4, 0.62), 1.08], [r4, 0.28, 'power3.in'], [r4 + 0.06, 0]]);
+    chain(tl, S, 'r4Spin', [[r3 - 0.04, 0], [r4, 5.2, 'power2.in']]);
+    chain(tl, S, 'r4Orb',  [[at(r3, r4, 0.62), 0], [r4, 1, 'power2.inOut'], [r4 + 0.05, 0]]);
+    chain(tl, WS.r4, 'a',  [[r3 - 0.01, 0], [r3 + 0.05, 1], [at(r3, r4, 0.62), 1], [at(r3, r4, 0.8), 0, 'power2.in']]);
+    chain(tl, WS.r4, 'sx', [[r3 - 0.01, 0.25], [r3 + 0.14, 1.1, 'back.out(2.1)'], [at(r3, r4, 0.6), 1.02], [at(r3, r4, 0.82), 0.15, 'power3.in']]);
+    chain(tl, WS.r4, 'sy', [[r3 - 0.01, 0.25], [r3 + 0.14, 1.06, 'back.out(2.1)'], [at(r3, r4, 0.6), 1.04], [at(r3, r4, 0.82), 0.15, 'power3.in']]);
+    chain(tl, WS.r4, 'r',  [[r3, -24], [r3 + 0.16, -6, 'back.out(1.6)'], [at(r3, r4, 0.62), 9, 'sine.inOut'], [at(r3, r4, 0.82), 48, 'power2.in']]);
+    // Orbital 3D CSS echoes (separated in translateZ, drifting oppositely — NOT stacked!)
+    chain(tl, WS.r4e1, 'a', [[r3 + 0.02, 0], [r3 + 0.1, 0.62], [at(r3, r4, 0.6), 0.52], [at(r3, r4, 0.78), 0]]);
+    chain(tl, WS.r4e1, 'x', [[r3, -26], [at(r3, r4, 0.65), -8, 'sine.inOut'], [at(r3, r4, 0.8), 0]]);
+    chain(tl, WS.r4e1, 'y', [[r3, -18], [at(r3, r4, 0.65), -11, 'sine.inOut'], [at(r3, r4, 0.8), 0]]);
+    chain(tl, WS.r4e1, 'z', [[r3, -180], [at(r3, r4, 0.65), -130], [at(r3, r4, 0.8), -20]]);
+    chain(tl, WS.r4e1, 'r', [[r3, -34], [at(r3, r4, 0.8), 28]]);
+    chain(tl, WS.r4e2, 'a', [[r3 + 0.02, 0], [r3 + 0.1, 0.55], [at(r3, r4, 0.6), 0.48], [at(r3, r4, 0.78), 0]]);
+    chain(tl, WS.r4e2, 'x', [[r3, 28], [at(r3, r4, 0.65), 10, 'sine.inOut'], [at(r3, r4, 0.8), 0]]);
+    chain(tl, WS.r4e2, 'y', [[r3, 20], [at(r3, r4, 0.65), 12, 'sine.inOut'], [at(r3, r4, 0.8), 0]]);
+    chain(tl, WS.r4e2, 'z', [[r3, 110], [at(r3, r4, 0.65), 90], [at(r3, r4, 0.8), 10]]);
+    chain(tl, WS.r4e2, 'r', [[r3, 24], [at(r3, r4, 0.8), -36]]);
+
+    // 3D ring A during #4 & #5
+    chain(tl, S, 'raA',  [[r3, 0], [r3 + 0.09, 0.85], [at(r4, r5, 0.8), 0.75], [r5, 0]]);
+    chain(tl, S, 'raS',  [[r3, 0.25], [r4, 1.05, 'back.out(1.4)'], [r4 + 0.12, 1.32, 'expo.out'], [at(r4, r5, 0.9), 0.06, 'power3.in']]);
+    chain(tl, S, 'raRX', [[r3, 55], [r4, 72], [r5, 25]]);
+    chain(tl, S, 'raRY', [[r3, -24], [r4, 34], [r5, -60]]);
+    chain(tl, S, 'raRZ', [[r3, 0], [r5, 280, 'power2.in']]);
+
+    // --- SHOT 5: "REALLY" #5 molten vortex -> violent inhale singularity (r4 -> r5) ---
+    chain(tl, S, 'r5Vortex', [[r4 - 0.04, 0], [r4 + 0.08, 1, 'expo.out'], [at(r4, r5, 0.58), 1], [r5, 0, 'power3.in']]);
+    chain(tl, S, 'r5Inhale', [[at(r4, r5, 0.56), 0], [r5 - 0.02, 1, 'power3.in'], [r5 + 0.04, 0]]);
+    chain(tl, WS.r5, 'a',  [[r4 - 0.01, 0], [r4 + 0.03, 1], [at(r4, r5, 0.56), 1], [at(r4, r5, 0.74), 0, 'power3.in']]);
+    chain(tl, WS.r5, 'sx', [[r4 - 0.01, 2.2], [r4 + 0.1, 0.98, 'expo.out'], [at(r4, r5, 0.52), 1.08], [at(r4, r5, 0.76), 0.04, 'power3.in']]);
+    chain(tl, WS.r5, 'sy', [[r4 - 0.01, 0.22], [r4 + 0.1, 1.08, 'expo.out'], [at(r4, r5, 0.52), 1.04], [at(r4, r5, 0.76), 0.04, 'power3.in']]);
+    chain(tl, WS.r5, 'r',  [[r4, 14], [r4 + 0.12, -3, 'expo.out'], [at(r4, r5, 0.76), -38, 'power3.in']]);
+    chain(tl, WS.r5e1, 'a', [[r4, 0], [r4 + 0.05, 0.58], [at(r4, r5, 0.55), 0.4], [at(r4, r5, 0.72), 0]]);
+    chain(tl, WS.r5e1, 'z', [[r4, -220], [at(r4, r5, 0.55), -140], [at(r4, r5, 0.75), 0]]);
+    chain(tl, WS.r5e1, 'sx', [[r4, 2.4], [r4 + 0.12, 1.16, 'expo.out'], [at(r4, r5, 0.75), 0.05]]);
+    chain(tl, WS.r5e1, 'r', [[r4, -18], [at(r4, r5, 0.75), 42]]);
+
+    // --- SHOT 6: "REALLY" #6 PEAK golden flood -> collapse to quiet dewdrop (r5 -> LIKE_YOU) ---
+    chain(tl, S, 'r6Flood',    [[r5 - 0.01, 0], [r5 + 0.16, 1.05, 'expo.out'], [at(r5, LIKE_YOU, 0.42), 1], [at(r5, LIKE_YOU, 0.88), 0, 'power3.inOut']]);
+    chain(tl, S, 'r6Collapse', [[at(r5, LIKE_YOU, 0.42), 0], [at(r5, LIKE_YOU, 0.94), 1, 'power3.inOut'], [LIKE_YOU + 0.12, 0]]);
+    chain(tl, S, 'dewPulse',   [[at(r5, LIKE_YOU, 0.82), 0], [LIKE_YOU - 0.02, 1, 'power2.out'], [LIKE_YOU + 0.24, 0, 'power2.in']]);
+    chain(tl, WS.r6, 'a',  [[r5 - 0.01, 0], [r5 + 0.04, 1], [at(r5, LIKE_YOU, 0.48), 1], [at(r5, LIKE_YOU, 0.78), 0, 'power2.in']]);
+    chain(tl, WS.r6, 'sx', [[r5 - 0.01, 0.18], [r5 + 0.14, 1.06, 'back.out(1.7)'], [at(r5, LIKE_YOU, 0.46), 1.0], [at(r5, LIKE_YOU, 0.8), 0.08, 'power3.in']]);
+    chain(tl, WS.r6, 'sy', [[r5 - 0.01, 0.18], [r5 + 0.14, 1.08, 'back.out(1.7)'], [at(r5, LIKE_YOU, 0.46), 1.02], [at(r5, LIKE_YOU, 0.8), 0.08, 'power3.in']]);
+    chain(tl, WS.r6, 'r',  [[r5, -6], [r5 + 0.16, 0, 'expo.out'], [at(r5, LIKE_YOU, 0.8), 8, 'power2.in']]);
+    chain(tl, WS.r6, 'melt', [[at(r5, LIKE_YOU, 0.44), 0], [at(r5, LIKE_YOU, 0.82), 1, 'power2.in']]);
+
+    // 3D ring B bursts outward on #6 peak
+    chain(tl, S, 'rbA',  [[r5, 0], [r5 + 0.06, 0.9], [at(r5, LIKE_YOU, 0.52), 0.45], [at(r5, LIKE_YOU, 0.85), 0]]);
+    chain(tl, S, 'rbS',  [[r5, 0.1], [r5 + 0.22, 1.38, 'expo.out'], [at(r5, LIKE_YOU, 0.85), 0.08, 'power3.in']]);
+    chain(tl, S, 'rbRX', [[r5, 68], [LIKE_YOU, 18]]);
+    chain(tl, S, 'rbRY', [[r5, -28], [LIKE_YOU, 42]]);
+    chain(tl, S, 'rbRZ', [[r5, 0], [LIKE_YOU, -160]]);
+
+    // --- SHOT 7: "like you" (small, shy) -> "o" ring fly-through portal (LIKE_YOU -> WANT_YOU) ---
+    chain(tl, S, 'likeRipple', [[LIKE_YOU - 0.02, 0], [LIKE_YOU + 0.65, 1, 'power2.out']]);
+    chain(tl, S, 'oGlow',      [[at(LIKE_YOU, WANT_YOU, 0.52), 0], [at(LIKE_YOU, WANT_YOU, 0.72), 1, 'power2.out'], [WANT_YOU, 0]]);
+    chain(tl, S, 'oPortal',    [[at(LIKE_YOU, WANT_YOU, 0.60), 0], [WANT_YOU - 0.02, 1, 'power3.in'], [WANT_YOU + 0.02, 1], [WANT_YOU + 0.08, 0]]);
+
+    chain(tl, WS.like, 'a',  [[LIKE_YOU - 0.02, 0], [LIKE_YOU + 0.22, 1, 'power2.out'], [at(LIKE_YOU, WANT_YOU, 0.72), 1], [WANT_YOU - 0.04, 0, 'power2.in']]);
+    chain(tl, WS.like, 'sx', [[LIKE_YOU - 0.02, 0.58], [LIKE_YOU + 0.28, 1.0, 'back.out(1.4)'], [at(LIKE_YOU, WANT_YOU, 0.68), 1.04], [WANT_YOU, 2.2, 'power3.in']]);
+    chain(tl, WS.like, 'sy', [[LIKE_YOU - 0.02, 0.58], [LIKE_YOU + 0.28, 1.0, 'back.out(1.4)'], [at(LIKE_YOU, WANT_YOU, 0.68), 1.04], [WANT_YOU, 2.2, 'power3.in']]);
+    chain(tl, WS.like, 'y',  [[LIKE_YOU, 2], [at(LIKE_YOU, WANT_YOU, 0.68), -1, 'sine.inOut'], [WANT_YOU, -2]]);
+    chain(tl, WS.like, 'spread', [[at(LIKE_YOU, WANT_YOU, 0.64), 0], [WANT_YOU, 1, 'power3.in']]);
+
+    // --- SHOT 8: "And I want you." (certain, bold) -> "." wine droplet flood (WANT_YOU -> DO_YOU_WANT_ME) ---
+    chain(tl, S, 'wantCrest', [[WANT_YOU - 0.02, 0], [WANT_YOU + 0.28, 1, 'power2.out'], [at(WANT_YOU, DO_YOU_WANT_ME, 0.66), 1], [DO_YOU_WANT_ME + 0.05, 0, 'power2.in']]);
+    chain(tl, S, 'dotFlood',  [[at(WANT_YOU, DO_YOU_WANT_ME, 0.58), 0], [DO_YOU_WANT_ME - 0.06, 1, 'power3.in'], [DO_YOU_WANT_ME - 0.02, 1], [DO_YOU_WANT_ME, 0]]);
+
+    chain(tl, WS.want, 'a',  [[WANT_YOU - 0.02, 0], [WANT_YOU + 0.1, 1, 'power2.out'], [at(WANT_YOU, DO_YOU_WANT_ME, 0.66), 1], [at(WANT_YOU, DO_YOU_WANT_ME, 0.90), 0, 'power2.in']]);
+    chain(tl, WS.want, 'sx', [[WANT_YOU - 0.02, 0.72], [WANT_YOU + 0.18, 1.02, 'back.out(1.6)'], [at(WANT_YOU, DO_YOU_WANT_ME, 0.35), 1.0, 'power2.out'], [at(WANT_YOU, DO_YOU_WANT_ME, 0.90), 0.94]]);
+    chain(tl, WS.want, 'sy', [[WANT_YOU - 0.02, 1.24], [WANT_YOU + 0.18, 0.97, 'back.out(1.6)'], [at(WANT_YOU, DO_YOU_WANT_ME, 0.35), 1.0, 'power2.out'], [at(WANT_YOU, DO_YOU_WANT_ME, 0.90), 0.94]]);
+    chain(tl, WS.want, 'y',  [[WANT_YOU - 0.02, 5], [WANT_YOU + 0.2, 0, 'power3.out'], [DO_YOU_WANT_ME, 0]]);
+
+    // --- SHOT 9: "Do you want me?" (vulnerable, trembling) (DO_YOU_WANT_ME -> WANT_ME_TOO) ---
+    chain(tl, S, 'askFil',  [[DO_YOU_WANT_ME - 0.04, 0], [DO_YOU_WANT_ME + 0.24, 1, 'power2.out'], [TOO_HIT - 0.06, 1], [TOO_HIT + 0.1, 0, 'power2.in']]);
+    chain(tl, S, 'askSep',  [[DO_YOU_WANT_ME, 0.2], [DO_YOU_WANT_ME + 0.28, 1.0, 'power2.out'], [at(DO_YOU_WANT_ME, WANT_ME_TOO, 0.62), 1.06], [WANT_ME_TOO + 0.12, 0.56, 'sine.inOut'], [TOO_HIT, 0, 'power2.in']]);
+    chain(tl, S, 'askRise', [[at(DO_YOU_WANT_ME, WANT_ME_TOO, 0.62), 0], [WANT_ME_TOO + 0.14, 1, 'power2.inOut']]);
+
+    chain(tl, WS.ask1, 'a',  [[DO_YOU_WANT_ME - 0.02, 0], [DO_YOU_WANT_ME + 0.18, 1, 'power2.out'], [at(DO_YOU_WANT_ME, WANT_ME_TOO, 0.66), 1], [WANT_ME_TOO + 0.08, 0, 'power2.in']]);
+    chain(tl, WS.ask1, 'sx', [[DO_YOU_WANT_ME - 0.02, 0.84], [DO_YOU_WANT_ME + 0.24, 1.0, 'power2.out'], [WANT_ME_TOO + 0.08, 0.88]]);
+    chain(tl, WS.ask1, 'sy', [[DO_YOU_WANT_ME - 0.02, 0.84], [DO_YOU_WANT_ME + 0.24, 1.0, 'power2.out'], [WANT_ME_TOO + 0.08, 0.88]]);
+    chain(tl, WS.ask1, 'y',  [[DO_YOU_WANT_ME, 3], [DO_YOU_WANT_ME + 0.25, 0, 'power2.out'], [WANT_ME_TOO + 0.08, -16, 'power2.in']]);
+
+    // --- SHOT 10: "Do you want me too?" -> held breath on "too?" (WANT_ME_TOO -> TOO_HIT -> END) ---
+    chain(tl, S, 'tooKiss',   [[TOO_HIT - 0.22, 0], [TOO_HIT, 1, 'power2.in'], [TOO_HIT + 0.28, 1.12, 'power2.out'], [END, 1.18, 'sine.out']]);
+    chain(tl, S, 'tooHalo',   [[TOO_HIT - 0.04, 0], [TOO_HIT + 0.36, 1, 'power2.out'], [END, 1.06, 'sine.out']]);
+    chain(tl, S, 'tooBreath', [[TOO_HIT, 0], [END, 1, 'power3.out']]);
+
+    const ask2Top = isPortrait ? -24 : -22;
+    chain(tl, WS.ask2, 'a',  [[WANT_ME_TOO - 0.06, 0], [WANT_ME_TOO + 0.16, 0.94, 'power2.out'], [TOO_HIT + 0.2, 0.82], [END, 0.72]]);
+    chain(tl, WS.ask2, 'y',  [[WANT_ME_TOO - 0.06, -4], [WANT_ME_TOO + 0.24, ask2Top + 3, 'power2.out'], [TOO_HIT + 0.2, ask2Top, 'power2.out'], [END, ask2Top - 1.2, 'sine.out']]);
+    chain(tl, WS.ask2, 'sx', [[WANT_ME_TOO - 0.06, 0.82], [WANT_ME_TOO + 0.24, 1.0, 'power2.out'], [END, 0.98]]);
+    chain(tl, WS.ask2, 'sy', [[WANT_ME_TOO - 0.06, 0.82], [WANT_ME_TOO + 0.24, 1.0, 'power2.out'], [END, 0.98]]);
+
+    chain(tl, WS.too, 'a',  [[TOO_HIT - 0.02, 0], [TOO_HIT + 0.24, 1, 'power2.out'], [END, 1]]);
+    chain(tl, WS.too, 'sx', [[TOO_HIT - 0.02, 0.42], [TOO_HIT + 0.34, 1.03, 'back.out(1.4)'], [TOO_HIT + 0.75, 1.0, 'power2.out'], [END, 1.025, 'sine.out']]);
+    chain(tl, WS.too, 'sy', [[TOO_HIT - 0.02, 0.42], [TOO_HIT + 0.34, 1.03, 'back.out(1.4)'], [TOO_HIT + 0.75, 1.0, 'power2.out'], [END, 1.025, 'sine.out']]);
+    chain(tl, WS.too, 'y',  [[TOO_HIT - 0.02, 6], [TOO_HIT + 0.35, 1.5, 'power3.out'], [END, 0.6, 'sine.out']]);
+
+    // Ensure total timeline duration is strictly END
+    tl.to({}, { duration: 0.001 }, END - 0.001);
+    tl.duration(END);
+    master = tl;
+  }
+
+  // Compute effective camera with subtle continuous living breath (never frozen!)
+  function getCam(t, breathPhase) {
+    // Speed-ramp motion down during the held breath on "too?"
+    const calm = 1 - 0.78 * smoothstep(TOO_HIT - 0.1, TOO_HIT + 0.55, t);
+    const dx = Math.sin(breathPhase * 1.15) * 0.9 * calm + Math.sin(breathPhase * 0.34) * 0.22;
+    const dy = Math.cos(breathPhase * 0.92 + 0.6) * 0.7 * calm + Math.cos(breathPhase * 0.28) * 0.18;
+    const dr = Math.sin(breathPhase * 0.78 + 1.4) * 0.65 * calm + Math.sin(breathPhase * 0.22) * 0.1;
+    const ds = Math.sin(breathPhase * 1.3) * 0.008 * calm + Math.sin(breathPhase * 0.42) * 0.004;
+    // Scale horizontal camera drift slightly down on narrow portrait screens so words never clip
+    const xMult = isPortrait ? 0.52 : 1;
+    return {
+      x: (S.camX + dx) * xMult,
+      y: S.camY + dy,
+      s: S.camS + ds,
+      r: S.camR + dr,
+      rx: S.camRX + Math.cos(breathPhase * 0.85) * 0.7 * calm,
+      ry: S.camRY + Math.sin(breathPhase * 0.7) * 0.9 * calm
+    };
+  }
+
+  // Transform a word group in camera space + living per-character motion
+  function applyWord(key, ws, charFn) {
+    const g = WG[key];
+    if (ws.a <= 0.004) {
+      if (g.el.style.visibility !== 'hidden') {
+        g.el.style.visibility = 'hidden';
+        g.el.style.opacity = '0';
+      }
+      return;
+    }
+    const xMult = isPortrait ? 0.65 : 1;
+    const sx = ws.sx * g.fit;
+    const sy = ws.sy * g.fit;
+    g.el.style.visibility = 'visible';
+    g.el.style.opacity = ws.a.toFixed(3);
+    g.el.style.transform =
+      `translate3d(calc(-50% + ${(ws.x * xMult * U).toFixed(1)}px), calc(-50% + ${(ws.y * U).toFixed(1)}px), ${ws.z.toFixed(1)}px) ` +
+      `rotateZ(${ws.r.toFixed(2)}deg) rotateX(${ws.rx.toFixed(2)}deg) rotateY(${ws.ry.toFixed(2)}deg) ` +
+      `skewX(${ws.sk.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+
+    if (charFn) {
+      const n = g.inners.length;
+      for (let i = 0; i < n; i++) {
+        charFn(g.outers[i], g.inners[i], i, n, g.anchors[i]);
+      }
+    }
+  }
+
+  function applyRing3D(el, a, s, rx, ry, rz, z) {
+    if (a <= 0.005) {
+      if (el.style.visibility !== 'hidden') {
+        el.style.visibility = 'hidden';
+        el.style.opacity = '0';
+      }
+      return;
+    }
+    el.style.visibility = 'visible';
+    el.style.opacity = a.toFixed(3);
+    el.style.transform =
+      `translate3d(-50%, -50%, ${z.toFixed(1)}px) ` +
+      `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) scale(${s.toFixed(3)})`;
+  }
+
+  // Helper: get glyph position in camera-local vmin space given a word's current WS
+  function glyphCamPos(key, idx) {
+    const g = WG[key];
+    const ws = WS[key];
+    const a = g.anchors[idx] || { x: 0, y: 0, w: 6, h: 6 };
+    const xMult = isPortrait ? 0.65 : 1;
+    const lx = a.x * ws.sx;
+    const ly = a.y * ws.sy;
+    const rad = (ws.r * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    return {
+      x: ws.x * xMult + lx * cos - ly * sin,
+      y: ws.y + lx * sin + ly * cos,
+      w: a.w * ws.sx,
+      h: a.h * ws.sy
+    };
+  }
+
+  // Blend active backdrop palette mood
+  function getMood() {
+    // Base warm coral -> hot pink syrup
+    let bg1 = mixRGB(C.peach, C.coral, 0.35);
+    let bg2 = mixRGB(C.coral, C.pink, 0.45);
+    let bg3 = mixRGB(C.pink, C.berry, 0.45);
+    let spot1 = C.butter, spot1A = 0.36;
+    let spot2 = C.pink, spot2A = 0.34;
+    let moteTint = C.peach;
+
+    if (S.mHot > 0.001) {
+      bg1 = mixRGB(bg1, C.coral, S.mHot);
+      bg2 = mixRGB(bg2, C.pink, S.mHot);
+      bg3 = mixRGB(bg3, C.berry, S.mHot * 0.85);
+      spot1 = mixRGB(spot1, C.butter, S.mHot);
+      spot1A = lerp(spot1A, 0.48, S.mHot);
+    }
+    if (S.mDark5 > 0.001) {
+      bg1 = mixRGB(bg1, C.berry, S.mDark5);
+      bg2 = mixRGB(bg2, C.rose, S.mDark5);
+      bg3 = mixRGB(bg3, C.wine, S.mDark5);
+      spot1 = mixRGB(spot1, C.pink, S.mDark5);
+      spot1A = lerp(spot1A, 0.55, S.mDark5);
+      spot2 = mixRGB(spot2, C.coral, S.mDark5);
+    }
+    if (S.mWine > 0.001) {
+      const f = S.mFinal;
+      const w1 = mixRGB(C.rose, mixRGB(C.rose, C.berry, 0.45), f);
+      const w2 = mixRGB(C.wine, C.wine, f);
+      const w3 = C.deep;
+      bg1 = mixRGB(bg1, w1, S.mWine);
+      bg2 = mixRGB(bg2, w2, S.mWine);
+      bg3 = mixRGB(bg3, w3, S.mWine);
+      spot1 = mixRGB(spot1, mixRGB(C.pink, C.coral, f), S.mWine);
+      spot1A = lerp(spot1A, lerp(0.24, 0.36, f), S.mWine);
+      spot2 = mixRGB(spot2, mixRGB(C.berry, C.butter, f * 0.65), S.mWine);
+      spot2A = lerp(spot2A, lerp(0.18, 0.24, f), S.mWine);
+      moteTint = mixRGB(moteTint, C.coral, S.mWine);
+    }
+    if (S.mGold6 > 0.001) {
+      bg1 = mixRGB(bg1, C.cream, S.mGold6);
+      bg2 = mixRGB(bg2, C.butter, S.mGold6);
+      bg3 = mixRGB(bg3, C.peach, S.mGold6 * 0.72);
+      spot1 = mixRGB(spot1, C.cream, S.mGold6);
+      spot2 = mixRGB(spot2, C.coral, S.mGold6);
+      moteTint = mixRGB(moteTint, C.coral, S.mGold6);
+    }
+    if (S.mCream > 0.001) {
+      bg1 = mixRGB(bg1, C.cream, S.mCream);
+      bg2 = mixRGB(bg2, mixRGB(C.cream, C.peach, 0.34), S.mCream);
+      bg3 = mixRGB(bg3, mixRGB(C.peach, C.butter, 0.45), S.mCream);
+      spot1 = mixRGB(spot1, C.butter, S.mCream);
+      spot1A = lerp(spot1A, 0.34, S.mCream);
+      spot2 = mixRGB(spot2, C.peach, S.mCream);
+      spot2A = lerp(spot2A, 0.32, S.mCream);
+      moteTint = mixRGB(moteTint, C.pink, S.mCream);
+    }
+    return { bg1, bg2, bg3, spot1, spot1A, spot2, spot2A, moteTint };
+  }
+
+  let lastGrainStep = -1;
+
+  function render(t, ambient) {
+    // Slow internal fluid wave clock during the held breath (never fully stops!)
+    const over = Math.max(0, t - TOO_HIT);
+    const waveT = t <= TOO_HIT
+      ? t
+      : TOO_HIT + over * 0.24 + ambient * 0.38;
+    const breathPhase = t + ambient * 0.55;
+
+    const cam = getCam(t, breathPhase);
+    const mood = getMood();
+
+    // 1. Apply 3D camera transform to DOM stage
+    camEl.style.transform =
+      `translate3d(${(cam.x * U).toFixed(1)}px, ${(cam.y * U).toFixed(1)}px, 0px) ` +
+      `rotateX(${cam.rx.toFixed(2)}deg) rotateY(${cam.ry.toFixed(2)}deg) rotateZ(${cam.r.toFixed(2)}deg) ` +
+      `scale(${cam.s.toFixed(4)})`;
+
+    // 2. Clear & draw living liquid backdrop + deep parallax motes
+    drawBackdrop(bgCtx, waveT, mood);
+    drawMotes(bgCtx, waveT, cam, false, mood.moteTint, S.moteA);
+
+    fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fgCtx.clearRect(0, 0, W, H);
+
+    // 3. Canvas liquid morph choreography (in camera space unless specified)
+    const [r0, r1, r2, r3, r4, r5] = REALLY_TIMES;
+
+    // --- SHOT 1: "i" tittle + sticky metaball bridge -> really #1 -> 6 orbiting droplets -> ring ---
+    if (S.iBridge > 0.005 || S.r1Orbit > 0.005 || (t >= r0 && t < r1 + 0.34)) {
+      pushCam(bgCtx, cam, 1);
+      // Warm glossy puddle halo behind "i really"
+      const pA = (1 - smoothstep(at(r0, r1, 0.58), r1, t)) * 0.85;
+      if (pA > 0.01) {
+        drawGlossBlob(bgCtx, 2 * U, 1 * U, 24 * U, {
+          lobes: 5, amp: 0.11, rot: waveT * 2.4, cLight: C.butter, cMid: C.coral, cDark: C.pink,
+          alpha: pA * 0.45, spec: 0.25, glow: 0.6
+        });
+      }
+      // Sticky metaball bridge pulling from "i" right across into "really"
+      if (S.iBridge > 0.005) {
+        const ip = glyphCamPos('i', 0);
+        const rp = glyphCamPos('r1', 0);
+        const b = S.iBridge;
+        const balls = [
+          { x: ip.x * U, y: (ip.y - 3.6) * U, r: 3.1 * b * U, cl: C.cream, c: C.butter, cd: C.gold },
+          { x: lerp(ip.x, rp.x, 0.35) * U, y: lerp(ip.y, rp.y, 0.35) * U, r: 3.8 * b * U, c: C.butter, cd: C.coral },
+          { x: lerp(ip.x, rp.x, 0.72) * U, y: (lerp(ip.y, rp.y, 0.72) - 0.8) * U, r: 3.2 * b * U, c: C.cream, cd: C.peach },
+          { x: rp.x * U, y: rp.y * U, r: 2.6 * b * U, c: C.butter, cd: C.coral }
+        ];
+        drawMetaballCluster(bgCtx, balls, { cLight: C.cream, cMid: C.butter, cDark: C.coral, reach: 3.1, alpha: 0.92 * b, glow: 0.5 });
+      }
+      // 6 letters condense into 6 orbiting droplets spiraling into upper-right glossy ring
+      if (S.r1Orbit > 0.005) {
+        const p = S.r1Orbit;
+        const cx = (isPortrait ? 13 : 20) * U;
+        const cy = -10 * U;
+        const rad = lerp(22, 8.5, easeInOutSine(p)) * U;
+        const balls = [];
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * TAU + p * 4.8;
+          const bx = cx + Math.cos(ang) * rad;
+          const by = cy + Math.sin(ang) * rad;
+          const br = lerp(2.2, 4.4, Math.sin(p * Math.PI)) * U;
+          balls.push({ x: bx, y: by, r: br, c: i % 2 === 0 ? C.cream : C.butter, cd: C.coral });
+        }
+        drawMetaballCluster(bgCtx, balls, { cLight: C.cream, cMid: C.butter, cDark: C.coral, reach: 2.7, alpha: smoothstep(0, 0.25, p) * 0.96, glow: 0.65 });
+      }
+      bgCtx.restore();
+    }
+
+    // --- SHOT 2: Expanding spun-glass rings -> really #2 -> chained comet whip ---
+    if (S.r1RingPop > 0.005 && S.r1RingPop < 0.999) {
+      pushCam(bgCtx, cam, 1);
+      const p = S.r1RingPop;
+      const cx = lerp(isPortrait ? 13 : 20, 4, easeOutCubic(p)) * U;
+      const cy = lerp(-10, 0, easeOutCubic(p)) * U;
+      const rOut = lerp(8, 52, p) * U;
+      const rIn = lerp(3.5, 49.5, p) * U;
+      drawLiquidRing(bgCtx, cx, cy, rIn, rOut, {
+        lobes: 6, ampIn: 0.05, ampOut: 0.08, rot: p * 3.2,
+        cLight: C.cream, cMid: C.butter, cDark: C.coral, alpha: (1 - p) * 0.9
+      });
+      if (p > 0.14) {
+        const p2 = (p - 0.14) / 0.86;
+        drawLiquidRing(bgCtx, cx, cy, p2 * 38 * U, (p2 * 40 + 1.8) * U, {
+          lobes: 5, ampIn: 0.04, ampOut: 0.06, rot: -p2 * 2.4,
+          cLight: C.butter, cMid: C.peach, cDark: C.pink, alpha: (1 - p2) * 0.65
+        });
+      }
+      bgCtx.restore();
+    }
+    if (S.r2Comet > 0.005) {
+      pushCam(bgCtx, cam, 1);
+      const p = S.r2Comet;
+      const balls = [];
+      for (let i = 0; i < 7; i++) {
+        const q = clamp(p - i * 0.065, 0, 1);
+        // Whip arc: center -> lower-left bend -> slingshot upward to center
+        const ang = lerp(-0.2, Math.PI * 1.48, easeInOutSine(q));
+        const rx = (isPortrait ? 20 : 28) * Math.sin(q * Math.PI);
+        const ry = 22 * Math.sin(q * Math.PI);
+        const bx = (Math.cos(ang) * rx - 6 * (1 - q)) * U;
+        const by = (Math.sin(ang) * ry + 14 * Math.sin(q * Math.PI)) * U;
+        const br = (5.4 - i * 0.58) * Math.sin(clamp(q, 0.05, 0.95) * Math.PI) * U;
+        balls.push({ x: bx, y: by, r: Math.max(0.6, br), c: i < 3 ? C.butter : C.cream, cd: C.coral });
+      }
+      drawMetaballCluster(bgCtx, balls, { cLight: C.cream, cMid: C.butter, cDark: C.coral, reach: 2.9, alpha: 0.95, glow: 0.65 });
+      bgCtx.restore();
+    }
+
+    // --- SHOT 3: Sticky honey drips off butter-yellow really #3 -> center lasso ---
+    if (S.r3Drip > 0.005) {
+      pushCam(fgCtx, cam, 1);
+      const d = S.r3Drip;
+      const dripIdx = [0, 2, 3, 5];
+      const balls = [];
+      dripIdx.forEach((gi, k) => {
+        const gp = glyphCamPos('r3', gi);
+        const phase = clamp(d * 1.35 - k * 0.14, 0, 1);
+        if (phase <= 0.01) return;
+        const dropY = easeInCubic(phase) * (10 + k * 3.5);
+        const rTop = (2.8 - phase * 0.9) * U;
+        const rBot = (1.6 + Math.sin(phase * Math.PI) * 2.1) * U;
+        balls.push({ x: gp.x * U, y: (gp.y + gp.h * 0.34) * U, r: rTop, c: C.butter, cd: C.gold });
+        balls.push({ x: gp.x * U, y: (gp.y + gp.h * 0.34 + dropY) * U, r: rBot, c: C.butter, cd: C.coral });
+      });
+      drawMetaballCluster(fgCtx, balls, { cLight: C.cream, cMid: C.butter, cDark: C.coral, reach: 3.1, alpha: 0.92 * d, glow: 0.45 });
+      fgCtx.restore();
+    }
+    if (S.r3Lasso > 0.005) {
+      pushCam(bgCtx, cam, 1);
+      const p = S.r3Lasso;
+      const rad = lerp(28, 3.5, easeInCubic(p)) * U;
+      const balls = [];
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * TAU + p * 6.4;
+        balls.push({
+          x: Math.cos(ang) * rad,
+          y: Math.sin(ang) * rad,
+          r: lerp(3.4, 5.2, Math.sin(p * Math.PI)) * U,
+          c: i % 2 === 0 ? C.butter : C.peach,
+          cd: C.pink
+        });
+      }
+      drawMetaballCluster(bgCtx, balls, { cLight: C.cream, cMid: C.butter, cDark: C.coral, reach: 2.8, alpha: 0.96, glow: 0.7 });
+      bgCtx.restore();
+    }
+
+    // --- SHOT 4: Rotating 4-lobe undulating butter-and-coral clover blob -> wobbling pressurized 5-lobe orb ---
+    if (S.r4Blob > 0.005 || S.r4Orb > 0.005) {
+      pushCam(bgCtx, cam, 1);
+      if (S.r4Blob > 0.005) {
+        const b = S.r4Blob;
+        const rOuter = 30 * b * U;
+        drawGlossBlob(bgCtx, 0, 0, rOuter * 1.18, {
+          lobes: 4, amp: 0.16, rot: S.r4Spin, cLight: C.butter, cMid: C.coral, cDark: C.pink,
+          alpha: 0.9 * clamp(b, 0, 1), spec: 0.36, glow: 0.75, glowCol: C.butter
+        });
+        drawGlossBlob(bgCtx, 0, 0, rOuter * 0.78, {
+          lobes: 4, amp: 0.12, rot: -S.r4Spin * 1.3 + 0.5, cLight: C.coral, cMid: C.pink, cDark: C.berry,
+          alpha: 0.62 * clamp(b, 0, 1), spec: 0.25
+        });
+      }
+      if (S.r4Orb > 0.005) {
+        const o = S.r4Orb;
+        const jx = Math.sin(t * 42) * 0.9 * o * U;
+        const jy = Math.cos(t * 38) * 0.9 * o * U;
+        drawGlossBlob(bgCtx, jx, jy, lerp(18, 9.5, o) * U, {
+          lobes: 5, amp: 0.14 + o * 0.08, rot: t * 14,
+          cLight: C.cream, cMid: C.butter, cDark: C.pink,
+          alpha: o, spec: 0.55, glow: 0.95, glowCol: C.butter
+        });
+      }
+      bgCtx.restore();
+    }
+
+    // --- SHOT 5: Colliding molten pulse-blobs + shock-rings -> violent singularity inhale ---
+    if (S.r5Vortex > 0.005) {
+      pushCam(bgCtx, cam, 1);
+      const v = S.r5Vortex;
+      const pRing = (t - r4) / Math.max(0.05, r5 - r4);
+      if (pRing >= 0 && pRing < 0.78) {
+        const k = easeOutCubic(pRing / 0.78);
+        drawLiquidRing(bgCtx, 0, 0, k * 46 * U, (k * 52 + 3.5) * U, {
+          lobes: 6, ampIn: 0.07, ampOut: 0.11, rot: waveT * 4,
+          cLight: C.butter, cMid: C.pink, cDark: C.coral, alpha: (1 - k) * 0.88
+        });
+      }
+      const balls = [];
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * TAU + waveT * 5.2;
+        const dist = (16 + Math.sin(waveT * 11 + i) * 6) * v * U;
+        balls.push({
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist * 0.78,
+          r: (7.5 + (i % 2) * 3.5) * v * U,
+          cl: C.butter, c: i % 2 === 0 ? C.pink : C.coral, cd: C.berry
+        });
+      }
+      drawMetaballCluster(bgCtx, balls, { cLight: C.butter, cMid: C.pink, cDark: C.wine, reach: 2.55, alpha: 0.92 * v, glow: 0.8, glowCol: C.pink });
+      bgCtx.restore();
+    }
+    if (S.r5Inhale > 0.005) {
+      pushCam(fgCtx, cam, 1);
+      const p = S.r5Inhale;
+      const dist = lerp(42, 0, easeInCubic(p)) * U;
+      const balls = [{ x: 0, y: 0, r: lerp(2, 7.2, easeInCubic(p)) * U, cl: C.cream, c: C.cream, cd: C.butter, gc: C.cream }];
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * TAU + p * 7.5;
+        balls.push({
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist,
+          r: lerp(4.8, 1.4, p) * U,
+          cl: C.cream, c: C.butter, cd: C.coral
+        });
+      }
+      drawMetaballCluster(fgCtx, balls, { cLight: C.cream, cMid: C.butter, cDark: C.coral, reach: 3.1, alpha: 0.98, glow: 1.0, glowCol: C.cream });
+      fgCtx.restore();
+    }
+
+    // --- SHOT 6: Peak 6-lobe golden molten flood + contour ripples -> collapse into lone dewdrop ---
+    if (S.r6Flood > 0.005) {
+      pushCam(bgCtx, cam, 1);
+      const f = S.r6Flood;
+      const maxR = diagU * 0.80 * U;
+      const rMain = maxR * Math.pow(clamp(f, 0, 1.1), 0.82);
+      drawGlossBlob(bgCtx, 0, 0, rMain, {
+        lobes: 6, amp: 0.095, rot: waveT * 1.45,
+        cLight: C.cream, cMid: C.butter, cDark: C.peach,
+        alpha: 1, spec: 0.22, glow: 0.65, glowCol: C.butter, segs: 52
+      });
+      // Rippling pink-coral contour rings inside the flood
+      const rRip = rMain * (0.48 + 0.12 * Math.sin(waveT * 5.2));
+      drawLiquidRing(bgCtx, 0, 0, rRip * 0.91, rRip, {
+        lobes: 6, ampIn: 0.06, ampOut: 0.08, rot: -waveT * 1.8,
+        cLight: C.coral, cMid: C.pink, cDark: C.coral, alpha: 0.42 * clamp(f, 0, 1)
+      });
+      drawLiquidRing(bgCtx, 0, 0, rMain * 0.72, rMain * 0.78, {
+        lobes: 5, ampIn: 0.05, ampOut: 0.07, rot: waveT * 1.3 + 1.1,
+        cLight: C.cream, cMid: C.peach, cDark: C.coral, alpha: 0.48 * clamp(f, 0, 1)
+      });
+      bgCtx.restore();
+    }
+    if (S.r6Collapse > 0.005) {
+      pushCam(fgCtx, cam, 1);
+      const c = S.r6Collapse;
+      const dist = lerp(34, 0, easeInCubic(c)) * U;
+      const balls = [];
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * TAU - c * 4.2;
+        balls.push({
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist * 0.72,
+          r: lerp(4.2, 2.0, c) * U,
+          cl: C.cream, c: C.butter, cd: C.coral
+        });
+      }
+      drawMetaballCluster(fgCtx, balls, { cLight: C.cream, cMid: C.butter, cDark: C.coral, reach: 2.9, alpha: (1 - smoothstep(0.84, 1, c)) * 0.95, glow: 0.7 });
+      fgCtx.restore();
+    }
+    if (S.dewPulse > 0.005) {
+      pushCam(bgCtx, cam, 1);
+      const d = S.dewPulse;
+      const tremble = Math.sin(t * 28) * 0.25 * U;
+      drawGlossBlob(bgCtx, tremble, Math.cos(t * 24) * 0.2 * U, (3.2 + d * 2.1) * U, {
+        lobes: 3, amp: 0.08, rot: t * 5,
+        cLight: C.cream, cMid: C.peach, cDark: C.coral,
+        alpha: d, spec: 0.72, glow: 1.0, glowCol: C.butter
+      });
+      bgCtx.restore();
+    }
+
+    // --- SHOT 7: Shy whisper ripple on "like you" + exact "o" glowing rim -> sunlit portal ---
+    if (S.likeRipple > 0.005 && S.likeRipple < 0.999) {
+      pushCam(bgCtx, cam, 1);
+      const p = S.likeRipple;
+      const rOut = lerp(3, 38, p) * U;
+      drawLiquidRing(bgCtx, 0, 0, Math.max(0.2, rOut - 1.4 * U * (1 - p * 0.6)), rOut, {
+        lobes: 4, ampIn: 0.03, ampOut: 0.04, rot: p * 1.6,
+        cLight: C.cream, cMid: C.peach, cDark: C.coral, alpha: (1 - p) * 0.68
+      });
+      bgCtx.restore();
+    }
+    if (S.oGlow > 0.005 || S.oPortal > 0.005) {
+      const op = glyphCamPos('like', 5); // exact 'o' in "like you"
+      const [sx, sy] = camToScreen(op.x, op.y + op.h * 0.04, cam);
+      if (S.oGlow > 0.005) {
+        fgCtx.save();
+        const r = Math.max(op.w, op.h) * 0.44 * U * cam.s;
+        const gr = fgCtx.createRadialGradient(sx, sy, r * 0.3, sx, sy, r * 2.6);
+        gr.addColorStop(0, rgbStr(C.butter, 0.55 * S.oGlow));
+        gr.addColorStop(0.5, rgbStr(C.coral, 0.25 * S.oGlow));
+        gr.addColorStop(1, rgbStr(C.butter, 0));
+        fgCtx.fillStyle = gr;
+        fgCtx.beginPath();
+        fgCtx.arc(sx, sy, r * 2.6, 0, TAU);
+        fgCtx.fill();
+        fgCtx.strokeStyle = rgbStr(C.butter, 0.92 * S.oGlow);
+        fgCtx.lineWidth = Math.max(2, 0.45 * U);
+        fgCtx.beginPath();
+        fgCtx.arc(sx, sy, r * 0.72, 0, TAU);
+        fgCtx.stroke();
+        fgCtx.restore();
+      }
+      if (S.oPortal > 0.005 && S.mCream < 0.995) {
+        const p = S.oPortal;
+        const cx = lerp(sx, W * 0.5, easeInOutSine(p));
+        const cy = lerp(sy, H * 0.5, easeInOutSine(p));
+        const maxR = Math.hypot(W, H) * 0.82;
+        const rIn = lerp(Math.max(op.w, op.h) * 0.3 * U, maxR, p);
+        const rimW = lerp(1.6 * U, 14 * U, Math.sin(p * Math.PI));
+        // Sunlit cream-peach liquid portal interior fills behind text
+        bgCtx.save();
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const ig = bgCtx.createRadialGradient(cx, cy, rIn * 0.05, cx, cy, rIn * 1.05);
+        ig.addColorStop(0, rgbStr(C.cream));
+        ig.addColorStop(0.68, rgbStr(mixRGB(C.cream, C.peach, 0.36)));
+        ig.addColorStop(1, rgbStr(C.butter));
+        bgCtx.fillStyle = ig;
+        traceBlob(bgCtx, cx, cy, rIn, 6, 0.045 * (1 - p * 0.7), p * 2.8, 0.3, 48);
+        bgCtx.fill();
+        // Glossy butter-coral ring border on the expanding portal
+        drawLiquidRing(bgCtx, cx, cy, Math.max(0.5, rIn - rimW * 0.35), rIn + rimW, {
+          lobes: 6, ampIn: 0.045, ampOut: 0.065, rot: p * 2.8,
+          cLight: C.butter, cMid: C.coral, cDark: C.pink, alpha: 0.94 * (1 - S.mCream)
+        });
+        bgCtx.restore();
+      }
+    }
+
+    // --- SHOT 8: Rolling coral/hot-pink glossy crests + "." wine-droplet flood ---
+    if (S.wantCrest > 0.005) {
+      const k = S.wantCrest;
+      const topY = lerp(-12, isPortrait ? 9.5 : 8.5, k) * U;
+      const botY = H - lerp(-12, isPortrait ? 13 : 10.5, k) * U;
+      drawEdgeCrest(bgCtx, true, topY, 2.8 * U, waveT * 2.6, C.pink, C.coral, 0.92 * k);
+      drawEdgeCrest(bgCtx, true, topY - 2.2 * U, 2.1 * U, -waveT * 2.1 + 1.2, C.coral, C.butter, 0.45 * k);
+      drawEdgeCrest(bgCtx, false, botY, 3.0 * U, waveT * 2.4 + 0.8, C.pink, C.coral, 0.92 * k);
+      drawEdgeCrest(bgCtx, false, botY + 2.4 * U, 2.2 * U, -waveT * 1.9 + 2.0, C.coral, C.peach, 0.5 * k);
+    }
+    if (S.dotFlood > 0.005 && t < DO_YOU_WANT_ME) {
+      const dp = glyphCamPos('want', WG.want.anchors.length - 1); // exact "." period
+      const [sx, sy] = camToScreen(dp.x, dp.y + dp.h * 0.24, cam);
+      const p = S.dotFlood;
+      const cx = lerp(sx, W * 0.5, easeInOutSine(p));
+      const cy = lerp(sy, H * 0.5, easeInOutSine(p));
+      const maxR = Math.hypot(W, H) * 0.96;
+      const r = lerp(dp.w * 0.4 * U, maxR, p);
+      const fadeOut = 1 - smoothstep(DO_YOU_WANT_ME - 0.03, DO_YOU_WANT_ME, t);
+      // Drawn on fgCanvas so it organically swallows "And I want you." before revealing "Do you want me?"
+      fgCtx.save();
+      fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawGlossBlob(fgCtx, cx, cy, r, {
+        lobes: 5, amp: 0.065 * (1 - p * 0.6), rot: p * 3.1,
+        cLight: C.rose, cMid: C.wine, cDark: C.deep,
+        alpha: fadeOut, spec: 0.14 * (1 - p),
+        glow: 0.55 * (1 - p), glowCol: C.pink, segs: 48
+      });
+      // Glossy hot-pink leading edge rim
+      drawLiquidRing(fgCtx, cx, cy, Math.max(0.5, r - 2.6 * U * (1 - p * 0.5)), r + 1.4 * U, {
+        lobes: 5, ampIn: 0.06, ampOut: 0.065, rot: p * 3.1,
+        cLight: C.pink, cMid: C.coral, cDark: C.berry, alpha: 0.86 * (1 - p)
+      });
+      fgCtx.restore();
+    }
+
+    // --- SHOT 9: Two drifting droplets joined by a fragile quivering metaball filament ---
+    if (S.askFil > 0.005) {
+      pushCam(bgCtx, cam, 1);
+      const f = S.askFil;
+      const sep = S.askSep * (isPortrait ? 13.5 : 17.5);
+      const warm = S.askRise; // brightens golden as they pull together toward "too?"
+      const trem = (1 - warm * 0.72) * 0.55;
+      const x1 = (-sep + Math.sin(t * 9.5) * trem) * U;
+      const y1 = (lerp(-4, 1, warm) + Math.cos(t * 7.8 + 0.5) * trem) * U;
+      const x2 = (sep + Math.cos(t * 8.9 + 1.2) * trem) * U;
+      const y2 = (lerp(5, 1, warm) + Math.sin(t * 8.2 + 2.0) * trem) * U;
+      const cA = mixRGB(C.coral, C.butter, warm * 0.65);
+      const cB = mixRGB(C.pink, C.peach, warm * 0.75);
+      const midR = lerp(2.1, 3.8, 1 - S.askSep) * U;
+      const balls = [
+        { x: x1, y: y1, r: lerp(4.8, 6.2, warm) * f * U, cl: C.cream, c: cA, cd: C.berry },
+        { x: (x1 + x2) * 0.5, y: (y1 + y2) * 0.5 + Math.sin(t * 14) * trem * 0.8 * U, r: midR * f, cl: C.butter, c: cB, cd: C.rose },
+        { x: x2, y: y2, r: lerp(4.4, 6.2, warm) * f * U, cl: C.cream, c: cB, cd: C.berry }
+      ];
+      drawMetaballCluster(bgCtx, balls, {
+        cLight: C.butter, cMid: mixRGB(C.coral, C.butter, warm * 0.7), cDark: C.rose,
+        reach: 3.4, v: 0.48, alpha: 0.9 * f, glow: 0.85, glowCol: mixRGB(C.pink, C.butter, warm)
+      });
+      bgCtx.restore();
+    }
+
+    // --- SHOT 10: Radiant rose-coral jewel orb + golden eclipse halo + kissing twin "o" Venn rings ---
+    if (S.tooKiss > 0.005 || S.tooHalo > 0.005) {
+      pushCam(bgCtx, cam, 1);
+      const k = S.tooKiss;
+      const h = S.tooHalo;
+      const breath = 1 + Math.sin(waveT * 2.2) * 0.022;
+      const cy = 1.6 * U;
+
+      // Soft radiant golden-butter eclipse halo
+      if (h > 0.005) {
+        const hr = (isPortrait ? 30 : 31) * h * breath * U;
+        const eg = bgCtx.createRadialGradient(0, cy, hr * 0.28, 0, cy, hr * 1.48);
+        eg.addColorStop(0, rgbStr(C.coral, 0.36 * h));
+        eg.addColorStop(0.55, rgbStr(C.butter, 0.24 * h));
+        eg.addColorStop(0.78, rgbStr(C.pink, 0.14 * h));
+        eg.addColorStop(1, rgbStr(C.butter, 0));
+        bgCtx.fillStyle = eg;
+        bgCtx.beginPath();
+        bgCtx.arc(0, cy, hr * 1.48, 0, TAU);
+        bgCtx.fill();
+
+        drawLiquidRing(bgCtx, 0, cy, hr * 0.84, hr * 0.90, {
+          lobes: 6, ampIn: 0.024, ampOut: 0.032, rot: waveT * 0.55,
+          cLight: C.cream, cMid: C.butter, cDark: C.coral, alpha: 0.82 * h
+        });
+        drawLiquidRing(bgCtx, 0, cy, hr * 1.04, hr * 1.07, {
+          lobes: 5, ampIn: 0.02, ampOut: 0.025, rot: -waveT * 0.4 + 0.9,
+          cLight: C.butter, cMid: C.peach, cDark: C.pink, alpha: 0.36 * h
+        });
+      }
+
+      // Luminous rose-coral jewel orb cradling "too?"
+      if (k > 0.005) {
+        const jr = (isPortrait ? 20 : 21) * clamp(k, 0, 1.2) * breath * U;
+        drawGlossBlob(bgCtx, 0, cy, jr, {
+          lobes: 5, amp: 0.045, rot: waveT * 0.48,
+          cLight: C.coral, cMid: C.pink, cDark: C.rose,
+          alpha: 0.9 * clamp(k, 0, 1), spec: 0.28, glow: 0.85, glowCol: C.butter, segs: 48
+        });
+      }
+
+      // Two softly kissing gossamer Venn rings locked to the exact twin "o"s of "too?"
+      if (h > 0.05) {
+        const o1 = glyphCamPos('too', 1);
+        const o2 = glyphCamPos('too', 2);
+        const vr = Math.max(o1.w, o2.w) * 0.66 * breath * U * clamp(h, 0, 1);
+        bgCtx.save();
+        bgCtx.globalAlpha = 0.55 * clamp(h, 0, 1);
+        bgCtx.strokeStyle = rgbStr(C.cream, 0.78);
+        bgCtx.lineWidth = Math.max(1.2, 0.26 * U);
+        bgCtx.beginPath();
+        bgCtx.arc(o1.x * U, (o1.y + o1.h * 0.08) * U, vr, 0, TAU);
+        bgCtx.stroke();
+        bgCtx.strokeStyle = rgbStr(C.butter, 0.78);
+        bgCtx.beginPath();
+        bgCtx.arc(o2.x * U, (o2.y + o2.h * 0.08) * U, vr, 0, TAU);
+        bgCtx.stroke();
+        bgCtx.restore();
+      }
+      bgCtx.restore();
+    }
+
+    // 4. Foreground parallax floating syrup motes
+    drawMotes(fgCtx, waveT, cam, true, mood.moteTint, S.moteA * 0.75);
+
+    // 5. Apply 3D CSS halo rings
+    applyRing3D(ring3dA, S.raA, S.raS, S.raRX, S.raRY, S.raRZ, S.raZ);
+    applyRing3D(ring3dB, S.rbA, S.rbS, S.rbRX, S.rbRY, S.rbRZ, S.rbZ);
+
+    // 6. Apply all word groups with per-character living wave / tremor / breath
+    applyWord('i', WS.i, (_, inn) => {
+      const b = 1 + Math.sin(waveT * 10) * 0.05;
+      inn.style.transform = `scale(${b.toFixed(3)}, ${(2 - b).toFixed(3)})`;
+    });
+
+    const jellyWave = (amp, freq, melt = 0, meltDir = 1) => (_, inn, i, n) => {
+      const mid = (n - 1) * 0.5;
+      const w = Math.sin(waveT * freq + i * 0.95);
+      const y = w * amp * U;
+      const sx = 1 + w * 0.05 + melt * 0.55;
+      const sy = 1 - w * 0.05 - melt * 0.42;
+      const tx = melt * (i - mid) * 2.8 * U * meltDir;
+      inn.style.transform = `translate3d(${tx.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${Math.max(0.2, sy).toFixed(3)})`;
+    };
+
+    applyWord('r1', WS.r1, jellyWave(1.6, 13, WS.r1.melt, 1));
+    applyWord('r2', WS.r2, jellyWave(2.0, 14, WS.r2.melt, -0.8));
+    applyWord('r3', WS.r3, jellyWave(2.2, 16, WS.r3.melt, 0.5));
+    applyWord('r4', WS.r4, jellyWave(1.8, 17, 0, 1));
+    applyWord('r4e1', WS.r4e1, null);
+    applyWord('r4e2', WS.r4e2, null);
+    applyWord('r5', WS.r5, jellyWave(1.4, 20, 0, 1));
+    applyWord('r5e1', WS.r5e1, null);
+    applyWord('r6', WS.r6, (_, inn, i, n) => {
+      const m = WS.r6.melt;
+      const mid = (n - 1) * 0.5;
+      const w = Math.sin(waveT * 12 + i * 0.85) * 1.1 * (1 - m) * U;
+      const pullX = -m * (i - mid) * 5.2 * U;
+      const sx = 1 + Math.sin(waveT * 12 + i) * 0.04;
+      inn.style.transform = `translate3d(${pullX.toFixed(1)}px, ${w.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${(2 - sx).toFixed(3)})`;
+    });
+
+    applyWord('like', WS.like, (out, inn, i) => {
+      const sp = WS.like.spread;
+      const drift = Math.sin(waveT * 3.2 + i * 0.7) * 0.48 * U;
+      const push = (i - 5) * sp * 7.5 * U; // pushes softly outward away from expanding 'o' (idx 5)
+      inn.style.transform = `translate3d(${push.toFixed(1)}px, ${drift.toFixed(1)}px, 0)`;
+      out.style.opacity = i === 5 ? (1 - sp * 0.65).toFixed(3) : (1 - sp * 0.95).toFixed(3);
+    });
+
+    applyWord('want', WS.want, (_, inn, i) => {
+      // Firm, grounded, bold — tiny proud breath only
+      const isLead = i < 4;
+      const y = isLead ? Math.sin(waveT * 3.0 + i * 0.6) * 0.25 * U : Math.sin(waveT * 2.2) * 0.14 * U;
+      const dotPulse = i === WG.want.inners.length - 1 ? 1 + smoothstep(0.55, 0.72, (t - WANT_YOU) / (DO_YOU_WANT_ME - WANT_YOU)) * 0.65 : 1;
+      inn.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${dotPulse.toFixed(3)})`;
+    });
+
+    applyWord('ask1', WS.ask1, (_, inn, i) => {
+      // Vulnerable, delicate micro-tremor (nervous wait)
+      const trem = 1 - S.askRise * 0.55;
+      const tx = Math.sin(t * 17.5 + i * 2.3) * 0.24 * trem * U;
+      const ty = Math.cos(t * 14.2 + i * 1.7) * 0.34 * trem * U + Math.sin(waveT * 3.8 + i * 0.5) * 0.35 * U;
+      inn.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
+    });
+
+    applyWord('ask2', WS.ask2, (_, inn, i) => {
+      // Hopeful, steadier rising float
+      const calm = 1 - 0.7 * S.tooBreath;
+      const ty = Math.sin(waveT * 2.8 + i * 0.55) * 0.35 * calm * U;
+      inn.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0)`;
+    });
+
+    applyWord('too', WS.too, (_, inn, i) => {
+      // Held breath — slows almost to nothing, tiny trembling exhale never stops
+      const ty = Math.sin(waveT * 2.1 + i * 0.85) * 0.42 * U + Math.sin(breathPhase * 0.65 + i) * 0.1 * U;
+      const sc = 1 + Math.sin(waveT * 1.9 + i * 0.4) * 0.014;
+      const qTilt = i === 3 ? Math.sin(waveT * 1.8) * 1.8 : 0;
+      inn.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) rotate(${qTilt.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+    });
+
+    // 7. Vignette & subtle stepped film grain jitter (~18 fps for organic analog feel)
+    vigEl.style.opacity = S.vig.toFixed(3);
+    const gStep = Math.floor(breathPhase * 18);
+    if (gStep !== lastGrainStep) {
+      lastGrainStep = gStep;
+      const gx = ((hash1(gStep * 1.7) - 0.5) * 48) | 0;
+      const gy = ((hash1(gStep * 3.3 + 4) - 0.5) * 48) | 0;
+      grainEl.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
+    }
+
+    // 8. Sync scrubber UI
+    if (!isScrubbing) {
+      scrubber.value = t.toFixed(3);
+    }
+    scrubFill.style.transform = `scaleX(${clamp(t / END, 0, 1).toFixed(4)})`;
+    timecodeEl.textContent = `${t.toFixed(2)} / ${END.toFixed(2)}`;
+  }
+
+  // === PLAYBACK CONTROLS ===
+  function syncButtons() {
+    icoPause.style.display = isPlaying ? 'block' : 'none';
+    icoPlay.style.display = isPlaying ? 'none' : 'block';
+    btnReplay.classList.toggle('is-ended', isEnded);
+  }
+
+  function replay() {
+    isEnded = false;
+    isPlaying = true;
+    ambientTime = 0;
+    master.time(0, false);
+    lastNow = performance.now();
+    syncButtons();
+    render(0, 0);
+  }
+
+  function togglePlay() {
+    if (isEnded || master.time() >= END - 0.005) {
+      replay();
+      return;
+    }
+    isPlaying = !isPlaying;
+    lastNow = performance.now();
+    syncButtons();
+  }
+
+  btnReplay.addEventListener('click', replay);
+  btnPlay.addEventListener('click', togglePlay);
+
+  scrubber.addEventListener('pointerdown', () => {
+    isScrubbing = true;
+    isPlaying = false;
+    syncButtons();
+  });
+  scrubber.addEventListener('input', () => {
+    const t = clamp(parseFloat(scrubber.value) || 0, 0, END);
+    isEnded = t >= END - 0.002;
+    ambientTime = 0;
+    master.time(t, false);
+    syncButtons();
+    render(t, 0);
+  });
+  const endScrub = () => { isScrubbing = false; };
+  scrubber.addEventListener('pointerup', endScrub);
+  scrubber.addEventListener('pointercancel', endScrub);
+  scrubber.addEventListener('change', endScrub);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON')) {
+      if (e.code === 'KeyR') replay();
+      return;
+    }
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'KeyR') { e.preventDefault(); replay(); }
+  });
+
+  // Main animation loop (keeps held-breath alive gently even when timeline reaches END)
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
+    lastNow = now;
+    if (isPlaying && !isScrubbing) {
+      const next = master.time() + dt;
+      if (next >= END) {
+        master.time(END, false);
+        isPlaying = false;
+        isEnded = true;
+        ambientTime = 0;
+        syncButtons();
+      } else {
+        master.time(next, false);
+      }
+    } else if (!isScrubbing) {
+      // Gentle living drift during paused/ended held breath so nothing is ever static
+      ambientTime += dt;
+    }
+    render(master.time(), ambientTime);
+    requestAnimationFrame(tick);
+  }
+
+  let prevPortrait = H > W;
+  window.addEventListener('resize', () => {
+    resize();
+    if (isPortrait !== prevPortrait && master) {
+      prevPortrait = isPortrait;
+      const cur = master.time();
+      buildTimeline();
+      master.time(cur, false);
+      render(cur, ambientTime);
+    }
+  });
+
+  // Boot
+  initGrain();
+  populateTicks();
+  resize();
+  buildTimeline();
+  const isEmbed = new URLSearchParams(location.search).get('embed') === '1';
+  if (isEmbed) {
+    const st = document.createElement('style');
+    st.textContent = '#hud, .hud, .hud-wrap { display: none !important; }';
+    document.head.appendChild(st);
+    isPlaying = false;
+    master.time(0, false);
+    render(0, 0);
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'setTime' && master) {
+        const t = clamp(e.data.t, 0, END);
+        master.time(t, false);
+        render(t, 0);
+      }
+    });
+  } else {
+    replay();
+    requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>

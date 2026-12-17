@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>I Really Like You — Kinetic Type</title>
+  <script>
+    // TIMELINE (edit these constants freely — every beat & transition adapts)
+    const REALLY_TIMES = [0.0, 0.45, 0.9, 1.35, 1.8, 2.25]; // seconds when each REALLY is sung
+    const LIKE_YOU_TIME = 3.0;
+    const END = 5.0;
+
+    // Audio cue point (seconds into RajdeepSaini/BIRTHDAY/public/audio/i-really-like-you.mpeg)
+    const AUDIO_START = 39.95;
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <style>
+    :root {
+      --cream: #FFF3E0;
+      --cream-soft: #FFF7EB;
+      --butter: #FFD84D;
+      --butter-bright: #FFE785;
+      --coral: #FF6B5B;
+      --coral-deep: #E5483B;
+      --pink: #FF2E7E;
+      --pink-soft: #FF7DB0;
+      --wine: #3A0A1E;
+      --wine-dark: #210410;
+      --wine-plum: #591130;
+      --word-size: 72px;
+      --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI Variable Display", "Segoe UI", "Roboto Flex", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--cream);
+      font-family: var(--font-display);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Full-bleed stage — the ONLY overflow:hidden clip boundary so Safari preserves 3D */
+    .stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--cream);
+    }
+
+    /* Solid background & physical wipe planes (behind camera/hero so letters morph ON TOP) */
+    .bg-stage {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .bg-fill {
+      position: absolute;
+      inset: -4px;
+      opacity: 0;
+      will-change: opacity;
+    }
+    #bg-cream { background: var(--cream); opacity: 1; }
+    #bg-butter { background: var(--butter); }
+    #bg-coral { background: var(--coral); }
+    #bg-wine {
+      background: radial-gradient(circle at 50% 48%, #5B1030 0%, var(--wine) 52%, var(--wine-dark) 100%);
+    }
+    #bg-pink {
+      background: radial-gradient(circle at 50% 50%, #FF468E 0%, var(--pink) 60%, #DC1162 100%);
+    }
+    #bg-peak {
+      background: radial-gradient(circle at 50% 50%, #4A0B26 0%, var(--wine-dark) 74%);
+    }
+
+    /* Wipe 1: Butter bubble that starts as a tiny playful dot next to Y */
+    #wipe-bubble {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 420px;
+      height: 420px;
+      margin: -210px 0 0 -210px;
+      border-radius: 50%;
+      background: var(--butter);
+      will-change: transform, opacity;
+    }
+
+    /* Wipe 2: Diagonal coral beam splitting between the two Ls */
+    #wipe-coral-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      will-change: transform, opacity;
+    }
+    #wipe-coral-beam {
+      position: absolute;
+      left: -120px;
+      top: -120px;
+      width: 240px;
+      height: 240px;
+      background: var(--coral);
+      will-change: transform;
+    }
+    .wipe-coral-edge {
+      position: absolute;
+      top: -120px;
+      width: 14px;
+      height: 240px;
+      background: var(--cream);
+      will-change: transform, opacity;
+    }
+    #wipe-coral-edge-l { left: -7px; }
+    #wipe-coral-edge-r { left: -7px; }
+
+    /* Wipe 3: 5 horizontal Venetian slats snapping into Deep Wine */
+    .wipe-slat {
+      position: absolute;
+      left: -2vw;
+      width: 104vw;
+      height: 21vh;
+      height: 21dvh;
+      background: var(--wine);
+      transform-origin: 50% 50%;
+      will-change: transform, opacity;
+    }
+
+    /* Wipe 4: 12-point spinning Hot Pink starburst */
+    #wipe-starburst {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 420px;
+      height: 420px;
+      margin: -210px 0 0 -210px;
+      will-change: transform, opacity;
+    }
+
+    /* Wipe 5: Peak Deep Wine radial implosion/explosion */
+    #wipe-peak-wine {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 420px;
+      height: 420px;
+      margin: -210px 0 0 -210px;
+      border-radius: 50%;
+      background: var(--wine-dark);
+      will-change: transform, opacity;
+    }
+
+    /* Peak sunburst & shockwaves in 2D-centered background space */
+    #prop-r6-sunburst {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 640px;
+      height: 640px;
+      margin: -320px 0 0 -320px;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    /* Dedicated camera shake & 3D perspective container */
+    .cam-shake {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      perspective: 1100px;
+      perspective-origin: 50% 50%;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .cam-rig {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+
+    .plane {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+
+    /* Far parallax props */
+    #prop-r1-orbit {
+      position: absolute;
+      width: min(82vw, 68vh);
+      height: min(82vw, 68vh);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    #prop-r2-group,
+    #prop-r3-group,
+    #prop-r4-group,
+    #prop-r5-group,
+    #prop-r6-rings,
+    #prop-r6-sparks,
+    #prop-fg-group {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .r2-ribbon {
+      position: absolute;
+      width: 150vmax;
+      height: clamp(22px, 4.2vmin, 44px);
+      border-radius: 999px;
+      will-change: transform;
+    }
+    .r2-pill {
+      position: absolute;
+      border-radius: 999px;
+      will-change: transform;
+    }
+
+    .r3-stripe {
+      position: absolute;
+      width: 180vmax;
+      height: clamp(28px, 6.5vmin, 72px);
+      will-change: transform;
+    }
+    #prop-r3-hoop {
+      position: absolute;
+      width: min(88vw, 76vh);
+      height: min(88vw, 76vh);
+      will-change: transform, opacity;
+    }
+    .ghost-marquee {
+      position: absolute;
+      white-space: nowrap;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      text-transform: uppercase;
+      will-change: transform, opacity;
+    }
+
+    #prop-r3-marquee {
+      font-size: clamp(64px, 16vmin, 180px);
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(255, 243, 224, 0.24);
+    }
+
+    .r4-ring {
+      position: absolute;
+      border-radius: 50%;
+      will-change: transform, opacity;
+    }
+    #prop-r4-rays {
+      position: absolute;
+      width: 120vmax;
+      height: 120vmax;
+      opacity: 0.28;
+      will-change: transform;
+    }
+
+    .r5-marquee {
+      font-size: clamp(36px, 8.2vmin, 92px);
+      letter-spacing: 0.06em;
+    }
+    #r5-mq-top {
+      color: rgba(58, 10, 30, 0.34);
+    }
+    #r5-mq-bot {
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(255, 243, 224, 0.42);
+    }
+    .r5-orb {
+      position: absolute;
+      border-radius: 50%;
+      will-change: transform;
+    }
+
+    .shock-ring {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      border: 6px solid var(--butter);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .spark {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      will-change: transform, opacity;
+    }
+
+    /* Mid-plane: 4 hollow 3D echo tunnels of REALLY */
+    .echo-word {
+      position: absolute;
+      font-size: var(--word-size);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      color: var(--pink);
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 0.036em currentColor;
+      white-space: nowrap;
+      opacity: 0;
+      backface-visibility: hidden;
+      will-change: transform, opacity;
+    }
+
+    /* Hero continuous morphing word */
+    .word-pose {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+
+    .word-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--word-size);
+      line-height: 1;
+      text-transform: uppercase;
+      transform-style: preserve-3d;
+    }
+
+    .ch {
+      position: relative;
+      display: inline-block;
+      width: auto;
+      line-height: 0.92;
+      transform-origin: 50% 56%;
+      will-change: transform, opacity;
+    }
+
+    /* Invisible layout sizer so stacked faces never collapse width */
+    .ch-sizer {
+      display: inline-block;
+      font-weight: 900;
+      visibility: hidden;
+      padding: 0 0.005em;
+    }
+
+    .lf {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      line-height: 0.92;
+      white-space: pre;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .lf-extrude2 { font-weight: 900; color: var(--coral); opacity: 0; }
+    .lf-extrude1 { font-weight: 900; color: var(--coral); opacity: 0; }
+    .lf-chroma-a { font-weight: 900; color: var(--pink); opacity: 0; }
+    .lf-chroma-b { font-weight: 900; color: var(--butter); opacity: 0; }
+    .lf-outline  {
+      font-weight: 900;
+      color: var(--cream);
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 0.046em currentColor;
+      opacity: 0;
+    }
+    .lf-thin { font-weight: 300; color: var(--wine); opacity: 1; }
+    .lf-bold { font-weight: 900; color: var(--wine); opacity: 0; }
+
+    /* Foreground tiny speed shapes */
+    .fg-bit {
+      position: absolute;
+      will-change: transform, opacity;
+    }
+
+    /* Portal fly-through layer (above camera for seamless A-counter dive into calm cream) */
+    .portal-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #portal-a-svg {
+      position: absolute;
+      width: 560px;
+      height: 560px;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    #bg-calm {
+      position: absolute;
+      inset: -4px;
+      background: var(--cream);
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    /* Final shy payoff: "like you." */
+    .like-you-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    #calm-blush {
+      position: absolute;
+      width: min(68vw, 52vh);
+      height: min(68vw, 52vh);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 107, 91, 0.17) 0%, rgba(255, 46, 126, 0.07) 42%, rgba(255, 243, 224, 0) 72%);
+      will-change: transform, opacity;
+    }
+
+    #like-cam {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: transform;
+    }
+
+    .like-phrase {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      font-size: clamp(1.9rem, 5.4vmin, 3.25rem);
+      font-weight: 300;
+      font-style: italic;
+      letter-spacing: 0.025em;
+      color: var(--wine);
+      line-height: 1.15;
+    }
+
+    .ly-ch {
+      display: inline-block;
+      will-change: transform, opacity;
+    }
+    .ly-space {
+      display: inline-block;
+      width: 0.34em;
+    }
+    .ly-dot-wrap {
+      position: relative;
+      display: inline-block;
+      margin-left: 0.03em;
+    }
+    #ly-dot {
+      display: inline-block;
+      color: var(--pink);
+      font-weight: 700;
+      font-style: normal;
+      transform-origin: 50% 78%;
+      will-change: transform, opacity;
+    }
+    #dot-ripple {
+      position: absolute;
+      left: 50%;
+      top: 72%;
+      width: 28px;
+      height: 28px;
+      margin: -14px 0 0 -14px;
+      border-radius: 50%;
+      border: 1.5px solid var(--pink);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .ly-you-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+    }
+    #like-underline {
+      position: absolute;
+      left: -4%;
+      bottom: -0.24em;
+      width: 108%;
+      height: 0.36em;
+      overflow: visible;
+    }
+    #like-underline path {
+      fill: none;
+      stroke: var(--coral);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      opacity: 0.72;
+    }
+
+    .ly-sparkle {
+      position: absolute;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    /* Polish layer: subtle peak flash, vignette, animated analog grain */
+    #polish-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      background: var(--cream);
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    .polish-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 50%, rgba(33, 4, 16, 0) 54%, rgba(33, 4, 16, 0.22) 100%);
+    }
+
+    .polish-grain {
+      position: absolute;
+      inset: -128px;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0.055;
+      background-repeat: repeat;
+      background-size: 128px 128px;
+      will-change: transform;
+      animation: grainShift 0.36s steps(1, end) infinite;
+    }
+
+    @keyframes grainShift {
+      0%   { transform: translate3d(0, 0, 0); }
+      20%  { transform: translate3d(-41px, 27px, 0); }
+      40%  { transform: translate3d(33px, -52px, 0); }
+      60%  { transform: translate3d(-64px, -19px, 0); }
+      80%  { transform: translate3d(52px, 44px, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    /* Subtle top-right audio unlock pill (only shown when autoplay with sound is blocked) */
+    #audio-prompt {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 243, 224, 0.28);
+      background: rgba(33, 4, 16, 0.78);
+      color: var(--cream);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(33, 4, 16, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+      transition: opacity 0.25s ease, transform 0.25s ease, background 0.18s ease;
+    }
+    #audio-prompt.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    #audio-prompt:hover { background: rgba(58, 10, 30, 0.92); }
+    #audio-prompt .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--pink);
+      animation: dotPulse 1.3s ease-in-out infinite;
+    }
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+
+    /* Compact floating control bar (Replay + debug timeline scrubber) */
+    .hud-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 20;
+      width: min(560px, calc(100vw - 20px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-popover {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(33, 4, 16, 0.84);
+      border: 1px solid rgba(255, 243, 224, 0.22);
+      color: var(--cream);
+      font-size: 11px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 20px rgba(33, 4, 16, 0.22);
+      font-variant-numeric: tabular-nums;
+    }
+    .sync-popover.open { display: inline-flex; }
+    .sync-popover button {
+      background: rgba(255, 243, 224, 0.14);
+      color: var(--cream);
+      border: none;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sync-popover button:hover { background: rgba(255, 243, 224, 0.26); }
+    .sync-status {
+      color: var(--butter);
+      opacity: 0.9;
+      margin-left: 2px;
+    }
+
+    .hud {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px 6px 7px;
+      border-radius: 999px;
+      background: rgba(33, 4, 16, 0.74);
+      border: 1px solid rgba(255, 243, 224, 0.22);
+      color: var(--cream);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(33, 4, 16, 0.24);
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 243, 224, 0.12);
+      color: var(--cream);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+    .hud-btn:hover { background: rgba(255, 243, 224, 0.24); }
+    .hud-btn:active { transform: scale(0.95); }
+    .hud-btn.icon-only { width: 30px; padding: 0; }
+    .hud-btn.replay-btn {
+      padding: 0 12px;
+      background: var(--cream);
+      color: var(--wine);
+    }
+    .hud-btn.replay-btn:hover { background: var(--butter); }
+    .hud-btn.active {
+      background: var(--pink);
+      color: var(--cream);
+    }
+
+    .scrubber-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 60px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+    }
+
+    .scrubber-ticks {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 50%;
+      height: 12px;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .tick {
+      position: absolute;
+      top: 50%;
+      width: 2px;
+      height: 7px;
+      margin-left: -1px;
+      transform: translateY(-50%);
+      border-radius: 2px;
+      background: rgba(255, 216, 77, 0.65);
+    }
+    .tick.like-tick {
+      height: 10px;
+      background: var(--pink-soft);
+    }
+
+    #scrubber {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 24px;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+    #scrubber:focus { outline: none; }
+    #scrubber::-webkit-slider-runnable-track {
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 243, 224, 0.28);
+    }
+    #scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      margin-top: -4.5px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 2px solid var(--pink);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease;
+    }
+    #scrubber:active::-webkit-slider-thumb { transform: scale(1.22); }
+    #scrubber::-moz-range-track {
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 243, 224, 0.28);
+    }
+    #scrubber::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 2px solid var(--pink);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .time-readout {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: rgba(255, 243, 224, 0.88);
+      font-variant-numeric: tabular-nums;
+      min-width: 34px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 440px) {
+      .hud { gap: 5px; padding: 5px 6px; }
+      .hud-btn.replay-btn { padding: 0 9px; font-size: 11px; }
+      .hud-btn.replay-btn span { display: inline; }
+      .hud-btn.icon-only { width: 27px; height: 27px; }
+      .hud-btn.replay-btn { height: 27px; }
+      .time-readout { font-size: 10px; min-width: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage" aria-label="Kinetic typography sequence: I Really Like You">
+    <!-- Background colors & physical wipe shapes -->
+    <div class="bg-stage">
+      <div class="bg-fill" id="bg-cream"></div>
+      <div id="wipe-bubble"></div>
+      <div class="bg-fill" id="bg-butter"></div>
+
+      <div id="wipe-coral-wrap">
+        <div id="wipe-coral-beam"></div>
+        <div class="wipe-coral-edge" id="wipe-coral-edge-l"></div>
+        <div class="wipe-coral-edge" id="wipe-coral-edge-r"></div>
+      </div>
+      <div class="bg-fill" id="bg-coral"></div>
+
+      <div class="wipe-slat" id="wipe-slat-0" style="top: -0.5%;"></div>
+      <div class="wipe-slat" id="wipe-slat-1" style="top: 19.5%;"></div>
+      <div class="wipe-slat" id="wipe-slat-2" style="top: 39.5%;"></div>
+      <div class="wipe-slat" id="wipe-slat-3" style="top: 59.5%;"></div>
+      <div class="wipe-slat" id="wipe-slat-4" style="top: 79.5%;"></div>
+      <div class="bg-fill" id="bg-wine"></div>
+
+      <svg id="wipe-starburst" viewBox="-100 -100 200 200" aria-hidden="true">
+        <path id="wipe-star-path" fill="#FF2E7E" />
+      </svg>
+      <div class="bg-fill" id="bg-pink"></div>
+
+      <div id="wipe-peak-wine"></div>
+      <div class="bg-fill" id="bg-peak"></div>
+      <svg id="prop-r6-sunburst" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+    </div>
+
+    <!-- Virtual 3D camera -->
+    <div class="cam-shake" id="cam-shake">
+      <div class="cam-rig" id="cam-rig">
+        <!-- Far parallax plane -->
+        <div class="plane" style="transform: translateZ(-220px);">
+          <svg id="prop-r1-orbit" viewBox="-120 -120 240 240" aria-hidden="true">
+            <ellipse cx="0" cy="0" rx="102" ry="42" fill="none" stroke="#FF6B5B" stroke-width="1.4" stroke-opacity="0.48" />
+            <ellipse cx="0" cy="0" rx="102" ry="42" fill="none" stroke="#3A0A1E" stroke-width="1.2" stroke-dasharray="6 14" stroke-opacity="0.22" />
+            <circle cx="102" cy="0" r="4.5" fill="#FF6B5B" />
+            <circle cx="-84" cy="-23" r="3" fill="#FF2E7E" opacity="0.7" />
+          </svg>
+
+          <div id="prop-r2-group">
+            <div class="r2-ribbon" id="r2-rib-1" style="background: rgba(255, 243, 224, 0.55); top: 24%;"></div>
+            <div class="r2-ribbon" id="r2-rib-2" style="background: rgba(255, 107, 91, 0.34); bottom: 22%;"></div>
+            <div class="r2-pill" id="r2-p1" style="width: 44px; height: 14px; background: #FF6B5B; left: 16%; top: 28%;"></div>
+            <div class="r2-pill" id="r2-p2" style="width: 18px; height: 18px; border: 3.5px solid #3A0A1E; right: 18%; top: 26%;"></div>
+            <div class="r2-pill" id="r2-p3" style="width: 34px; height: 12px; background: #FFF3E0; right: 20%; bottom: 29%;"></div>
+            <div class="r2-pill" id="r2-p4" style="width: 14px; height: 14px; background: #FF2E7E; left: 22%; bottom: 27%;"></div>
+          </div>
+
+          <div id="prop-r3-group">
+            <div class="r3-stripe" id="r3-s1" style="background: rgba(229, 72, 59, 0.46);"></div>
+            <div class="r3-stripe" id="r3-s2" style="background: rgba(255, 216, 77, 0.24);"></div>
+            <div class="r3-stripe" id="r3-s3" style="background: rgba(229, 72, 59, 0.36);"></div>
+            <div class="ghost-marquee" id="prop-r3-marquee">REALLY &bull; REALLY &bull; REALLY &bull; REALLY &bull; REALLY &bull; REALLY &bull; REALLY &bull; REALLY</div>
+            <svg id="prop-r3-hoop" viewBox="-120 -120 240 240" aria-hidden="true">
+              <circle cx="0" cy="0" r="96" fill="none" stroke="#FFF3E0" stroke-width="2.4" stroke-opacity="0.72" />
+              <circle cx="0" cy="0" r="82" fill="none" stroke="#FFD84D" stroke-width="1.4" stroke-dasharray="10 10" stroke-opacity="0.65" />
+            </svg>
+          </div>
+
+          <div id="prop-r4-group">
+            <svg id="prop-r4-rays" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+            <div class="r4-ring" id="r4-ring-0" style="width: 36vmin; height: 36vmin; border: 2px solid #FF2E7E;"></div>
+            <div class="r4-ring" id="r4-ring-1" style="width: 58vmin; height: 58vmin; border: 2px dashed rgba(255,216,77,0.65);"></div>
+            <div class="r4-ring" id="r4-ring-2" style="width: 82vmin; height: 82vmin; border: 2.5px solid rgba(255,107,91,0.55);"></div>
+            <div class="r4-ring" id="r4-ring-3" style="width: 108vmin; height: 108vmin; border: 2px solid rgba(255,243,224,0.3);"></div>
+          </div>
+
+          <div id="prop-r5-group">
+            <div class="r5-orb" id="r5-orb-1" style="width: 48vmin; height: 48vmin; background: rgba(255,216,77,0.22); left: -8vmin; top: -8vmin;"></div>
+            <div class="r5-orb" id="r5-orb-2" style="width: 56vmin; height: 56vmin; background: rgba(58,10,30,0.24); right: -12vmin; bottom: -12vmin;"></div>
+            <div class="ghost-marquee r5-marquee" id="r5-mq-top">REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY</div>
+            <div class="ghost-marquee r5-marquee" id="r5-mq-bot">REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY &nbsp; REALLY</div>
+          </div>
+
+          <div id="prop-r6-rings">
+            <div class="shock-ring" id="shock-0" style="border-color: #FFF3E0; border-width: 7px;"></div>
+            <div class="shock-ring" id="shock-1" style="border-color: #FFD84D; border-width: 5px;"></div>
+            <div class="shock-ring" id="shock-2" style="border-color: #FF2E7E; border-width: 4px;"></div>
+          </div>
+          <div id="prop-r6-sparks"></div>
+        </div>
+
+        <!-- Mid plane: 4 hollow 3D echo tunnel clones -->
+        <div class="plane" id="echo-plane">
+          <div class="echo-word" id="echo-3">REALLY</div>
+          <div class="echo-word" id="echo-2">REALLY</div>
+          <div class="echo-word" id="echo-1">REALLY</div>
+          <div class="echo-word" id="echo-0">REALLY</div>
+        </div>
+
+        <!-- Hero plane: ONE continuous morphing REALLY -->
+        <div class="plane" id="hero-plane">
+          <div class="word-pose" id="word-pose">
+            <div class="word-row" id="word-row"></div>
+          </div>
+        </div>
+
+        <!-- Near foreground plane: subtle parallax bits flying past lens -->
+        <div class="plane" style="transform: translateZ(120px);">
+          <div id="prop-fg-group"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Razor-sharp vector A portal for the R6 -> calm fly-through -->
+    <div class="portal-stage">
+      <svg id="portal-a-svg" viewBox="-120 -120 240 240" aria-hidden="true">
+        <!-- Warm pink extruded copy behind -->
+        <polygon points="0,-96 86,88 42,88 26,50 -26,50 -42,88 -86,88"
+          transform="translate(7, 8)" fill="#FF2E7E" />
+        <!-- Inner cream triangle aperture centered right on (0, 2) -->
+        <polygon id="portal-a-hole" points="0,-32 22,22 -22,22" fill="#FFF3E0" />
+        <!-- Bold butter-yellow A with open triangle counter via evenodd -->
+        <path fill="#FFD84D" fill-rule="evenodd"
+          d="M 0,-96 L 86,88 L 42,88 L 26,50 L -26,50 L -42,88 L -86,88 Z M 0,-32 L -20,18 L 20,18 Z" />
+      </svg>
+      <div id="bg-calm"></div>
+    </div>
+
+    <!-- Final shy, quiet payoff -->
+    <div class="like-you-stage" id="like-you-stage">
+      <div id="calm-blush"></div>
+      <div id="like-cam">
+        <div class="like-phrase" id="like-phrase">
+          <span class="ly-ch" data-ly="0">l</span><span class="ly-ch" data-ly="1">i</span><span class="ly-ch" data-ly="2">k</span><span class="ly-ch" data-ly="3">e</span><span class="ly-space"></span><span class="ly-you-wrap"><span class="ly-ch" data-ly="4">y</span><span class="ly-ch" data-ly="5">o</span><span class="ly-ch" data-ly="6">u</span><svg id="like-underline" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><path id="like-underline-path" d="M 3,15 Q 50,4 97,13" /></svg></span><span class="ly-dot-wrap"><span id="dot-ripple"></span><span id="ly-dot">.</span></span>
+          <!-- 4 tiny delicate 4-point sparkles -->
+          <svg class="ly-sparkle" id="ly-sp-0" style="width:12px;height:12px;left:-18px;top:-10px;" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 0 L12.2 7.8 L20 10 L12.2 12.2 L10 20 L7.8 12.2 L0 10 L7.8 7.8 Z" fill="#FF6B5B" />
+          </svg>
+          <svg class="ly-sparkle" id="ly-sp-1" style="width:9px;height:9px;right:-16px;top:-6px;" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 0 L12.4 7.6 L20 10 L12.4 12.4 L10 20 L7.6 12.4 L0 10 L7.6 7.6 Z" fill="#FF2E7E" />
+          </svg>
+          <svg class="ly-sparkle" id="ly-sp-2" style="width:8px;height:8px;right:18px;top:-18px;" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 0 L12.5 7.5 L20 10 L12.5 12.5 L10 20 L7.5 12.5 L0 10 L7.5 7.5 Z" fill="#FFD84D" />
+          </svg>
+          <svg class="ly-sparkle" id="ly-sp-3" style="width:7px;height:7px;left:38%;bottom:-18px;" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 0 L12.5 7.5 L20 10 L12.5 12.5 L10 20 L7.5 12.5 L0 10 L7.5 7.5 Z" fill="#FF6B5B" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Polish overlays -->
+    <div id="polish-flash"></div>
+    <div class="polish-vignette"></div>
+    <div class="polish-grain" id="polish-grain"></div>
+  </main>
+
+  <!-- Subtle audio prompt if browser blocks autoplay with sound -->
+  <button type="button" id="audio-prompt" aria-label="Play with song audio">
+    <span class="pulse-dot"></span>
+    <span>Play with sound</span>
+  </button>
+
+  <!-- Minimal floating HUD: Replay + debug timeline scrubber -->
+  <div class="hud-wrap" role="region" aria-label="Playback controls">
+    <div class="sync-popover" id="sync-popover">
+      <span>Audio cue:</span>
+      <button type="button" id="sync-minus" aria-label="Shift audio earlier 0.05 seconds">-0.05s</button>
+      <strong id="sync-val">39.95s</strong>
+      <button type="button" id="sync-plus" aria-label="Shift audio later 0.05 seconds">+0.05s</button>
+      <span class="sync-status" id="sync-status">loading</span>
+    </div>
+
+    <div class="hud">
+      <button type="button" class="hud-btn replay-btn" id="btn-replay" aria-label="Replay sequence">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Replay</span>
+      </button>
+
+      <button type="button" class="hud-btn icon-only" id="btn-play" aria-label="Play or pause">
+        <svg id="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4.5" height="16" rx="1.2" />
+          <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />
+        </svg>
+        <svg id="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true">
+          <path d="M7 4.5v15l12.5-7.5L7 4.5z" />
+        </svg>
+      </button>
+
+      <div class="scrubber-wrap">
+        <div class="scrubber-ticks" id="scrubber-ticks" aria-hidden="true"></div>
+        <input type="range" id="scrubber" min="0" max="5" step="0.005" value="0" aria-label="Scrub timeline" />
+      </div>
+
+      <span class="time-readout" id="time-readout">0.00s</span>
+
+      <button type="button" class="hud-btn icon-only" id="btn-mute" aria-label="Mute or unmute audio">
+        <svg id="icon-vol" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6" />
+        </svg>
+        <svg id="icon-mute" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+          <line x1="22" y1="9" x2="16" y2="15" />
+          <line x1="16" y1="9" x2="22" y2="15" />
+        </svg>
+      </button>
+
+      <button type="button" class="hud-btn icon-only" id="btn-sync" aria-label="Adjust audio cue offset" title="Audio cue offset">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="8" x2="20" y2="8" />
+          <circle cx="9" cy="8" r="2.3" fill="currentColor" />
+          <line x1="4" y1="16" x2="20" y2="16" />
+          <circle cx="15" cy="16" r="2.3" fill="currentColor" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Song audio from https://github.com/RajdeepSaini/BIRTHDAY (public/audio/i-really-like-you.mpeg) -->
+  <audio id="song-audio" preload="auto" playsinline>
+    <source src="https://raw.githubusercontent.com/RajdeepSaini/BIRTHDAY/main/public/audio/i-really-like-you.mpeg" type="audio/mpeg" />
+    <source src="https://cdn.jsdelivr.net/gh/RajdeepSaini/BIRTHDAY@main/public/audio/i-really-like-you.mpeg" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    // Timeline & audio constants are defined in the top <head> <script> block.
+    // =========================================================================
+    // PALETTE
+    // =========================================================================
+    const PAL = {
+      cream: "#FFF3E0",
+      butter: "#FFD84D",
+      coral: "#FF6B5B",
+      pink: "#FF2E7E",
+      wine: "#3A0A1E",
+      wineDark: "#210410",
+      winePlum: "#5B1030",
+    };
+
+    const LETTERS = ["R", "E", "A", "L", "L", "Y"];
+
+    // Wait until deferred GSAP is loaded
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof gsap === "undefined") return;
+
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const shakeAmp = prefersReduced ? 0.25 : 1;
+      const flashPeak = prefersReduced ? 0.42 : 0.92;
+
+      // -----------------------------------------------------------------------
+      // SINGLE MASTER TIMELINE (the only gsap.timeline in the entire app)
+      // -----------------------------------------------------------------------
+      const master = gsap.timeline({ paused: true, smoothChildTiming: false });
+
+      // Expose cleanly for external audio-clock integration
+      window.kineticMaster = master;
+
+      // -----------------------------------------------------------------------
+      // Build procedural inline grain texture (tiny 128x128 tile, zero assets)
+      // -----------------------------------------------------------------------
+      (function makeGrain() {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext("2d");
+        const img = ctx.createImageData(128, 128);
+        const d = img.data;
+        let seed = 1337;
+        for (let i = 0; i < d.length; i += 4) {
+          seed = (seed * 16807) % 2147483647;
+          const v = (seed & 255) > 128 ? 255 : 24;
+          d[i] = v;
+          d[i + 1] = v === 24 ? 6 : 242;
+          d[i + 2] = v === 24 ? 14 : 226;
+          d[i + 3] = 175;
+        }
+        ctx.putImageData(img, 0, 0);
+        document.getElementById("polish-grain").style.backgroundImage = `url(${c.toDataURL("image/png")})`;
+      })();
+
+      // -----------------------------------------------------------------------
+      // Build SVG geometric starbursts, tunnel rays, sparks & hero letters
+      // -----------------------------------------------------------------------
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      // Wipe 4: 12-point chunky pop-art starburst (smooth rounded teeth)
+      (function makeStarWipe() {
+        const spikes = 12;
+        const outer = 98;
+        const inner = 62;
+        let path = "";
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outer : inner;
+          const a = (i * Math.PI) / spikes - Math.PI / 2;
+          const x = (Math.cos(a) * r).toFixed(2);
+          const y = (Math.sin(a) * r).toFixed(2);
+          path += (i === 0 ? `M${x},${y}` : `L${x},${y}`);
+        }
+        document.getElementById("wipe-star-path").setAttribute("d", path + "Z");
+      })();
+
+      // R4: 16 delicate radial perspective lines
+      (function makeR4Rays() {
+        const svg = document.getElementById("prop-r4-rays");
+        for (let i = 0; i < 16; i++) {
+          const a = (i * Math.PI * 2) / 16;
+          const line = document.createElementNS(SVG_NS, "line");
+          line.setAttribute("x1", (Math.cos(a) * 14).toFixed(1));
+          line.setAttribute("y1", (Math.sin(a) * 14).toFixed(1));
+          line.setAttribute("x2", (Math.cos(a) * 100).toFixed(1));
+          line.setAttribute("y2", (Math.sin(a) * 100).toFixed(1));
+          line.setAttribute("stroke", i % 2 === 0 ? PAL.pink : PAL.butter);
+          line.setAttribute("stroke-width", i % 2 === 0 ? "0.7" : "0.45");
+          svg.appendChild(line);
+        }
+      })();
+
+      // R6: 24-ray spinning climax sunburst
+      (function makeR6Sunburst() {
+        const svg = document.getElementById("prop-r6-sunburst");
+        const count = 24;
+        const colors = [PAL.pink, PAL.wineDark, PAL.coral, PAL.winePlum, PAL.butter, PAL.wineDark];
+        for (let i = 0; i < count; i++) {
+          const a0 = (i * Math.PI * 2) / count;
+          const a1 = ((i + 0.52) * Math.PI * 2) / count;
+          const poly = document.createElementNS(SVG_NS, "polygon");
+          const x0 = (Math.cos(a0) * 110).toFixed(2);
+          const y0 = (Math.sin(a0) * 110).toFixed(2);
+          const x1 = (Math.cos(a1) * 110).toFixed(2);
+          const y1 = (Math.sin(a1) * 110).toFixed(2);
+          poly.setAttribute("points", `0,0 ${x0},${y0} ${x1},${y1}`);
+          const col = colors[i % colors.length];
+          poly.setAttribute("fill", col);
+          poly.setAttribute("fill-opacity", col === PAL.butter ? "0.34" : col === PAL.pink ? "0.52" : col === PAL.coral ? "0.42" : "0.55");
+          svg.appendChild(poly);
+        }
+      })();
+
+      // R6: 18 deterministic geometric confetti sparks (no emojis)
+      const sparkData = [];
+      (function makeSparks() {
+        const host = document.getElementById("prop-r6-sparks");
+        const colors = [PAL.cream, PAL.butter, PAL.pink, PAL.coral];
+        const total = 18;
+        for (let i = 0; i < total; i++) {
+          const angle = (i / total) * Math.PI * 2 + (i % 3 === 0 ? 0.14 : -0.1);
+          const distFactor = 0.58 + ((i * 37) % 100) / 150;
+          const size = 10 + ((i * 19) % 14);
+          const col = colors[i % colors.length];
+          const kind = i % 4; // 0: 4-pt star, 1: diamond, 2: pill, 3: hollow ring
+          let el;
+          if (kind === 0) {
+            el = document.createElementNS(SVG_NS, "svg");
+            el.setAttribute("viewBox", "0 0 20 20");
+            const p = document.createElementNS(SVG_NS, "path");
+            p.setAttribute("d", "M10 0 L12.6 7.4 L20 10 L12.6 12.6 L10 20 L7.4 12.6 L0 10 L7.4 7.4 Z");
+            p.setAttribute("fill", col);
+            el.appendChild(p);
+          } else {
+            el = document.createElement("div");
+            if (kind === 1) {
+              el.style.background = col;
+              el.style.borderRadius = "2px";
+            } else if (kind === 2) {
+              el.style.background = col;
+              el.style.borderRadius = "999px";
+            } else {
+              el.style.border = `3px solid ${col}`;
+              el.style.borderRadius = "50%";
+            }
+          }
+          el.classList.add("spark");
+          const w = kind === 2 ? size * 2.1 : size;
+          const h = kind === 2 ? size * 0.62 : size;
+          el.style.width = `${w}px`;
+          el.style.height = `${h}px`;
+          el.style.marginLeft = `${-w / 2}px`;
+          el.style.marginTop = `${-h / 2}px`;
+          host.appendChild(el);
+          sparkData.push({ el, angle, distFactor, spin: (i % 2 === 0 ? 1 : -1) * (160 + (i * 47) % 240) });
+        }
+      })();
+
+      // Foreground parallax micro-shapes
+      const fgBits = [];
+      (function makeFgBits() {
+        const host = document.getElementById("prop-fg-group");
+        const specs = [
+          { x: -0.38, y: -0.28, w: 22, h: 8, col: PAL.coral, pill: true },
+          { x: 0.40, y: -0.24, w: 12, h: 12, col: PAL.cream, ring: true },
+          { x: -0.42, y: 0.28, w: 14, h: 14, col: PAL.butter, ring: false },
+          { x: 0.36, y: 0.30, w: 26, h: 8, col: PAL.pink, pill: true },
+          { x: 0.08, y: -0.38, w: 10, h: 10, col: PAL.cream, ring: false },
+          { x: -0.14, y: 0.36, w: 16, h: 16, col: PAL.butter, ring: true },
+        ];
+        specs.forEach((s) => {
+          const el = document.createElement("div");
+          el.className = "fg-bit";
+          el.style.width = `${s.w}px`;
+          el.style.height = `${s.h}px`;
+          el.style.borderRadius = s.pill || s.ring ? "999px" : "2px";
+          if (s.ring) el.style.border = `2.5px solid ${s.col}`;
+          else el.style.background = s.col;
+          host.appendChild(el);
+          fgBits.push({ el, ...s });
+        });
+      })();
+
+      // Hero morphing letters: R E A L L Y (each has 7 lightweight stacked faces)
+      const wordRow = document.getElementById("word-row");
+      const chars = [];
+      LETTERS.forEach((letter, i) => {
+        const ch = document.createElement("span");
+        ch.className = "ch";
+        ch.dataset.idx = i;
+        ch.innerHTML =
+          `<span class="ch-sizer">${letter}</span>` +
+          `<span class="lf lf-extrude2">${letter}</span>` +
+          `<span class="lf lf-extrude1">${letter}</span>` +
+          `<span class="lf lf-chroma-a">${letter}</span>` +
+          `<span class="lf lf-chroma-b">${letter}</span>` +
+          `<span class="lf lf-outline">${letter}</span>` +
+          `<span class="lf lf-thin">${letter}</span>` +
+          `<span class="lf lf-bold">${letter}</span>`;
+        wordRow.appendChild(ch);
+        chars.push({
+          el: ch,
+          ext2: ch.querySelector(".lf-extrude2"),
+          ext1: ch.querySelector(".lf-extrude1"),
+          chrA: ch.querySelector(".lf-chroma-a"),
+          chrB: ch.querySelector(".lf-chroma-b"),
+          out: ch.querySelector(".lf-outline"),
+          thin: ch.querySelector(".lf-thin"),
+          bold: ch.querySelector(".lf-bold"),
+          homeDx: 0,
+        });
+      });
+
+      const chEls = chars.map((c) => c.el);
+      const thinEls = chars.map((c) => c.thin);
+      const boldEls = chars.map((c) => c.bold);
+      const outEls = chars.map((c) => c.out);
+      const ext1Els = chars.map((c) => c.ext1);
+      const ext2Els = chars.map((c) => c.ext2);
+      const chrAEls = chars.map((c) => c.chrA);
+      const chrBEls = chars.map((c) => c.chrB);
+      const echoes = [0, 1, 2, 3].map((i) => document.getElementById(`echo-${i}`));
+      const slats = [0, 1, 2, 3, 4].map((i) => document.getElementById(`wipe-slat-${i}`));
+      const lyChars = Array.from(document.querySelectorAll(".ly-ch"));
+      const lySparkles = [0, 1, 2, 3].map((i) => document.getElementById(`ly-sp-${i}`));
+
+      // Scrubber tick marks driven directly by constants
+      (function buildTicks() {
+        const host = document.getElementById("scrubber-ticks");
+        const scrubber = document.getElementById("scrubber");
+        scrubber.max = String(END);
+        REALLY_TIMES.forEach((t) => {
+          const tick = document.createElement("span");
+          tick.className = "tick";
+          tick.style.left = `${(t / END) * 100}%`;
+          host.appendChild(tick);
+        });
+        const lyTick = document.createElement("span");
+        lyTick.className = "tick like-tick";
+        lyTick.style.left = `${(LIKE_YOU_TIME / END) * 100}%`;
+        host.appendChild(lyTick);
+      })();
+
+      // -----------------------------------------------------------------------
+      // Responsive measurement: guarantees ZERO clipping in 390x844 & 1440x900
+      // -----------------------------------------------------------------------
+      let metrics = { vw: 1280, vh: 720, diag: 1468, wordSize: 96, wordW: 380, midLL: 0 };
+
+      function measureStage() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const diag = Math.hypot(vw, vh);
+
+        // Temporarily clear transforms on word to measure exact natural glyph width
+        gsap.set("#word-pose", { clearProps: "transform" });
+        gsap.set(chEls, { clearProps: "transform" });
+        gsap.set("#cam-rig", { clearProps: "transform" });
+
+        // Reference pass at 100px font-size to get true OS font aspect ratio of "REALLY"
+        document.documentElement.style.setProperty("--word-size", "100px");
+        const refRect = wordRow.getBoundingClientRect();
+        const aspect = Math.max(2.6, refRect.width / 100);
+
+        // At scale(1.74) during R6 peak, width should stay comfortably inside ~86% of vw
+        // and height comfortably inside ~42% of vh on any viewport (portrait or landscape)
+        const maxPeakW = vw * 0.86;
+        const maxPeakH = vh * 0.44;
+        const targetBaseW = Math.min(maxPeakW / 1.74, (maxPeakH / 1.74) * aspect);
+        const wordSize = Math.max(26, targetBaseW / aspect);
+
+        document.documentElement.style.setProperty("--word-size", `${wordSize.toFixed(2)}px`);
+
+        const rowRect = wordRow.getBoundingClientRect();
+        const rowCx = rowRect.left + rowRect.width / 2;
+        chars.forEach((c) => {
+          const r = c.el.getBoundingClientRect();
+          c.homeDx = r.left + r.width / 2 - rowCx;
+        });
+
+        const midLL = (chars[3].homeDx + chars[4].homeDx) * 0.5;
+        metrics = { vw, vh, diag, wordSize, wordW: rowRect.width, midLL };
+      }
+
+      // Helper: adds damped camera-shake keyframes cleanly on #cam-shake (non-overlapping)
+      function addShake(start, dur, px, rotDeg, steps) {
+        if (shakeAmp <= 0 || steps < 2) return;
+        const dt = dur / steps;
+        const el = "#cam-shake";
+        for (let i = 0; i < steps; i++) {
+          const k = 1 - i / steps;
+          const decay = k * k;
+          const sx = (i % 2 === 0 ? 1 : -1) * px * decay * shakeAmp * (i % 3 === 0 ? 1 : 0.72);
+          const sy = (i % 3 === 0 ? -0.78 : i % 3 === 1 ? 0.92 : -0.45) * px * decay * shakeAmp;
+          const sr = (i % 2 === 0 ? -1 : 1) * rotDeg * decay * shakeAmp;
+          const isLast = i === steps - 1;
+          master.to(el, {
+            x: isLast ? 0 : sx,
+            y: isLast ? 0 : sy,
+            rotation: isLast ? 0 : sr,
+            duration: dt,
+            ease: isLast ? "power2.out" : "none",
+          }, start + i * dt);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // BUILD THE SINGLE MASTER TIMELINE (100% deterministic & scrub-safe)
+      // -----------------------------------------------------------------------
+      function buildTimeline() {
+        const savedTime = master.time();
+        master.pause(0);
+        master.clear();
+
+        // Clear all inline transforms/opacities before rebuilding
+        const resetTargets = [
+          ".bg-fill", "#wipe-bubble", "#wipe-coral-wrap", "#wipe-coral-beam", ".wipe-coral-edge",
+          ".wipe-slat", "#wipe-starburst", "#wipe-peak-wine", "#prop-r6-sunburst",
+          "#cam-shake", "#cam-rig", "#word-pose", chEls,
+          thinEls, boldEls, outEls, ext1Els, ext2Els, chrAEls, chrBEls,
+          echoes, "#prop-r1-orbit", "#prop-r2-group", ".r2-ribbon", ".r2-pill",
+          "#prop-r3-group", ".r3-stripe", "#prop-r3-hoop", "#prop-r3-marquee",
+          "#prop-r4-group", "#prop-r4-rays", ".r4-ring",
+          "#prop-r5-group", "#r5-mq-top", "#r5-mq-bot", ".r5-orb",
+          "#prop-r6-rings", ".shock-ring", "#prop-r6-sparks", sparkData.map((s) => s.el),
+          "#prop-fg-group", fgBits.map((b) => b.el),
+          "#portal-a-svg", "#bg-calm", "#like-you-stage", "#calm-blush", "#like-cam",
+          lyChars, "#ly-dot", "#dot-ripple", "#like-underline-path", lySparkles, "#polish-flash",
+        ];
+        gsap.set(resetTargets.flat(), {
+          clearProps: "transform,opacity,color,strokeDasharray,strokeDashoffset,transformOrigin",
+        });
+
+        measureStage();
+        const { vw, vh, diag, wordSize, wordW, midLL } = metrics;
+        const isPortrait = vh > vw;
+
+        // Derive every beat anchor & interval strictly from the top constants
+        const [t0, t1, t2, t3, t4, t5] = REALLY_TIMES;
+        const tL = LIKE_YOU_TIME;
+        const d0 = t1 - t0;
+        const d1 = t2 - t1;
+        const d2 = t3 - t2;
+        const d3 = t4 - t3;
+        const d4 = t5 - t4;
+        const d5 = tL - t5;
+        const d6 = END - tL;
+
+        // Scale multipliers for 420px wipe elements so they 100% blanket any screen diagonal
+        const circleCover = (diag / 420) * 1.16;
+        const starCover = (diag / (420 * 0.62)) * 1.16; // based on inner star radius (62/100)
+        const beamCoverX = (diag / 240) * 1.24;
+        const beamCoverY = (diag / 240) * 1.32;
+        const sunburstScale = (diag / 640) * 1.22;
+
+        // Helper for tracking offset per letter index (centered around 2.5)
+        const trackX = (i, emStep) => (i - 2.5) * emStep * wordSize;
+
+        // Measure underline path length for smooth draw-on
+        const ulPath = document.getElementById("like-underline-path");
+        const ulLen = ulPath.getTotalLength();
+
+        // ---------------------------------------------------------------------
+        // INITIAL STATE AT t = 0.00 (R1 hits visibly right on frame 0!)
+        // ---------------------------------------------------------------------
+        master.set("#bg-cream", { opacity: 1 }, 0);
+        master.set(["#bg-butter", "#bg-coral", "#bg-wine", "#bg-pink", "#bg-peak", "#bg-calm"], { opacity: 0 }, 0);
+        master.set("#cam-shake", { x: 0, y: 0, rotation: 0 }, 0);
+        master.set("#cam-rig", { x: -vw * 0.02, y: vh * 0.015, z: -130, scale: 1, rotationX: 7, rotationY: -10, rotationZ: -3.5 }, 0);
+
+        master.set("#word-pose", {
+          x: 0, y: wordSize * 0.08, z: 0,
+          scale: 0.72, scaleX: 0.78, scaleY: 1.22,
+          skewX: 0, rotationX: 0, rotationY: 0, rotationZ: -2, opacity: 1,
+        }, 0);
+
+        master.set(thinEls, { color: PAL.wine, opacity: 1, xPercent: -50, yPercent: -50, x: 0, y: 0 }, 0);
+        master.set(boldEls, { color: PAL.wine, opacity: 0, xPercent: -50, yPercent: -50, x: 0, y: 0 }, 0);
+        master.set(outEls, { color: PAL.cream, opacity: 0, scale: 1, xPercent: -50, yPercent: -50, x: 0, y: 0 }, 0);
+        master.set(ext1Els, { color: PAL.coral, opacity: 0, xPercent: -50, yPercent: -50, x: 0, y: 0 }, 0);
+        master.set(ext2Els, { color: PAL.pink, opacity: 0, xPercent: -50, yPercent: -50, x: 0, y: 0 }, 0);
+        master.set(chrAEls, { color: PAL.butter, opacity: 0, xPercent: -50, yPercent: -50, x: 0, y: 0 }, 0);
+        master.set(chrBEls, { color: PAL.wine, opacity: 0, xPercent: -50, yPercent: -50, x: 0, y: 0 }, 0);
+
+        // Wipes hidden at start (except #wipe-bubble which lives as a playful tiny dot beside Y!)
+        const dotStartX = Math.min(vw * 0.42, wordW * 0.56 + wordSize * 0.34);
+        const dotStartY = -wordSize * 0.24;
+        master.set("#wipe-bubble", { x: dotStartX, y: dotStartY, scale: Math.max(0.028, (wordSize * 0.19) / 420), opacity: 0.95 }, 0);
+        master.set("#wipe-coral-wrap", { x: midLL, y: 0, rotation: -14, opacity: 0 }, 0);
+        master.set("#wipe-coral-beam", { scaleX: 0.002, scaleY: beamCoverY }, 0);
+        master.set(".wipe-coral-edge", { scaleY: beamCoverY, x: 0, opacity: 0 }, 0);
+        master.set(slats, { scaleY: 0, opacity: 1 }, 0);
+        master.set("#wipe-starburst", { scale: 0.001, rotation: -35, opacity: 0 }, 0);
+        master.set("#wipe-peak-wine", { scale: 0.001, opacity: 0 }, 0);
+        master.set("#prop-r6-sunburst", { scale: sunburstScale * 0.72, rotation: 0, opacity: 0 }, 0);
+        master.set("#portal-a-svg", { scale: 0.05, rotation: 0, opacity: 0, transformOrigin: "50% 53%" }, 0);
+        master.set("#polish-flash", { opacity: 0 }, 0);
+        master.set(echoes, { opacity: 0, scale: 1, z: 0, rotationZ: 0, skewX: 0, x: 0, y: 0 }, 0);
+        master.set(["#prop-r2-group", "#prop-r3-group", "#prop-r4-group", "#prop-r5-group", "#prop-r6-rings", "#prop-r6-sparks", "#prop-fg-group"], { opacity: 0 }, 0);
+        master.set("#like-you-stage", { opacity: 0 }, 0);
+        master.set("#like-underline-path", { strokeDasharray: ulLen, strokeDashoffset: ulLen }, 0);
+        master.set(lyChars, { opacity: 0, y: 18, rotation: -4 }, 0);
+        master.set("#ly-dot", { opacity: 0, scale: 0, y: -8 }, 0);
+        master.set("#dot-ripple", { opacity: 0, scale: 0.3 }, 0);
+        master.set(lySparkles, { opacity: 0, scale: 0.2, rotation: -20, y: 4 }, 0);
+        master.set("#calm-blush", { scale: 0.78, opacity: 0 }, 0);
+        master.set("#like-cam", { scale: 1.09, y: 6, rotation: -1.4 }, 0);
+
+        // =====================================================================
+        // SHOT 1 — REALLY #1 (t0 -> t1): "The Shy Spark"
+        // =====================================================================
+        // Camera: continuous gentle glide-in, slight upward drift & yaw
+        master.to("#cam-rig", {
+          x: vw * 0.015, y: -vh * 0.01, z: 25,
+          rotationX: -2, rotationY: 4, rotationZ: 1.4,
+          duration: d0 * 0.72, ease: "sine.inOut",
+        }, t0);
+
+        // Word-level: snappy elastic hit on frame 0 -> airy float
+        master.to("#word-pose", {
+          y: -wordSize * 0.03, scale: 0.86, scaleX: 1, scaleY: 1, rotationZ: 0.6,
+          duration: d0 * 0.42, ease: "back.out(2.2)",
+        }, t0);
+        master.to("#word-pose", {
+          y: -wordSize * 0.07, scale: 0.90, rotationZ: 2.2,
+          duration: d0 * 0.30, ease: "sine.inOut",
+        }, t0 + d0 * 0.42);
+
+        // Per-letter airy wave & wide tracking (strictly non-overlapping, zero layout thrash)
+        const r1Track = isPortrait ? 0.14 : 0.22;
+        chars.forEach((c, i) => {
+          const waveY = Math.sin((i / 5) * Math.PI * 1.4 + 0.4) * wordSize * -0.10;
+          const waveRot = (i - 2.5) * 1.8;
+          const stag = i * d0 * 0.022;
+          master.set(c.el, {
+            x: trackX(i, 0.02),
+            y: wordSize * (0.14 + (i % 2) * 0.08),
+            z: 0,
+            scale: 0.84, scaleX: 0.85, scaleY: 1.18,
+            skewX: 0, rotationX: 0, rotationZ: -waveRot * 1.4,
+            opacity: 1,
+          }, t0);
+          master.to(c.el, {
+            x: trackX(i, r1Track),
+            y: waveY,
+            scale: 1, scaleX: 1, scaleY: 1,
+            rotationZ: waveRot,
+            duration: d0 * 0.44 - stag,
+            ease: "back.out(2.0)",
+          }, t0 + stag);
+          // Gentle continuous breathing drift right up to tr1 (0.72 * d0)
+          master.to(c.el, {
+            x: trackX(i, r1Track + 0.045),
+            y: waveY + (i % 2 === 0 ? -wordSize * 0.06 : wordSize * 0.05),
+            rotationZ: waveRot + (i % 2 === 0 ? 3.5 : -3),
+            duration: d0 * 0.28,
+            ease: "sine.inOut",
+          }, t0 + d0 * 0.44);
+        });
+
+        // Coral orbit ring unfurling in far space
+        master.fromTo("#prop-r1-orbit",
+          { opacity: 0, scale: 0.55, rotationX: 74, rotationY: -22, rotationZ: -25 },
+          { opacity: 0.9, scale: 1.04, rotationX: 58, rotationY: 14, rotationZ: 38, duration: d0 * 0.82, ease: "power2.out" },
+          t0
+        );
+
+        // Playful butter dot bobs next to Y, then dives to center and inflates into Wipe 1!
+        master.to("#wipe-bubble", {
+          y: dotStartY - wordSize * 0.14,
+          x: dotStartX + wordSize * 0.08,
+          scale: Math.max(0.038, (wordSize * 0.26) / 420),
+          duration: d0 * 0.66, ease: "sine.inOut",
+        }, t0);
+
+        // TRANSITION R1 -> R2 (anticipation coil + bubblegum butter flood)
+        const tr1 = t0 + d0 * 0.72;
+        const tr1Dur = t1 - tr1;
+        master.to("#cam-rig", {
+          z: 95, rotationZ: -7.5, rotationY: 12,
+          duration: tr1Dur, ease: "power3.in",
+        }, tr1);
+        master.to("#word-pose", {
+          y: wordSize * 0.18, scaleX: 1.28, scaleY: 0.42, rotationZ: -8,
+          duration: tr1Dur, ease: "power3.in",
+        }, tr1);
+        chars.forEach((c, i) => {
+          master.to(c.el, {
+            x: trackX(i, 0.02),
+            y: 0,
+            rotationZ: (i - 2.5) * -4,
+            duration: tr1Dur, ease: "power3.in",
+          }, tr1);
+        });
+        master.to("#wipe-bubble", {
+          x: 0, y: 0, scale: circleCover,
+          duration: tr1Dur, ease: "power4.in",
+        }, tr1);
+        master.to("#prop-r1-orbit", { opacity: 0, scale: 1.45, duration: tr1Dur * 0.7, ease: "power2.in" }, tr1);
+
+        // Crossfade thin -> bold face right inside the squash seam!
+        master.to(thinEls, { opacity: 0, duration: tr1Dur * 0.6, ease: "power2.in" }, tr1 + tr1Dur * 0.4);
+        master.to(boldEls, { opacity: 1, duration: tr1Dur * 0.6, ease: "power2.out" }, tr1 + tr1Dur * 0.4);
+
+        // =====================================================================
+        // SHOT 2 — REALLY #2 (t1 -> t2): "The Elastic Spring"
+        // =====================================================================
+        master.set("#bg-butter", { opacity: 1 }, t1);
+        master.set("#bg-cream", { opacity: 0 }, t1);
+        master.set("#wipe-bubble", { opacity: 0 }, t1 + 0.01);
+
+        // Camera: snappy whip-tilt into soaring orbital sweep
+        master.set("#cam-rig", { x: -vw * 0.06, y: vh * 0.03, z: -155, rotationX: 14, rotationY: 16, rotationZ: -11 }, t1);
+        master.to("#cam-rig", {
+          x: vw * 0.03, y: -vh * 0.02, z: 75,
+          rotationX: -5, rotationY: -10, rotationZ: 6,
+          duration: d1 * 0.76, ease: "power2.out",
+        }, t1);
+
+        // Word-level: spring launches upward from squashed coil
+        master.to("#word-pose", {
+          y: -wordSize * 0.14, scale: 1.02, scaleX: 0.88, scaleY: 1.24, rotationZ: 4.5,
+          duration: d1 * 0.28, ease: "power3.out",
+        }, t1);
+        master.to("#word-pose", {
+          y: 0, scale: 1.06, scaleX: 1.03, scaleY: 0.98, rotationZ: -2.2,
+          duration: d1 * 0.48, ease: "elastic.out(1.1, 0.48)",
+        }, t1 + d1 * 0.28);
+
+        // Coral punchy offset shadow springs out behind Wine bold type
+        master.set(ext1Els, { color: PAL.coral, opacity: 1, x: 0, y: 0 }, t1);
+        master.to(ext1Els, {
+          x: wordSize * 0.055, y: wordSize * 0.065,
+          duration: d1 * 0.40, ease: "back.out(2.4)",
+        }, t1);
+
+        // Left-to-right slinky bounce per letter (strictly non-overlapping)
+        chars.forEach((c, i) => {
+          const hop = (i % 2 === 0 ? -1 : 0.75) * wordSize * 0.18;
+          const tilt = (i % 2 === 0 ? -9 : 8.5);
+          const stag = i * d1 * 0.024;
+          master.to(c.el, {
+            x: trackX(i, 0.06),
+            y: hop,
+            scaleY: i % 2 === 0 ? 1.32 : 0.86,
+            scaleX: i % 2 === 0 ? 0.84 : 1.16,
+            rotationZ: tilt,
+            duration: d1 * 0.42 - stag,
+            ease: "back.out(2.8)",
+          }, t1 + stag);
+          // Rebound sway right up to tr2 (0.76 * d1)
+          master.to(c.el, {
+            y: -hop * 0.45,
+            scaleY: 1.04,
+            scaleX: 0.98,
+            rotationZ: -tilt * 0.45,
+            duration: d1 * 0.34,
+            ease: "sine.inOut",
+          }, t1 + d1 * 0.42);
+        });
+
+        // R2 ribbons & pills in parallax
+        master.set("#prop-r2-group", { opacity: 1 }, t1);
+        master.fromTo("#r2-rib-1", { x: -vw * 0.38, rotation: -12 }, { x: vw * 0.18, rotation: -6, duration: d1, ease: "power1.inOut" }, t1);
+        master.fromTo("#r2-rib-2", { x: vw * 0.38, rotation: -12 }, { x: -vw * 0.22, rotation: -17, duration: d1, ease: "power1.inOut" }, t1);
+        master.fromTo(".r2-pill", { scale: 0, rotation: -60 }, { scale: 1.15, rotation: 95, stagger: 0.025, duration: d1 * 0.55, ease: "back.out(2.4)" }, t1);
+        master.to("#prop-r2-group", { opacity: 0, duration: d1 * 0.18 }, t1 + d1 * 0.82);
+
+        // Foreground bits gentle sweep
+        master.set("#prop-fg-group", { opacity: 0.72 }, t1);
+        fgBits.forEach((b, idx) => {
+          master.fromTo(b.el,
+            { x: b.x * vw * 1.1, y: b.y * vh * 1.2 + vh * 0.18, rotation: idx * 30, opacity: 0.65 },
+            { x: b.x * vw * 0.95, y: b.y * vh * 0.8 - vh * 0.18, rotation: idx * 30 + 110, opacity: 0.15, duration: d1, ease: "power1.in" },
+            t1
+          );
+        });
+
+        // TRANSITION R2 -> R3: Twin Ls stretch into vertical pillars & coral beam splits between them!
+        const tr2 = t1 + d1 * 0.76;
+        const tr2Dur = t2 - tr2;
+        master.to("#cam-rig", {
+          z: 180, x: -vw * 0.04, rotationZ: -14,
+          duration: tr2Dur, ease: "power3.in",
+        }, tr2);
+        master.to("#word-pose", {
+          skewX: -24, scaleX: 1.32, scaleY: 0.78, rotationZ: -10,
+          duration: tr2Dur, ease: "power3.in",
+        }, tr2);
+
+        // Twin Ls (3 & 4) tower vertically and peel apart as the beam erupts
+        chars.forEach((c, i) => {
+          const pushDir = i <= 3 ? -1 : 1;
+          const isL = i === 3 || i === 4;
+          master.to(c.el, {
+            x: trackX(i, 0.06) + pushDir * (isL ? wordSize * 0.55 : wordSize * 0.25),
+            y: 0,
+            scaleY: isL ? 4.4 : 0.78,
+            scaleX: isL ? 0.55 : 1.18,
+            rotationZ: -14,
+            duration: tr2Dur,
+            ease: "power3.in",
+          }, tr2);
+        });
+
+        master.set("#wipe-coral-wrap", { x: midLL, y: 0, rotation: -14, opacity: 1 }, tr2);
+        master.set(".wipe-coral-edge", { opacity: 0.95, x: 0 }, tr2);
+        master.to("#wipe-coral-beam", { scaleX: beamCoverX, duration: tr2Dur, ease: "power4.in" }, tr2);
+        master.to("#wipe-coral-edge-l", { x: -beamCoverX * 120, duration: tr2Dur, ease: "power4.in" }, tr2);
+        master.to("#wipe-coral-edge-r", { x: beamCoverX * 120, duration: tr2Dur, ease: "power4.in" }, tr2);
+        master.to(ext1Els, { opacity: 0, duration: tr2Dur * 0.5 }, tr2);
+
+        // =====================================================================
+        // SHOT 3 — REALLY #3 (t2 -> t3): "The Diagonal Whip-Shear"
+        // =====================================================================
+        master.set("#bg-coral", { opacity: 1 }, t2);
+        master.set("#bg-butter", { opacity: 0 }, t2);
+        master.set("#wipe-coral-wrap", { opacity: 0 }, t2 + 0.01);
+
+        // Flip hero glyph face to crisp Cream with Wine & Butter sliced shadows
+        master.set(boldEls, { color: PAL.cream, opacity: 1 }, t2);
+        master.set(ext1Els, { color: PAL.wine, opacity: 0.92, x: -wordSize * 0.07, y: wordSize * 0.06 }, t2);
+        master.set(ext2Els, { color: PAL.butter, opacity: 0.85, x: wordSize * 0.08, y: -wordSize * 0.05 }, t2);
+
+        // Camera: energetic diagonal whip-pan & rollercoaster bank
+        master.set("#cam-rig", { x: vw * 0.24, y: -vh * 0.06, z: 30, rotationX: -14, rotationY: -18, rotationZ: 15 }, t2);
+        master.to("#cam-rig", {
+          x: -vw * 0.02, y: vh * 0.01, z: 110,
+          rotationX: -2, rotationY: 4, rotationZ: -7,
+          duration: d2 * 0.36, ease: "power4.out",
+        }, t2);
+        master.to("#cam-rig", {
+          x: -vw * 0.07, y: vh * 0.03, z: 175,
+          rotationX: 11, rotationY: 14, rotationZ: -11,
+          duration: d2 * 0.40, ease: "sine.inOut",
+        }, t2 + d2 * 0.36);
+
+        // Word-level: horizontal speed stretch -> snappy italic velocity settle
+        master.set("#word-pose", {
+          x: vw * 0.10, y: 0, scale: 1.22, scaleX: 1.52, scaleY: 0.68,
+          skewX: -24, rotationX: 0, rotationZ: 8,
+        }, t2);
+        master.to("#word-pose", {
+          x: -vw * 0.01, scale: 1.18, scaleX: 0.96, scaleY: 1.10,
+          skewX: -12, rotationZ: -5,
+          duration: d2 * 0.34, ease: "back.out(2.1)",
+        }, t2);
+        master.to("#word-pose", {
+          x: -vw * 0.03, scale: 1.24, scaleX: 1.07, scaleY: 0.97,
+          skewX: -16, rotationZ: -2,
+          duration: d2 * 0.42, ease: "sine.inOut",
+        }, t2 + d2 * 0.34);
+
+        // Per-letter dynamic escalator staircase in Y & Z (R high -> Y whips up)
+        chars.forEach((c, i) => {
+          const frac = (i - 2.5) / 2.5;
+          master.to(c.el, {
+            x: trackX(i, 0.025),
+            y: frac * wordSize * 0.20,
+            z: -frac * 45,
+            scaleX: 1, scaleY: 1,
+            rotationZ: -6,
+            duration: d2 * 0.34, ease: "back.out(1.9)",
+          }, t2);
+          master.to(c.el, {
+            y: -frac * wordSize * 0.14,
+            z: frac * 45,
+            rotationZ: 4,
+            duration: d2 * 0.42, ease: "sine.inOut",
+          }, t2 + d2 * 0.34);
+        });
+
+        // Two subtle angled echo slices in mid-plane
+        master.set(echoes[0], { color: PAL.butter, opacity: 0.55, x: wordSize * 0.32, y: -wordSize * 0.18, z: -70, scale: 1.24, skewX: -18, rotationZ: -5 }, t2);
+        master.set(echoes[1], { color: PAL.wine, opacity: 0.42, x: -wordSize * 0.34, y: wordSize * 0.20, z: -140, scale: 1.28, skewX: -18, rotationZ: -5 }, t2);
+        master.to(echoes[0], { x: -wordSize * 0.20, y: wordSize * 0.10, duration: d2 * 0.76, ease: "power2.out" }, t2);
+        master.to(echoes[1], { x: wordSize * 0.22, y: -wordSize * 0.12, duration: d2 * 0.76, ease: "power2.out" }, t2);
+
+        // R3 stripes, wireframe hoop & counter-scrolling ghost marquee
+        master.set("#prop-r3-group", { opacity: 1 }, t2);
+        master.fromTo("#r3-s1", { y: -vh * 0.28, x: -vw * 0.3, rotation: -18 }, { y: -vh * 0.22, x: vw * 0.25, rotation: -18, duration: d2, ease: "none" }, t2);
+        master.fromTo("#r3-s2", { y: 0, x: vw * 0.3, rotation: -18 }, { y: vh * 0.04, x: -vw * 0.25, rotation: -18, duration: d2, ease: "none" }, t2);
+        master.fromTo("#r3-s3", { y: vh * 0.26, x: -vw * 0.2, rotation: -18 }, { y: vh * 0.30, x: vw * 0.3, rotation: -18, duration: d2, ease: "none" }, t2);
+        master.fromTo("#prop-r3-marquee", { x: -vw * 0.22, rotation: -8 }, { x: vw * 0.18, rotation: -8, duration: d2, ease: "none" }, t2);
+        master.fromTo("#prop-r3-hoop",
+          { scale: 0.7, rotationX: 68, rotationY: -36, rotationZ: -40 },
+          { scale: 1.28, rotationX: 52, rotationY: 28, rotationZ: 85, duration: d2, ease: "power1.inOut" },
+          t2
+        );
+        master.set("#prop-r3-group", { opacity: 0 }, t3);
+
+        // TRANSITION R3 -> R4: Split-flap opposing letters flip on rotateX + 5 Wine slats snap shut!
+        const tr3 = t2 + d2 * 0.76;
+        const tr3Dur = t3 - tr3;
+        master.to("#cam-rig", {
+          rotationX: 34, rotationZ: 4, z: 220, x: 0, y: 0,
+          duration: tr3Dur, ease: "power3.in",
+        }, tr3);
+        master.to("#word-pose", {
+          skewX: 0, rotationZ: 0, scaleY: 0.9,
+          duration: tr3Dur, ease: "power3.in",
+        }, tr3);
+        chars.forEach((c, i) => {
+          master.to(c.el, {
+            y: (i % 2 === 0 ? -1 : 1) * wordSize * 0.42,
+            rotationX: 88,
+            rotationZ: 0,
+            z: 0,
+            duration: tr3Dur, ease: "power3.in",
+          }, tr3);
+        });
+        master.to([echoes[0], echoes[1]], { opacity: 0, scale: 1.48, duration: tr3Dur * 0.8 }, tr3);
+        master.to([...ext1Els, ...ext2Els], { opacity: 0, duration: tr3Dur * 0.6 }, tr3);
+
+        // 5 horizontal slats flip shut from center outward (2 -> 1,3 -> 0,4)
+        master.set(slats, { opacity: 1, scaleY: 0 }, tr3);
+        const slatOrder = [2, 1, 3, 0, 4];
+        slatOrder.forEach((idx, rank) => {
+          const delay = rank * (tr3Dur * 0.08);
+          master.to(slats[idx], {
+            scaleY: 1.08,
+            duration: tr3Dur - delay,
+            ease: "power3.in",
+          }, tr3 + delay);
+        });
+
+        // =====================================================================
+        // SHOT 4 — REALLY #4 (t3 -> t4): "The 3D Tunnel Orbit"
+        // =====================================================================
+        master.set("#bg-wine", { opacity: 1 }, t3);
+        master.set("#bg-coral", { opacity: 0 }, t3);
+        master.set(slats, { opacity: 0 }, t3 + 0.01);
+
+        // First tiny earned camera micro-shake on the split-flap slam!
+        addShake(t3, 0.12, 3.8, 1.0, 5);
+
+        // Switch face to electric Butter Yellow with Hot Pink neon stroke outline
+        master.set(boldEls, { color: PAL.butter, opacity: 1 }, t3);
+        master.set(outEls, { color: PAL.pink, opacity: 0.9, scale: 1.03 }, t3);
+        master.set(ext1Els, { color: PAL.pink, opacity: 0.95, x: 0, y: wordSize * 0.055 }, t3);
+        master.set(ext2Els, { color: PAL.coral, opacity: 0.6, x: 0, y: wordSize * 0.105 }, t3);
+
+        // Camera: exhilarating barrel-roll corkscrew dive!
+        master.set("#cam-rig", { x: 0, y: 0, z: -220, rotationX: 12, rotationY: -18, rotationZ: -19 }, t3);
+        master.to("#cam-rig", {
+          x: 0, y: 0, z: 205,
+          rotationX: -10, rotationY: 12, rotationZ: 15,
+          duration: d3 * 0.76, ease: "power2.inOut",
+        }, t3);
+
+        // Word-level slam & swell
+        master.set("#word-pose", { x: 0, y: 0, scale: 1.32, scaleX: 1.18, scaleY: 0.84, skewX: 0, rotationZ: -6 }, t3);
+        master.to("#word-pose", {
+          scale: 1.36, scaleX: 1, scaleY: 1, rotationZ: 4,
+          duration: d3 * 0.32, ease: "back.out(2.4)",
+        }, t3);
+        master.to("#word-pose", {
+          scale: 1.44, rotationZ: -3,
+          duration: d3 * 0.44, ease: "sine.inOut",
+        }, t3 + d3 * 0.32);
+
+        // Letters slam open from -88deg and breathe in alternating Z-depth (non-overlapping)
+        chars.forEach((c, i) => {
+          const zAlt = (i % 2 === 0 ? 1 : -1) * 55;
+          const stag = i * d3 * 0.014;
+          master.set(c.el, {
+            x: trackX(i, -0.01),
+            y: (i % 2 === 0 ? 1 : -1) * wordSize * 0.24,
+            z: zAlt,
+            rotationX: -88,
+            rotationZ: (i - 2.5) * -3,
+            scaleX: 1, scaleY: 1,
+          }, t3);
+          master.to(c.el, {
+            y: 0,
+            z: -zAlt * 0.4,
+            rotationX: 0,
+            rotationZ: (i - 2.5) * 2.5,
+            scaleY: i % 2 === 0 ? 1.12 : 0.92,
+            duration: d3 * 0.36 - stag, ease: "back.out(2.2)",
+          }, t3 + stag);
+          master.to(c.el, {
+            z: zAlt * 0.85,
+            scaleY: i % 2 === 0 ? 0.92 : 1.16,
+            rotationZ: (i - 2.5) * -3.5,
+            duration: d3 * 0.40, ease: "sine.inOut",
+          }, t3 + d3 * 0.36);
+        });
+
+        // Neon heartbeat hollow-flick on mid-beat (fill dips briefly, outline shines!)
+        master.to(boldEls, { opacity: 0.14, duration: d3 * 0.08, ease: "power2.in" }, t3 + d3 * 0.40);
+        master.to(boldEls, { opacity: 1, duration: d3 * 0.14, ease: "power2.out" }, t3 + d3 * 0.48);
+
+        // 4 hollow 3D spiral tunnel echoes
+        const echoColors4 = [PAL.pink, PAL.coral, PAL.cream, PAL.butter];
+        echoes.forEach((ec, idx) => {
+          const zStart = -80 - idx * 95;
+          master.set(ec, {
+            color: echoColors4[idx],
+            opacity: 0.78 - idx * 0.14,
+            x: 0, y: 0, z: zStart,
+            scale: 1.38 + idx * 0.09,
+            skewX: 0,
+            rotationZ: (idx + 1) * -9,
+          }, t3);
+          master.to(ec, {
+            z: zStart + 140,
+            rotationZ: (idx + 1) * 14,
+            scale: 1.56 + idx * 0.14,
+            duration: d3 * 0.76, ease: "power1.inOut",
+          }, t3);
+        });
+
+        // R4 concentric tunnel rings & rays
+        master.set("#prop-r4-group", { opacity: 1 }, t3);
+        master.fromTo("#prop-r4-rays", { rotation: 0, scale: 0.85 }, { rotation: 65, scale: 1.35, duration: d3, ease: "none" }, t3);
+        [0, 1, 2, 3].forEach((idx) => {
+          const el = `#r4-ring-${idx}`;
+          master.fromTo(el,
+            { scale: 0.45 + idx * 0.12, rotation: idx % 2 === 0 ? -40 : 40, opacity: 0.9 },
+            { scale: 1.45 + idx * 0.3, rotation: idx % 2 === 0 ? 85 : -85, opacity: 0.35, duration: d3, ease: "power2.in" },
+            t3
+          );
+        });
+        master.set("#prop-r4-group", { opacity: 0 }, t4);
+
+        // Foreground bits whip past camera
+        fgBits.forEach((b, idx) => {
+          master.fromTo(b.el,
+            { x: b.x * vw * 0.5, y: b.y * vh * 0.5, z: -180, scale: 0.4, opacity: 0.1 },
+            { x: b.x * vw * 1.6, y: b.y * vh * 1.6, z: 180, scale: 2.1, opacity: 0.85, duration: d3, ease: "power3.in" },
+            t3 + idx * 0.015
+          );
+        });
+
+        // TRANSITION R4 -> R5: Letters shoot tall & condensed + spinning Hot Pink starburst bursts!
+        const tr4 = t3 + d3 * 0.76;
+        const tr4Dur = t4 - tr4;
+        master.to("#cam-rig", {
+          z: 270, rotationZ: 28, rotationY: 0, rotationX: 0,
+          duration: tr4Dur, ease: "power3.in",
+        }, tr4);
+        master.to("#word-pose", {
+          scaleX: 0.56, scaleY: 2.05, rotationZ: -12,
+          duration: tr4Dur, ease: "power3.in",
+        }, tr4);
+        master.to(echoes, { scale: 3.4, opacity: 0, duration: tr4Dur * 0.85, ease: "power3.in" }, tr4);
+        master.set("#wipe-starburst", { scale: 0.001, rotation: -35, opacity: 1 }, tr4);
+        master.to("#wipe-starburst", {
+          scale: starCover, rotation: 58,
+          duration: tr4Dur, ease: "power4.in",
+        }, tr4);
+        master.to(chEls, { z: 0, rotationZ: 0, scaleY: 1.08, scaleX: 0.92, duration: tr4Dur, ease: "power3.in" }, tr4);
+        master.to([...outEls, ...ext1Els, ...ext2Els], { opacity: 0, duration: tr4Dur * 0.5 }, tr4);
+
+        // =====================================================================
+        // SHOT 5 — REALLY #5 (t4 -> t5): "The Unhinged Rubber Whip"
+        // =====================================================================
+        master.set("#bg-pink", { opacity: 1 }, t4);
+        master.set("#bg-wine", { opacity: 0 }, t4);
+        master.set("#wipe-starburst", { opacity: 0 }, t4 + 0.01);
+
+        // Stronger earned camera shake on the R5 crash!
+        addShake(t4, 0.16, 6.8, 1.8, 6);
+
+        // Bright Cream chunky type + wildly splitting Butter & Wine chromatic velocity ghosts
+        master.set(boldEls, { color: PAL.cream, opacity: 1 }, t4);
+        master.set(ext1Els, { color: PAL.wine, opacity: 0.96, x: wordSize * 0.055, y: wordSize * 0.075 }, t4);
+        master.set(chrAEls, { color: PAL.butter, opacity: 0.88, x: -wordSize * 0.11, y: -wordSize * 0.04 }, t4);
+        master.set(chrBEls, { color: PAL.wineDark, opacity: 0.55, x: wordSize * 0.12, y: wordSize * 0.05 }, t4);
+
+        master.to(chrAEls, { x: wordSize * 0.06, y: wordSize * 0.04, duration: d4 * 0.36, ease: "elastic.out(1.2, 0.35)" }, t4);
+        master.to(chrBEls, { x: -wordSize * 0.07, y: -wordSize * 0.03, duration: d4 * 0.36, ease: "elastic.out(1.2, 0.35)" }, t4);
+        master.to(chrAEls, { x: -wordSize * 0.09, y: -wordSize * 0.03, duration: d4 * 0.36, ease: "sine.inOut" }, t4 + d4 * 0.36);
+        master.to(chrBEls, { x: wordSize * 0.09, y: wordSize * 0.04, duration: d4 * 0.36, ease: "sine.inOut" }, t4 + d4 * 0.36);
+
+        // Camera: aggressive whip-roll + double-pump zoom -> slingshot pullback!
+        master.set("#cam-rig", { x: 0, y: 0, z: -90, rotationX: -8, rotationY: 20, rotationZ: 14 }, t4);
+        master.to("#cam-rig", {
+          z: 225, rotationX: 6, rotationY: -18, rotationZ: -13,
+          duration: d4 * 0.42, ease: "power4.out",
+        }, t4);
+        master.to("#cam-rig", {
+          z: 260, rotationX: -4, rotationY: 8, rotationZ: 8,
+          duration: d4 * 0.30, ease: "sine.inOut",
+        }, t4 + d4 * 0.42);
+
+        // Word-level: crash into juicy pancake squash -> elastic overshoot -> rowdy tilt
+        master.set("#word-pose", { x: 0, y: 0, scale: 1.50, scaleX: 1.46, scaleY: 0.50, skewX: 8, rotationZ: 10 }, t4);
+        master.to("#word-pose", {
+          scale: 1.52, scaleX: 0.94, scaleY: 1.18, skewX: -6, rotationZ: -7,
+          duration: d4 * 0.30, ease: "back.out(2.6)",
+        }, t4);
+        master.to("#word-pose", {
+          scale: 1.56, scaleX: 1.06, scaleY: 0.96, skewX: 5, rotationZ: 5,
+          duration: d4 * 0.42, ease: "sine.inOut",
+        }, t4 + d4 * 0.30);
+
+        // Unhinged alternating tall/squat rubber letters with mid-beat polarity swap!
+        const r5PoseA = [
+          { sy: 1.32, sx: 0.80, rot: -10, y: -0.10 },
+          { sy: 0.78, sx: 1.24, rot: 7,   y: 0.12 },
+          { sy: 1.38, sx: 0.78, rot: -6,  y: -0.14 },
+          { sy: 0.82, sx: 1.20, rot: -12, y: 0.08 },
+          { sy: 1.28, sx: 0.84, rot: 13,  y: -0.09 },
+          { sy: 0.86, sx: 1.18, rot: 14,  y: 0.11 },
+        ];
+        chars.forEach((c, i) => {
+          const p = r5PoseA[i];
+          const q = r5PoseA[(i + 1) % 6];
+          master.to(c.el, {
+            x: trackX(i, -0.015),
+            y: p.y * wordSize,
+            z: (i % 2 === 0 ? 30 : -30),
+            scaleX: p.sx, scaleY: p.sy,
+            rotationZ: p.rot,
+            duration: d4 * 0.34, ease: "back.out(2.5)",
+          }, t4);
+          // Cheeky rubber syncopation swap
+          master.to(c.el, {
+            y: q.y * wordSize,
+            z: (i % 2 === 0 ? -30 : 30),
+            scaleX: q.sx, scaleY: q.sy,
+            rotationZ: -p.rot * 0.9,
+            duration: d4 * 0.38, ease: "elastic.out(1.0, 0.5)",
+          }, t4 + d4 * 0.34);
+        });
+
+        // 2 echoes hugging close behind in Wine & Butter
+        master.set(echoes[0], { color: PAL.butter, opacity: 0.65, z: -65, scale: 1.62, rotationZ: -12, x: 0, y: 0 }, t4);
+        master.set(echoes[1], { color: PAL.wine, opacity: 0.58, z: -135, scale: 1.72, rotationZ: 10, x: 0, y: 0 }, t4);
+        master.to(echoes[0], { rotationZ: 10, scale: 1.74, duration: d4 * 0.72, ease: "sine.inOut" }, t4);
+        master.to(echoes[1], { rotationZ: -14, scale: 1.88, duration: d4 * 0.72, ease: "sine.inOut" }, t4);
+
+        // R5 counter-scrolling tilted marquees & orbiting graphic orbs
+        master.set("#prop-r5-group", { opacity: 1 }, t4);
+        master.fromTo("#r5-mq-top",
+          { y: -vh * 0.34, x: -vw * 0.25, rotation: -8 },
+          { y: -vh * 0.30, x: vw * 0.28, rotation: -3, duration: d4, ease: "none" }, t4
+        );
+        master.fromTo("#r5-mq-bot",
+          { y: vh * 0.34, x: vw * 0.25, rotation: -8 },
+          { y: vh * 0.30, x: -vw * 0.28, rotation: -13, duration: d4, ease: "none" }, t4
+        );
+        master.fromTo("#r5-orb-1", { scale: 0.6, x: -vw * 0.1 }, { scale: 1.35, x: vw * 0.12, duration: d4, ease: "power1.inOut" }, t4);
+        master.fromTo("#r5-orb-2", { scale: 0.6, x: vw * 0.1 }, { scale: 1.35, x: -vw * 0.12, duration: d4, ease: "power1.inOut" }, t4);
+        master.set("#prop-r5-group", { opacity: 0 }, t5);
+
+        // TRANSITION R5 -> R6: Dramatic slingshot pullback inhale -> Deep Wine implosion + Cream flash!
+        const tr5 = t4 + d4 * 0.72;
+        const tr5Dur = t5 - tr5;
+        master.to("#cam-rig", {
+          z: -210, rotationZ: -16, rotationY: 0, rotationX: 0,
+          duration: tr5Dur, ease: "power3.in",
+        }, tr5);
+        master.to("#word-pose", {
+          scale: 1.05, scaleX: 0.62, scaleY: 1.48, skewX: 0, rotationZ: -6,
+          duration: tr5Dur, ease: "power3.in",
+        }, tr5);
+        chars.forEach((c, i) => {
+          master.to(c.el, {
+            x: trackX(i, -0.14), // compressed inward like a coiled grenade
+            y: 0, z: 0, scaleX: 0.88, scaleY: 1.15, rotationZ: 0,
+            duration: tr5Dur, ease: "power3.in",
+          }, tr5);
+        });
+        master.to([echoes[0], echoes[1]], { scale: 0.7, opacity: 0, duration: tr5Dur * 0.85, ease: "power3.in" }, tr5);
+        master.to([...chrAEls, ...chrBEls], { x: 0, y: 0, duration: tr5Dur * 0.85, ease: "power3.in" }, tr5);
+
+        master.set("#wipe-peak-wine", { scale: 0.001, opacity: 1 }, tr5 + tr5Dur * 0.15);
+        master.to("#wipe-peak-wine", {
+          scale: circleCover,
+          duration: tr5Dur * 0.85, ease: "power4.in",
+        }, tr5 + tr5Dur * 0.15);
+
+        // Blinding crisp 2-frame cream flash right across the peak beat t5!
+        master.to("#polish-flash", { opacity: flashPeak, duration: 0.022, ease: "power2.in" }, t5 - 0.02);
+        master.to("#polish-flash", { opacity: 0, duration: 0.075, ease: "power3.out" }, t5 + 0.005);
+
+        // =====================================================================
+        // SHOT 6 — REALLY #6 (t5 -> tL): "THE DETONATION & A-PORTAL"
+        // =====================================================================
+        master.set("#bg-peak", { opacity: 1 }, t5);
+        master.set("#bg-pink", { opacity: 0 }, t5);
+        master.set("#wipe-peak-wine", { opacity: 0 }, t5 + 0.01);
+
+        // MAXIMUM earned damped camera shake on the climax hit!
+        addShake(t5, 0.24, isPortrait ? 9.5 : 13, 2.8, 9);
+
+        // Blazing Cream -> Butter Yellow hero with chunky Hot Pink & Coral 3D extrusion + vibrant chroma split
+        master.set(boldEls, { color: PAL.cream, opacity: 1 }, t5);
+        master.to(boldEls, { color: PAL.butter, duration: 0.09, ease: "power2.out" }, t5 + 0.025);
+        master.set(ext1Els, { color: PAL.pink, opacity: 1, x: wordSize * 0.055, y: wordSize * 0.065 }, t5);
+        master.set(ext2Els, { color: PAL.coral, opacity: 0.92, x: wordSize * 0.105, y: wordSize * 0.12 }, t5);
+        master.set(chrAEls, { color: PAL.cream, opacity: 0.9, x: -wordSize * 0.15, y: -wordSize * 0.02 }, t5);
+        master.set(chrBEls, { color: PAL.pink, opacity: 0.85, x: wordSize * 0.16, y: wordSize * 0.02 }, t5);
+        master.to(chrAEls, { x: -wordSize * 0.035, y: 0, opacity: 0.55, duration: 0.22, ease: "elastic.out(1.2, 0.4)" }, t5 + 0.02);
+        master.to(chrBEls, { x: wordSize * 0.04, y: 0, opacity: 0.55, duration: 0.22, ease: "elastic.out(1.2, 0.4)" }, t5 + 0.02);
+
+        const peakHoldEnd = t5 + d5 * 0.46; // ~2.60s
+        const portalEnd = tL - d5 * 0.13;   // ~2.90s (leaves ~0.10s of pure calm breath before like you!)
+        const peakDur = peakHoldEnd - t5;
+        const portalDur = portalEnd - peakHoldEnd;
+
+        // Camera: explosive punch-in -> locks dead-center to dive straight through A
+        master.set("#cam-rig", { x: 0, y: 0, z: -240, rotationX: 0, rotationY: 0, rotationZ: -8 }, t5);
+        master.to("#cam-rig", {
+          z: 65, rotationZ: 2.5,
+          duration: peakDur * 0.45, ease: "power4.out",
+        }, t5);
+        master.to("#cam-rig", {
+          z: 145, rotationZ: 0,
+          duration: peakDur * 0.55, ease: "sine.inOut",
+        }, t5 + peakDur * 0.45);
+        master.to("#cam-rig", {
+          z: 260, rotationZ: 0,
+          duration: portalDur, ease: "power3.in",
+        }, peakHoldEnd);
+
+        // Word-level: massive pop detonation -> subtle triumphant double heartbeat pulse
+        master.set("#word-pose", {
+          x: 0, y: 0, scale: 1.92, scaleX: 1.24, scaleY: 0.78, skewX: 0, rotationZ: -4, opacity: 1,
+        }, t5);
+        master.to("#word-pose", {
+          scale: 1.66, scaleX: 1, scaleY: 1, rotationZ: 1.2,
+          duration: peakDur * 0.38, ease: "back.out(2.2)",
+        }, t5);
+        master.to("#word-pose", {
+          scale: 1.76, rotationZ: 0,
+          duration: peakDur * 0.30, ease: "power2.out",
+        }, t5 + peakDur * 0.38);
+        master.to("#word-pose", {
+          scale: 1.70,
+          duration: peakDur * 0.32, ease: "power2.inOut",
+        }, t5 + peakDur * 0.68);
+
+        // Proud convex pop-art arch (A towers at center!)
+        chars.forEach((c, i) => {
+          const distFromCenter = (i - 2.5) / 2.5;
+          const archY = (distFromCenter * distFromCenter) * wordSize * 0.14 - wordSize * 0.06;
+          const archRot = distFromCenter * 6.5;
+          master.to(c.el, {
+            x: trackX(i, -0.025),
+            y: archY,
+            z: (1 - Math.abs(distFromCenter)) * 28,
+            scaleX: 1,
+            scaleY: i === 2 ? 1.12 : 1.0,
+            rotationZ: archRot,
+            duration: peakDur * 0.36, ease: "back.out(2.8)",
+          }, t5);
+          // Subtle alive tremble on hold
+          master.to(c.el, {
+            y: archY + (i % 2 === 0 ? -wordSize * 0.045 : wordSize * 0.045),
+            rotationZ: archRot * 0.7,
+            duration: peakDur * 0.64, ease: "sine.inOut",
+          }, t5 + peakDur * 0.36);
+        });
+
+        // Spinning 24-ray climax sunburst
+        master.set("#prop-r6-sunburst", { opacity: 0.92, scale: sunburstScale * 0.65, rotation: 0 }, t5);
+        master.to("#prop-r6-sunburst", {
+          scale: sunburstScale * 1.18, rotation: 52,
+          duration: peakDur + portalDur, ease: "power1.out",
+        }, t5);
+
+        // 3 expanding shockwave rings
+        master.set("#prop-r6-rings", { opacity: 1 }, t5);
+        [0, 1, 2].forEach((idx) => {
+          const el = `#shock-${idx}`;
+          const delay = idx * 0.055;
+          master.fromTo(el,
+            { scale: 0.25, opacity: 0.95 },
+            { scale: (diag / 240) * 1.25, opacity: 0, duration: 0.38, ease: "power3.out" },
+            t5 + delay
+          );
+        });
+
+        // 4 hollow echo frames blasting outward like an anime zoom-burst
+        const echoColors6 = [PAL.cream, PAL.pink, PAL.butter, PAL.coral];
+        echoes.forEach((ec, idx) => {
+          master.set(ec, {
+            color: echoColors6[idx], opacity: 0.85,
+            x: 0, y: 0, z: -40 - idx * 60,
+            scale: 1.55, rotationZ: (idx % 2 === 0 ? -4 : 4),
+          }, t5);
+          master.to(ec, {
+            scale: 2.35 + idx * 0.45,
+            opacity: 0,
+            rotationZ: (idx % 2 === 0 ? -10 : 10),
+            duration: peakDur + 0.08,
+            ease: "power3.out",
+          }, t5 + idx * 0.02);
+        });
+
+        // 18 geometric sparks detonating radially outward
+        master.set("#prop-r6-sparks", { opacity: 1 }, t5);
+        const sparkRadius = Math.max(vw, vh) * 0.66;
+        sparkData.forEach((s) => {
+          const tx = Math.cos(s.angle) * sparkRadius * s.distFactor;
+          const ty = Math.sin(s.angle) * sparkRadius * s.distFactor;
+          master.fromTo(s.el,
+            { x: 0, y: 0, scale: 0.2, rotation: 0, opacity: 1 },
+            { x: tx, y: ty, scale: 1.25, rotation: s.spin, opacity: 0.9, duration: peakDur + portalDur * 0.65, ease: "power4.out" },
+            t5
+          );
+        });
+
+        // Foreground radial streak burst
+        fgBits.forEach((b) => {
+          master.fromTo(b.el,
+            { x: b.x * vw * 0.2, y: b.y * vh * 0.2, z: -120, scale: 0.3, opacity: 0.95 },
+            { x: b.x * vw * 1.9, y: b.y * vh * 1.9, z: 220, scale: 2.6, opacity: 0, duration: peakDur + 0.14, ease: "power3.out" },
+            t5
+          );
+        });
+
+        // THE A-PORTAL FLY-THROUGH (peakHoldEnd -> portalEnd)
+        // Outer letters fling outward off-screen while A (index 2) snaps dead-center
+        chars.forEach((c, i) => {
+          if (i === 2) {
+            master.to(c.el, {
+              x: -c.homeDx,
+              y: 0, z: 60,
+              rotationZ: 0, scaleX: 1.15, scaleY: 1.15,
+              duration: portalDur * 0.34, ease: "power3.inOut",
+            }, peakHoldEnd);
+          } else {
+            const dir = i < 2 ? -1 : 1;
+            const mult = Math.abs(i - 2);
+            master.to(c.el, {
+              x: dir * (vw * 0.55 + mult * wordSize * 0.9),
+              y: (i % 2 === 0 ? -1 : 1) * vh * 0.22,
+              z: 180,
+              rotationZ: dir * (28 + mult * 14),
+              opacity: 0,
+              duration: portalDur * 0.48, ease: "power3.in",
+            }, peakHoldEnd);
+          }
+        });
+
+        // Fade out hero chroma & extrude on A right as razor-sharp vector #portal-a-svg takes over!
+        const handoff = peakHoldEnd + portalDur * 0.22;
+        const aStartScale = Math.max(0.14, (wordSize * 1.72) / 429);
+        // Inner triangle incenter sits at (50%, 53%) with inradius ~34.5px at scale 1.
+        // Scale past diag/38.5 so the cream triangle comfortably swallows every viewport corner!
+        const aFlyScale = (diag / 52) * 1.35;
+
+        master.to([...ext1Els, ...ext2Els, ...chrAEls, ...chrBEls], { opacity: 0, duration: portalDur * 0.24, ease: "power2.in" }, peakHoldEnd);
+        master.set("#portal-a-svg", { scale: aStartScale, rotation: -2, opacity: 0, transformOrigin: "50% 53%" }, handoff - 0.01);
+        master.to("#portal-a-svg", { opacity: 1, duration: portalDur * 0.14, ease: "none" }, handoff);
+        master.to("#word-pose", { opacity: 0, duration: portalDur * 0.12, ease: "none" }, handoff + portalDur * 0.08);
+        master.to("#portal-a-svg", {
+          scale: aFlyScale,
+          rotation: 0,
+          duration: portalEnd - handoff,
+          ease: "power4.in",
+        }, handoff);
+
+        // Lock pure luminous cream canvas once the triangle fills >100% of frame
+        master.to("#bg-calm", { opacity: 1, duration: 0.035, ease: "none" }, portalEnd - 0.035);
+        master.set([
+          "#portal-a-svg", "#bg-peak", "#prop-r6-sunburst",
+          "#prop-r6-rings", "#prop-r6-sparks", "#prop-fg-group",
+        ], { opacity: 0 }, portalEnd + 0.005);
+
+        // =====================================================================
+        // THE BREATH (portalEnd -> tL) & PAYOFF: "like you." (tL -> END)
+        // =====================================================================
+        master.set("#like-you-stage", { opacity: 1 }, tL - 0.06);
+        master.to("#calm-blush", {
+          opacity: 1, scale: 1.0,
+          duration: d6 * 0.45, ease: "power2.out",
+        }, tL - 0.04);
+        master.to("#calm-blush", {
+          scale: 1.07, opacity: 0.88,
+          duration: d6 * 0.52, ease: "sine.inOut",
+        }, tL + d6 * 0.45);
+
+        // Camera decelerates smoothly into tender quiet rest near END - 0.35
+        master.to("#like-cam", {
+          scale: 1.0, y: 0, rotation: 0,
+          duration: Math.max(0.6, d6 * 0.80), ease: "power2.out",
+        }, tL);
+
+        // "like" floats up shyly right on tL (3.00s)
+        lyChars.slice(0, 4).forEach((el, i) => {
+          master.to(el, {
+            opacity: 1, y: 0, rotation: 0,
+            duration: 0.42, ease: "power3.out",
+          }, tL + i * 0.032);
+        });
+
+        // "you" follows a gentle half-beat later (3.18s)
+        const youStart = tL + Math.min(0.18, d6 * 0.12);
+        lyChars.slice(4, 7).forEach((el, i) => {
+          master.to(el, {
+            opacity: 1, y: 0, rotation: 0,
+            duration: 0.46, ease: "power3.out",
+          }, youStart + i * 0.036);
+        });
+
+        // Tiny bashful hot-pink period hops gently into place + single faint ripple
+        const dotTime = tL + Math.min(0.46, d6 * 0.25);
+        master.to("#ly-dot", {
+          opacity: 1, scale: 1, y: 0,
+          duration: 0.38, ease: "back.out(3.4)",
+        }, dotTime);
+        master.fromTo("#dot-ripple",
+          { scale: 0.35, opacity: 0.58 },
+          { scale: 3.1, opacity: 0, duration: 0.72, ease: "power2.out" },
+          dotTime + 0.04
+        );
+
+        // Delicate handwritten curved coral underline under "you"
+        master.to("#like-underline-path", {
+          strokeDashoffset: 0,
+          duration: 0.48, ease: "power2.out",
+        }, dotTime + 0.08);
+
+        // 4 microscopic delicate sparkles twinkle softly and drift upward
+        lySparkles.forEach((sp, i) => {
+          const st = dotTime + 0.06 + i * 0.09;
+          master.to(sp, {
+            opacity: 0.85, scale: 1, rotation: i % 2 === 0 ? 18 : -18, y: -5,
+            duration: 0.36, ease: "power2.out",
+          }, st);
+          master.to(sp, {
+            opacity: 0.25, scale: 0.7, y: -11,
+            duration: Math.max(0.25, END - st - 0.36), ease: "sine.inOut",
+          }, st + 0.36);
+        });
+
+        // Ensure master timeline always ends cleanly at exact END constant
+        master.set("#stage", { attr: { "data-end": "1" } }, END);
+
+        // Restore scrubber position after resize rebuild
+        master.time(Math.min(savedTime, END), false);
+      }
+
+      // -----------------------------------------------------------------------
+      // AUDIO ENGINE & CLOCK SYNC (Graceful autoplay fallback + cue offset)
+      // -----------------------------------------------------------------------
+      const audio = document.getElementById("song-audio");
+      const scrubber = document.getElementById("scrubber");
+      const timeReadout = document.getElementById("time-readout");
+      const btnReplay = document.getElementById("btn-replay");
+      const btnPlay = document.getElementById("btn-play");
+      const iconPlay = document.getElementById("icon-play");
+      const iconPause = document.getElementById("icon-pause");
+      const btnMute = document.getElementById("btn-mute");
+      const iconVol = document.getElementById("icon-vol");
+      const iconMute = document.getElementById("icon-mute");
+      const btnSync = document.getElementById("btn-sync");
+      const syncPopover = document.getElementById("sync-popover");
+      const syncVal = document.getElementById("sync-val");
+      const syncStatus = document.getElementById("sync-status");
+      const audioPrompt = document.getElementById("audio-prompt");
+
+      let isPlaying = false;
+      let isScrubbing = false;
+      let isMuted = false;
+      let audioUnlocked = false;
+      let audioFailed = false;
+      let audioStartOffset = AUDIO_START;
+      let pendingStartToken = 0;
+      let lastShownTime = "";
+
+      function setAudioVolume(v) {
+        try { audio.volume = Math.max(0, Math.min(1, v)); } catch (_) {}
+      }
+
+      function setStatus(txt) {
+        syncStatus.textContent = txt;
+      }
+
+      function updateIcons() {
+        iconPlay.style.display = isPlaying ? "none" : "block";
+        iconPause.style.display = isPlaying ? "block" : "none";
+        iconVol.style.display = isMuted ? "none" : "block";
+        iconMute.style.display = isMuted ? "block" : "none";
+      }
+
+      function updateReadout(t) {
+        const clamped = Math.max(0, Math.min(END, t));
+        if (!isScrubbing) scrubber.value = clamped.toFixed(3);
+        const s = `${clamped.toFixed(2)}s`;
+        if (s !== lastShownTime) {
+          timeReadout.textContent = s;
+          lastShownTime = s;
+        }
+      }
+
+      function seekAudioTo(t) {
+        if (audioFailed) return false;
+        try {
+          if (audio.readyState >= 1) {
+            const target = Math.max(0, audioStartOffset + t);
+            if (Math.abs(audio.currentTime - target) > 0.03) {
+              audio.currentTime = target;
+            }
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      function isAudioDriving() {
+        return !isMuted && !audioFailed && audioUnlocked && !audio.paused && !audio.ended && audio.readyState >= 2;
+      }
+
+      function finishPlayback() {
+        isPlaying = false;
+        pendingStartToken++;
+        master.pause(END);
+        try { audio.pause(); } catch (_) {}
+        updateIcons();
+        updateReadout(END);
+      }
+
+      function pausePlayback() {
+        isPlaying = false;
+        pendingStartToken++;
+        master.pause();
+        try { audio.pause(); } catch (_) {}
+        updateIcons();
+      }
+
+      function startPlayback(fromTime = 0, userGesture = false) {
+        let startT = Math.max(0, Math.min(END, fromTime));
+        if (startT >= END - 0.015) startT = 0;
+
+        pendingStartToken++;
+        const token = pendingStartToken;
+
+        isPlaying = true;
+        master.pause(startT);
+        updateIcons();
+        updateReadout(startT);
+
+        if (isMuted || audioFailed) {
+          master.play(startT);
+          return;
+        }
+
+        const beginAudioAndSync = () => {
+          if (token !== pendingStartToken || !isPlaying) return;
+          seekAudioTo(startT);
+          setAudioVolume(startT < 0.05 ? 0.25 : 1);
+          const p = audio.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              if (token !== pendingStartToken || !isPlaying) {
+                try { audio.pause(); } catch (_) {}
+                return;
+              }
+              audioUnlocked = true;
+              audioPrompt.classList.remove("visible");
+              setStatus("synced");
+              // Guard against browser starting at 0:00 before seeking to AUDIO_START
+              if (Math.abs(audio.currentTime - (audioStartOffset + startT)) > 0.5) {
+                seekAudioTo(startT);
+              }
+              const at = Math.max(0, Math.min(END, audio.currentTime - audioStartOffset));
+              master.play(Math.abs(at - startT) < 0.4 ? at : startT);
+            }).catch(() => {
+              if (token !== pendingStartToken || !isPlaying) return;
+              // Autoplay blocked: play visuals immediately on internal clock & show subtle prompt
+              audioUnlocked = false;
+              setStatus("tap for sound");
+              audioPrompt.classList.add("visible");
+              master.play(startT);
+            });
+          } else {
+            audioUnlocked = true;
+            audioPrompt.classList.remove("visible");
+            master.play(startT);
+          }
+        };
+
+        // If user clicked Replay/Play before audio metadata arrived, briefly wait (max 900ms) for crisp beat-1 lock
+        if (userGesture && audio.readyState < 2) {
+          setStatus("buffering…");
+          let settled = false;
+          const go = () => {
+            if (settled) return;
+            settled = true;
+            audio.removeEventListener("canplay", go);
+            clearTimeout(timer);
+            if (token === pendingStartToken && isPlaying) beginAudioAndSync();
+          };
+          audio.addEventListener("canplay", go, { once: true });
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            audio.removeEventListener("canplay", go);
+            if (token === pendingStartToken && isPlaying) {
+              master.play(startT);
+              beginAudioAndSync();
+            }
+          }, 900);
+          if (audio.readyState === 0) {
+            try { audio.load(); } catch (_) {}
+          }
+        } else {
+          beginAudioAndSync();
+        }
+      }
+
+      audio.addEventListener("loadedmetadata", () => {
+        if (!audioUnlocked && !isMuted) setStatus("ready");
+        seekAudioTo(master.time());
+      });
+      audio.addEventListener("canplay", () => {
+        if (!audioUnlocked && !isMuted) setStatus("ready");
+      });
+      audio.addEventListener("waiting", () => {
+        if (isPlaying && audioUnlocked && !isMuted) setStatus("buffering…");
+      });
+      audio.addEventListener("playing", () => {
+        if (isPlaying && !isMuted) setStatus("synced");
+      });
+      const markAudioOffline = () => {
+        audioFailed = true;
+        audioPrompt.classList.remove("visible");
+        setStatus("offline (visual only)");
+      };
+      audio.addEventListener("error", () => {
+        if (audio.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) markAudioOffline();
+      });
+      const audioSources = audio.querySelectorAll("source");
+      if (audioSources.length) {
+        audioSources[audioSources.length - 1].addEventListener("error", markAudioOffline);
+      }
+
+      // Single frame-sync tick (soft-locks master to audio clock when playing with audio)
+      gsap.ticker.add(() => {
+        if (isScrubbing) return;
+        if (isPlaying) {
+          if (isAudioDriving()) {
+            const at = audio.currentTime - audioStartOffset;
+            if (at < -0.5) {
+              seekAudioTo(master.time());
+              return;
+            }
+            if (at >= END) {
+              finishPlayback();
+              return;
+            }
+            if (at >= 0) {
+              // Gentle fade-in / fade-out envelope on the 5-second cut
+              if (at < 0.06) setAudioVolume(at / 0.06);
+              else if (at > END - 0.38) setAudioVolume((END - at) / 0.38);
+              else setAudioVolume(1);
+
+              if (Math.abs(at - master.time()) > 0.032) {
+                master.time(at, false);
+              }
+              if (master.paused()) master.play();
+            }
+          } else if (master.time() >= END - 0.002) {
+            finishPlayback();
+            return;
+          }
+        }
+        updateReadout(master.time());
+      });
+
+      // -----------------------------------------------------------------------
+      // UI EVENTS
+      // -----------------------------------------------------------------------
+      btnReplay.addEventListener("click", () => {
+        isMuted = false;
+        updateIcons();
+        startPlayback(0, true);
+      });
+
+      audioPrompt.addEventListener("click", () => {
+        isMuted = false;
+        audioPrompt.classList.remove("visible");
+        updateIcons();
+        startPlayback(0, true);
+      });
+
+      // Allow tapping the stage while sound prompt is visible to immediately replay with audio
+      document.getElementById("stage").addEventListener("click", () => {
+        if (audioPrompt.classList.contains("visible")) {
+          audioPrompt.click();
+        }
+      });
+
+      btnPlay.addEventListener("click", () => {
+        if (isPlaying) {
+          pausePlayback();
+        } else {
+          const t = master.time() >= END - 0.02 ? 0 : master.time();
+          startPlayback(t, true);
+        }
+      });
+
+      btnMute.addEventListener("click", () => {
+        isMuted = !isMuted;
+        audio.muted = isMuted;
+        updateIcons();
+        if (isMuted) {
+          try { audio.pause(); } catch (_) {}
+          audioPrompt.classList.remove("visible");
+          setStatus("muted");
+        } else if (isPlaying) {
+          startPlayback(master.time(), true);
+        } else {
+          setStatus(audio.readyState >= 2 ? "ready" : "loading");
+        }
+      });
+
+      btnSync.addEventListener("click", () => {
+        const open = syncPopover.classList.toggle("open");
+        btnSync.classList.toggle("active", open);
+      });
+
+      function nudgeSync(delta) {
+        audioStartOffset = Math.max(0, Math.round((audioStartOffset + delta) * 100) / 100);
+        syncVal.textContent = `${audioStartOffset.toFixed(2)}s`;
+        if (isPlaying) startPlayback(0, true);
+        else seekAudioTo(master.time());
+      }
+      document.getElementById("sync-minus").addEventListener("click", () => nudgeSync(-0.05));
+      document.getElementById("sync-plus").addEventListener("click", () => nudgeSync(0.05));
+      syncVal.textContent = `${audioStartOffset.toFixed(2)}s`;
+
+      // Debug scrubber (deterministic pause & scrub)
+      scrubber.addEventListener("pointerdown", () => {
+        isScrubbing = true;
+        if (isPlaying) pausePlayback();
+      });
+      scrubber.addEventListener("input", () => {
+        isScrubbing = true;
+        if (isPlaying) pausePlayback();
+        const t = parseFloat(scrubber.value) || 0;
+        master.pause(t);
+        updateReadout(t);
+      });
+      const endScrub = () => {
+        if (!isScrubbing) return;
+        isScrubbing = false;
+        seekAudioTo(master.time());
+      };
+      scrubber.addEventListener("pointerup", endScrub);
+      scrubber.addEventListener("change", endScrub);
+
+      // Keyboard shortcuts for fast review & scrubbing
+      window.addEventListener("keydown", (e) => {
+        if (e.target && e.target.tagName === "INPUT") return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          btnPlay.click();
+        } else if (e.key === "r" || e.key === "R") {
+          btnReplay.click();
+        } else if (e.key === "m" || e.key === "M") {
+          btnMute.click();
+        } else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+          e.preventDefault();
+          if (isPlaying) pausePlayback();
+          const dir = e.code === "ArrowRight" ? 1 : -1;
+          const next = Math.max(0, Math.min(END, master.time() + dir * (e.shiftKey ? 0.01 : 0.05)));
+          master.pause(next);
+          seekAudioTo(next);
+          updateReadout(next);
+        }
+      });
+
+      // Responsive rebuild on resize / orientation change
+      let resizeTimer = 0;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const wasPlaying = isPlaying;
+          buildTimeline();
+          if (wasPlaying) master.play();
+        }, 120);
+      });
+
+      // Build & kick off automatically on load (unlocks audio if allowed, else prompts cleanly)
+      const isEmbed = new URLSearchParams(location.search).get("embed") === "1";
+      if (isEmbed) {
+        const st = document.createElement("style");
+        st.textContent = "#audio-prompt, .hud-wrap { display: none !important; }";
+        document.head.appendChild(st);
+        audio.muted = true;
+        buildTimeline();
+        master.pause(0);
+        window.addEventListener("message", (e) => {
+          if (e.data && e.data.type === "setTime" && master) {
+            master.pause(Math.max(0, Math.min(END, e.data.t)));
+          }
+        });
+      } else {
+        buildTimeline();
+        startPlayback(0, false);
+      }
+    });
+  </script>
+</body>
+</html>

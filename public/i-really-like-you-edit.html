@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>I Really Like You — Full Connected Edit</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #16020A;
+      color: #FFF3E0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      background: #16020A;
+      overflow: hidden;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .layer.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ================= INTRO BRIDGE: "But I need to tell you something" ================= */
+    #bridge-intro {
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 50%, #240412 0%, #120208 68%, #0B0105 100%);
+    }
+    .intro-inner {
+      text-align: center;
+      max-width: 680px;
+    }
+    .intro-line {
+      font-family: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+      font-size: clamp(1.35rem, 4.4vw, 2.5rem);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: rgba(255, 243, 224, 0.92);
+      line-height: 1.35;
+      opacity: 0;
+    }
+    .intro-dot {
+      width: 6px;
+      height: 6px;
+      margin: 22px auto 0;
+      border-radius: 50%;
+      background: #FFD84D;
+      opacity: 0;
+    }
+
+    /* ================= MID BRIDGE: "Oh, did I say too much? / I'm so in my head / When we're out of touch" ================= */
+    #bridge-mid {
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background: radial-gradient(ellipse 90% 80% at 50% 52%, #3A0A1E 0%, #210410 58%, #120208 100%);
+      overflow: hidden;
+    }
+    .mid-glow {
+      position: absolute;
+      width: 72vmin;
+      height: 72vmin;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 46, 126, 0.24) 0%, rgba(255, 107, 91, 0.08) 48%, transparent 72%);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .mid-ring {
+      position: absolute;
+      width: 56vmin;
+      height: 56vmin;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 243, 224, 0.16);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .mid-ring.r2 {
+      width: 38vmin;
+      height: 38vmin;
+      border-color: rgba(255, 216, 77, 0.22);
+    }
+    .mid-scene {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .mid-say {
+      font-family: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.6rem, 5.4vw, 3.3rem);
+      font-weight: 500;
+      color: #FFF3E0;
+      opacity: 0;
+    }
+    .mid-say em {
+      font-style: normal;
+      color: #FF7DB0;
+    }
+    .mid-head {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: clamp(1.5rem, 5.2vw, 3.1rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #FFF3E0;
+      opacity: 0;
+    }
+    .mid-head span {
+      display: inline-block;
+      color: #FFD84D;
+    }
+    .mid-touch-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .mid-touch {
+      font-family: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+      font-size: clamp(1.5rem, 5vw, 3rem);
+      font-weight: 500;
+      color: #FFF3E0;
+      opacity: 0;
+    }
+    .mid-split-line {
+      width: min(260px, 60vw);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #FF2E7E, #FFD84D, transparent);
+      opacity: 0;
+      transform: scaleX(0);
+    }
+    .mid-flash {
+      position: absolute;
+      inset: 0;
+      background: #FFF3E0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ================= TAP OVERLAY & HUD ================= */
+    #tap-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      background: rgba(22, 2, 10, 0.58);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      cursor: pointer;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    #tap-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .tap-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: rgba(255, 243, 224, 0.96);
+      color: #3A0A1E;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .tap-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FF2E7E;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.9); opacity: 0.7; }
+      50% { transform: scale(1.3); opacity: 1; }
+    }
+
+    .hud-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 50;
+      width: min(640px, calc(100vw - 24px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .sync-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(22, 2, 10, 0.86);
+      border: 1px solid rgba(255, 243, 224, 0.16);
+      font-size: 12px;
+      backdrop-filter: blur(10px);
+    }
+    .sync-bar.open { display: flex; }
+    .sync-bar button {
+      background: rgba(255, 243, 224, 0.12);
+      color: #FFF3E0;
+      border: 0;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .hud {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(22, 2, 10, 0.8);
+      border: 1px solid rgba(255, 243, 224, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 0;
+      background: rgba(255, 243, 224, 0.12);
+      color: #FFF3E0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .hud-btn:hover { background: rgba(255, 243, 224, 0.22); }
+    .hud-btn.active { background: #FF2E7E; color: #FFF3E0; }
+    .scrub-wrap {
+      position: relative;
+      flex: 1;
+      height: 24px;
+      display: flex;
+      align-items: center;
+    }
+    #scrubber {
+      width: 100%;
+      accent-color: #FF2E7E;
+      cursor: pointer;
+    }
+    .part-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 216, 77, 0.18);
+      color: #FFD84D;
+      white-space: nowrap;
+    }
+    #time-readout {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      opacity: 0.82;
+      min-width: 44px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <!-- Intro Bridge: "But I need to tell you something" (calm before the storm) -->
+    <section id="bridge-intro" class="layer active" aria-label="Intro">
+      <div class="intro-inner">
+        <p class="intro-line">But I need to tell you something</p>
+        <div class="intro-dot"></div>
+      </div>
+    </section>
+
+    <!-- Chorus 1: Style 1 (Part 1 + Part 2) -->
+    <iframe id="frame-c1a" class="layer" src="/edits/part1.html?embed=1" title="Chorus 1 Part 1"></iframe>
+    <iframe id="frame-c1b" class="layer" src="/edits/part2.html?embed=1" title="Chorus 1 Part 2"></iframe>
+
+    <!-- Chorus 2: Style 2 (Liquid Morph) -->
+    <iframe id="frame-c2" class="layer" src="/edits/style2.html?embed=1" title="Chorus 2 Style 2"></iframe>
+
+    <!-- Mid Bridge: "Oh, did I say too much? / I'm so in my head / When we're out of touch" -->
+    <section id="bridge-mid" class="layer" aria-label="Bridge">
+      <div class="mid-glow"></div>
+      <div class="mid-ring r1"></div>
+      <div class="mid-ring r2"></div>
+      <div class="mid-scene">
+        <p class="mid-say">Oh, did I say <em>too much?</em></p>
+      </div>
+      <div class="mid-scene">
+        <p class="mid-head">I'm so <span>in my head</span></p>
+      </div>
+      <div class="mid-scene">
+        <div class="mid-touch-wrap">
+          <p class="mid-touch">When we're out of touch</p>
+          <div class="mid-split-line"></div>
+        </div>
+      </div>
+      <div class="mid-flash"></div>
+    </section>
+
+    <!-- Chorus 3: Style 3 (Kinetic Edit) -->
+    <iframe id="frame-c3" class="layer" src="/edits/style3.html?embed=1" title="Chorus 3 Style 3"></iframe>
+  </main>
+
+  <div id="tap-overlay" role="button" tabindex="0" aria-label="Tap to play full connected edit">
+    <div class="tap-pill">
+      <span class="tap-dot"></span>
+      <span>Tap to play full edit</span>
+    </div>
+  </div>
+
+  <div class="hud-wrap">
+    <div class="sync-bar" id="sync-bar">
+      <span style="opacity:0.7">Audio start:</span>
+      <button type="button" id="cue-minus">-0.05s</button>
+      <strong id="cue-val">35.80s</strong>
+      <button type="button" id="cue-plus">+0.05s</button>
+    </div>
+    <div class="hud">
+      <button type="button" class="hud-btn" id="btn-replay" title="Replay (R)">Replay</button>
+      <button type="button" class="hud-btn" id="btn-play" title="Play / Pause (Space)">Pause</button>
+      <span class="part-badge" id="part-badge">Intro</span>
+      <div class="scrub-wrap">
+        <input id="scrubber" type="range" min="0" max="36.70" step="0.01" value="0" aria-label="Scrub full edit" />
+      </div>
+      <span id="time-readout">0.00s</span>
+      <button type="button" class="hud-btn" id="btn-mute" title="Mute (M)">Sound</button>
+      <button type="button" class="hud-btn" id="btn-sync" title="Audio cue offset">Cue</button>
+    </div>
+  </div>
+
+  <audio id="song-audio" src="/audio/i-really-like-you.mpeg" preload="auto" playsinline></audio>
+
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      // Song timestamps in /audio/i-really-like-you.mpeg:
+      // 35.80 -> 39.95 : Intro Bridge ("But I need to tell you something")
+      // 39.95 -> 44.05 : Chorus 1 Part 1 ("I really really... like you")
+      // 44.05 -> 47.90 : Chorus 1 Part 2 ("And I want you. Do you want me? Do you want me too?")
+      // 47.90 -> 55.90 : Chorus 2 Style 2 (Liquid Morph)
+      // 55.90 -> 63.50 : Mid Bridge ("Oh, did I say too much? / I'm so in my head / When we're out of touch")
+      // 63.50 -> 72.50 : Chorus 3 Style 3 (Kinetic Edit)
+      let audioStart = 35.80;
+
+      const T_C1A = 4.15;   // 39.95 - 35.80
+      const T_C1B = 8.25;   // 44.05 - 35.80
+      const T_C2  = 12.10;  // 47.90 - 35.80
+      const T_MID = 20.10;  // 55.90 - 35.80
+      const T_C3  = 27.70;  // 63.50 - 35.80
+      const TOTAL_DUR = 36.70; // 72.50 - 35.80
+
+      const layers = {
+        intro: document.getElementById("bridge-intro"),
+        c1a: document.getElementById("frame-c1a"),
+        c1b: document.getElementById("frame-c1b"),
+        c2: document.getElementById("frame-c2"),
+        mid: document.getElementById("bridge-mid"),
+        c3: document.getElementById("frame-c3"),
+      };
+
+      const audio = document.getElementById("song-audio");
+      const tapOverlay = document.getElementById("tap-overlay");
+      const scrubber = document.getElementById("scrubber");
+      const readout = document.getElementById("time-readout");
+      const partBadge = document.getElementById("part-badge");
+      const btnPlay = document.getElementById("btn-play");
+      const btnReplay = document.getElementById("btn-replay");
+      const btnMute = document.getElementById("btn-mute");
+      const btnSync = document.getElementById("btn-sync");
+      const syncBar = document.getElementById("sync-bar");
+      const cueVal = document.getElementById("cue-val");
+
+      // Deterministic GSAP timelines for the two bridge scenes
+      const tlIntro = gsap.timeline({ paused: true });
+      tlIntro
+        .fromTo(".intro-line", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 1.1, ease: "power2.out" }, 0.25)
+        .to(".intro-line", { letterSpacing: "0.05em", duration: 2.3, ease: "sine.inOut" }, 1.2)
+        .fromTo(".intro-dot", { opacity: 0, scale: 0.4 }, { opacity: 0.85, scale: 1, duration: 0.5, ease: "power2.out" }, 2.6)
+        .to(".intro-line", { opacity: 0, scale: 0.96, duration: 0.35, ease: "power2.in" }, T_C1A - 0.38)
+        .to(".intro-dot", { scale: 2.2, opacity: 0, duration: 0.25, ease: "power2.in" }, T_C1A - 0.25);
+
+      const tlMid = gsap.timeline({ paused: true });
+      const midDur = T_C3 - T_MID; // 7.60s
+      tlMid
+        // 0.00 -> 2.40: "Oh, did I say too much?"
+        .fromTo(".mid-glow", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power2.out" }, 0)
+        .fromTo(".mid-say", { opacity: 0, y: 14, scale: 0.95 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out" }, 0.08)
+        .to(".mid-say", { opacity: 0, y: -12, duration: 0.35, ease: "power2.in" }, 2.05)
+        // 2.40 -> 4.90: "I'm so in my head"
+        .fromTo(".mid-ring.r1", { opacity: 0, scale: 1.35 }, { opacity: 0.9, scale: 0.92, duration: 2.3, ease: "sine.inOut" }, 2.35)
+        .fromTo(".mid-ring.r2", { opacity: 0, scale: 1.5 }, { opacity: 0.8, scale: 0.78, duration: 2.3, ease: "sine.inOut" }, 2.45)
+        .fromTo(".mid-head", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" }, 2.4)
+        .to(".mid-head", { opacity: 0, scale: 0.9, duration: 0.32, ease: "power2.in" }, 4.58)
+        .to([".mid-ring.r1", ".mid-ring.r2"], { opacity: 0, duration: 0.3 }, 4.6)
+        // 4.90 -> 7.60: "When we're out of touch"
+        .fromTo(".mid-touch", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 4.9)
+        .fromTo(".mid-split-line", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.9, ease: "expo.out" }, 5.1)
+        .to(".mid-touch", { letterSpacing: "0.06em", duration: 1.8, ease: "sine.inOut" }, 5.4)
+        .to(".mid-touch", { opacity: 0, scale: 1.06, duration: 0.22, ease: "power3.in" }, midDur - 0.25)
+        .to(".mid-split-line", { scaleX: 0, opacity: 0, duration: 0.2, ease: "power2.in" }, midDur - 0.25)
+        .fromTo(".mid-flash", { opacity: 0 }, { opacity: 0.85, duration: 0.08, ease: "power2.in" }, midDur - 0.09)
+        .to(".mid-flash", { opacity: 0, duration: 0.05 }, midDur - 0.01);
+
+      let currentT = 0;
+      let isPlaying = false;
+      let isMuted = false;
+      let isScrubbing = false;
+      let rafId = 0;
+      let lastWall = 0;
+      let activeKey = "intro";
+
+      function setActiveLayer(key, label) {
+        if (activeKey === key) return;
+        layers[activeKey].classList.remove("active");
+        layers[key].classList.add("active");
+        activeKey = key;
+        partBadge.textContent = label;
+      }
+
+      function sendTime(frame, t) {
+        try {
+          frame.contentWindow?.postMessage({ type: "setTime", t }, "*");
+        } catch {}
+      }
+
+      function applyTime(t) {
+        currentT = Math.max(0, Math.min(TOTAL_DUR, t));
+        if (currentT < T_C1A) {
+          setActiveLayer("intro", "Intro");
+          tlIntro.pause(currentT, false);
+        } else if (currentT < T_C1B) {
+          setActiveLayer("c1a", "Chorus 1");
+          sendTime(layers.c1a, currentT - T_C1A);
+        } else if (currentT < T_C2) {
+          setActiveLayer("c1b", "Chorus 1");
+          sendTime(layers.c1b, currentT - T_C1B);
+        } else if (currentT < T_MID) {
+          setActiveLayer("c2", "Chorus 2");
+          sendTime(layers.c2, currentT - T_C2);
+        } else if (currentT < T_C3) {
+          setActiveLayer("mid", "Bridge");
+          tlMid.pause(currentT - T_MID, false);
+        } else {
+          setActiveLayer("c3", "Chorus 3");
+          sendTime(layers.c3, currentT - T_C3);
+        }
+        if (!isScrubbing) scrubber.value = currentT.toFixed(2);
+        readout.textContent = `${currentT.toFixed(2)}s`;
+      }
+
+      function tick(now) {
+        if (!isPlaying) return;
+        rafId = requestAnimationFrame(tick);
+
+        if (!isMuted && !audio.paused && audio.readyState >= 2) {
+          const audioT = audio.currentTime - audioStart;
+          if (audioT >= TOTAL_DUR) {
+            applyTime(TOTAL_DUR);
+            pause(true);
+            return;
+          }
+          if (audioT >= -0.05) applyTime(Math.max(0, audioT));
+        } else {
+          const dt = Math.min(0.05, (now - lastWall) / 1000);
+          const next = currentT + dt;
+          if (next >= TOTAL_DUR) {
+            applyTime(TOTAL_DUR);
+            pause(true);
+            return;
+          }
+          applyTime(next);
+        }
+        lastWall = now;
+      }
+
+      async function playFrom(t) {
+        cancelAnimationFrame(rafId);
+        applyTime(t);
+        audio.muted = isMuted;
+        if (!isMuted) {
+          try {
+            audio.currentTime = audioStart + currentT;
+            await audio.play();
+            tapOverlay.classList.add("hidden");
+          } catch {
+            tapOverlay.classList.remove("hidden");
+            isPlaying = false;
+            btnPlay.textContent = "Play";
+            return;
+          }
+        }
+        isPlaying = true;
+        btnPlay.textContent = "Pause";
+        lastWall = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function pause(atEnd = false) {
+        isPlaying = false;
+        cancelAnimationFrame(rafId);
+        try { audio.pause(); } catch {}
+        btnPlay.textContent = atEnd ? "Replay" : "Play";
+      }
+
+      tapOverlay.addEventListener("click", () => {
+        tapOverlay.classList.add("hidden");
+        playFrom(currentT >= TOTAL_DUR - 0.05 ? 0 : currentT);
+      });
+
+      btnReplay.addEventListener("click", () => playFrom(0));
+      btnPlay.addEventListener("click", () => {
+        if (isPlaying) pause(false);
+        else playFrom(currentT >= TOTAL_DUR - 0.05 ? 0 : currentT);
+      });
+
+      btnMute.addEventListener("click", () => {
+        isMuted = !isMuted;
+        audio.muted = isMuted;
+        btnMute.textContent = isMuted ? "Muted" : "Sound";
+        btnMute.classList.toggle("active", isMuted);
+        if (isMuted) {
+          try { audio.pause(); } catch {}
+        } else if (isPlaying) {
+          playFrom(currentT);
+        }
+      });
+
+      btnSync.addEventListener("click", () => {
+        const open = syncBar.classList.toggle("open");
+        btnSync.classList.toggle("active", open);
+      });
+
+      function nudgeCue(delta) {
+        audioStart = Math.max(0, Math.round((audioStart + delta) * 100) / 100);
+        cueVal.textContent = `${audioStart.toFixed(2)}s`;
+        playFrom(0);
+      }
+      document.getElementById("cue-minus").addEventListener("click", () => nudgeCue(-0.05));
+      document.getElementById("cue-plus").addEventListener("click", () => nudgeCue(0.05));
+
+      scrubber.addEventListener("pointerdown", () => {
+        isScrubbing = true;
+        if (isPlaying) pause(false);
+      });
+      scrubber.addEventListener("input", () => {
+        applyTime(parseFloat(scrubber.value) || 0);
+      });
+      scrubber.addEventListener("pointerup", () => {
+        isScrubbing = false;
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space") { e.preventDefault(); btnPlay.click(); }
+        else if (e.key === "r" || e.key === "R") btnReplay.click();
+        else if (e.key === "m" || e.key === "M") btnMute.click();
+      });
+
+      // Keep frames synced on load
+      layers.c1a.addEventListener("load", () => { if (activeKey === "c1a") sendTime(layers.c1a, currentT - T_C1A); });
+      layers.c1b.addEventListener("load", () => { if (activeKey === "c1b") sendTime(layers.c1b, currentT - T_C1B); });
+      layers.c2.addEventListener("load", () => { if (activeKey === "c2") sendTime(layers.c2, currentT - T_C2); });
+      layers.c3.addEventListener("load", () => { if (activeKey === "c3") sendTime(layers.c3, currentT - T_C3); });
+
+      playFrom(0);
+    });
+  </script>
+</body>
+</html>
