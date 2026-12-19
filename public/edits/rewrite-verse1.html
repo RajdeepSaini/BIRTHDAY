@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rewrite the Stars · Verse 1</title>
+
+<script>
+/* =====================================================================
+   CONFIG — fill these in
+   All times are seconds in the AUDIO FILE (absolute audio.currentTime).
+   ===================================================================== */
+const AUDIO_SRC = "../audio/rewrite-the-stars.mpeg";
+const REFERENCE_IMAGE = "../assets/reference-hands.jpg";
+
+const LYRICS = [
+  { text: "You know I want you", start: 0.46, end: 4.30 },
+  { text: "It's not a secret I try to hide", start: 4.42, end: 8.20 },
+  { text: "I know you want me", start: 8.36, end: 11.70 },
+  { text: "So don't keep saying our hands are tied", start: 11.83, end: 15.70 },
+  { text: "You claim it's not in the cards", start: 15.92, end: 17.85 },
+  { text: "And fate is pulling you miles away", start: 17.94, end: 20.80 },
+  { text: "And out of reach from me", start: 20.90, end: 23.45 },
+  { text: "But you're here in my heart", start: 23.60, end: 25.40 },
+  { text: "So who can stop me if I decide that you're my destiny?", start: 25.51, end: 33.40 },
+];
+
+// Words that get the subtle emphasis (scale 1.08 + opacity pulse)
+const EMPHASIS_WORDS = ["want", "tied"];
+
+const CUES = {
+  handAEnter:  0.46,  // "You know I want you"
+  handBEnter:  8.36,  // "I know you want me"
+  stringWrap:  11.83, // "So don't keep saying our hands are tied"
+  flipToBlack: 25.51, // "So who can stop me if I decide that you're my destiny?"
+  sceneEnd:    33.92  // exact handoff to Chorus
+};
+const AUDIO_START = 0.0; // where verse 1 begins in the file (seconds)
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+<style>
+  :root{
+    --ink: 10,10,10;
+    --ui: 20,20,20;
+    --uibg: 251,250,247;
+    --lyric-alpha: .32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#fbfaf7}
+  body{
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    color: rgb(var(--ui));
+    user-select:none; -webkit-user-select:none;
+  }
+  #stage{position:fixed;inset:0;overflow:hidden}
+  .layer{position:absolute;inset:0;pointer-events:none}
+  #bg{z-index:1;background:#fbfaf7}
+  #lyrics{z-index:2}
+  #svgBack{z-index:3;width:100%;height:100%;overflow:visible}
+  #hands{z-index:4}
+  #handFx{z-index:5;width:100%;height:100%}
+  #svgFront{z-index:6;width:100%;height:100%;overflow:visible}
+  #fx{z-index:7;width:100%;height:100%}
+  #grain{z-index:8;inset:-25%;background-repeat:repeat;opacity:.9;will-change:transform}
+  #vignette{z-index:8;will-change:transform}
+  #fade{z-index:9;opacity:0;background:#050506}
+
+  .hand{position:absolute;left:0;top:0;will-change:transform;visibility:hidden}
+  .hand canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+  .hand canvas.light{opacity:0;will-change:opacity}
+
+  .line{
+    position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    width:min(90vw,1500px);
+    text-align:center;
+    font-family:"Fraunces", Georgia, serif;
+    font-optical-sizing:auto;
+    font-variation-settings:"opsz" 144;
+    font-weight:300;
+    font-size:clamp(2.3rem, 6.6vw, 7.6rem);
+    line-height:1.06;
+    letter-spacing:-0.015em;
+    color:rgba(var(--ink), var(--lyric-alpha));
+    text-wrap:balance;
+  }
+  @media (max-aspect-ratio: 1/1){
+    .line{
+      top:22%;
+      width:min(88vw, 560px);
+      font-size:clamp(1.7rem, 7vw, 3.1rem);
+    }
+  }
+  .w{display:inline-block;position:relative;opacity:0;will-change:transform,opacity,filter;transform-origin:50% 60%}
+  .w .hot{position:absolute;left:0;top:0;color:rgba(var(--ink),1);opacity:0;pointer-events:none}
+
+  /* ---------- UI ---------- */
+  #ui{
+    position:fixed;z-index:30;
+    right:max(18px, env(safe-area-inset-right));
+    bottom:max(18px, env(safe-area-inset-bottom));
+    display:flex;gap:10px;transition:opacity .8s ease;
+  }
+  #ui.idle{opacity:0}
+  .ui-btn{
+    width:40px;height:40px;border-radius:50%;
+    border:1px solid rgba(var(--ui),.2);
+    background:rgba(var(--uibg),.28);
+    color:rgb(var(--ui));
+    display:grid;place-items:center;cursor:pointer;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    transition:transform .35s cubic-bezier(.2,.8,.2,1), border-color .4s, background .6s, color .6s;
+    outline:none;
+  }
+  .ui-btn:hover{transform:translateY(-2px);border-color:rgba(var(--ui),.45)}
+  .ui-btn:focus-visible{border-color:#d7263d}
+  .ui-btn svg{width:16px;height:16px;display:block}
+  #themeBtn svg{transition:transform .6s cubic-bezier(.6,0,.2,1)}
+  #themeBtn.dark svg{transform:rotate(180deg)}
+
+  .overlay{
+    position:fixed;inset:0;z-index:40;display:grid;place-items:center;
+    transition:opacity .9s ease, visibility .9s;
+    color:rgb(var(--ui));
+  }
+  .overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+  #intro{background:radial-gradient(ellipse at center, rgba(var(--uibg),.0) 0%, rgba(var(--uibg),.55) 100%)}
+  .ov-inner{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px}
+  .eyebrow{font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:300;font-size:clamp(.95rem,1.6vw,1.15rem);opacity:.6;letter-spacing:.01em}
+  .title{font-family:"Fraunces",Georgia,serif;font-weight:300;font-variation-settings:"opsz" 144;font-size:clamp(2.4rem,6vw,4.6rem);letter-spacing:-0.02em;line-height:1}
+  .thread{width:64px;height:1.5px;background:#d7263d;border-radius:2px;opacity:.85;margin:6px 0 2px}
+  .sub{font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;opacity:.5}
+  .play{
+    margin-top:18px;width:86px;height:86px;border-radius:50%;
+    border:1px solid rgba(var(--ui),.28);background:transparent;color:rgb(var(--ui));
+    display:grid;place-items:center;cursor:pointer;
+    transition:transform .5s cubic-bezier(.2,.8,.2,1), border-color .4s, opacity .4s;
+  }
+  .play:hover:not(:disabled){transform:scale(1.05);border-color:#d7263d}
+  .play:disabled{opacity:.25;cursor:wait}
+  .play svg{width:22px;height:22px;margin-left:4px}
+  .replay{
+    margin-top:10px;padding:12px 26px;border-radius:999px;border:1px solid rgba(var(--ui),.3);
+    background:transparent;color:rgb(var(--ui));cursor:pointer;font-size:.78rem;letter-spacing:.28em;text-transform:uppercase;
+    transition:border-color .4s, transform .4s;
+  }
+  .replay:hover{border-color:#d7263d;transform:translateY(-1px)}
+  #status{font-size:.75rem;opacity:.55;min-height:1.2em;max-width:520px;line-height:1.5}
+  .hint{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;opacity:.35;margin-top:8px}
+
+  /* ---------- dev ---------- */
+  #hud{
+    position:fixed;left:12px;top:12px;z-index:50;display:none;
+    font:11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color:#fff;background:rgba(0,0,0,.62);padding:8px 10px;border-radius:6px;white-space:pre;pointer-events:none;
+  }
+  #hud.on{display:block}
+  #tapBanner{
+    position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:50;display:none;
+    font:12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color:#fff;background:rgba(215,38,61,.92);padding:8px 14px;border-radius:8px;max-width:92vw;text-align:center;
+    box-shadow:0 6px 24px rgba(0,0,0,.2);
+  }
+  #tapBanner.on{display:block}
+  #tapOut{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;display:none;
+    width:min(640px,92vw);background:#111;color:#eee;border-radius:12px;padding:16px;
+    font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;box-shadow:0 20px 60px rgba(0,0,0,.4);
+  }
+  #tapOut.on{display:block}
+  #tapOut textarea{width:100%;height:300px;background:#000;color:#9fe3a8;border:1px solid #333;border-radius:8px;padding:10px;font:inherit;resize:vertical;user-select:text;-webkit-user-select:text}
+  #tapOut .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+  #tapOut button{background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+  #tapOut button:hover{border-color:#d7263d}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div id="lyrics" class="layer"></div>
+  <svg id="svgBack" class="layer" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="hands" class="layer"></div>
+  <canvas id="handFx" class="layer"></canvas>
+  <svg id="svgFront" class="layer" xmlns="http://www.w3.org/2000/svg"></svg>
+  <canvas id="fx" class="layer"></canvas>
+  <div id="grain" class="layer"></div>
+  <div id="vignette" class="layer"></div>
+  <div id="fade" class="layer"></div>
+</div>
+
+<div id="intro" class="overlay">
+  <div class="ov-inner">
+    <div class="eyebrow">for you, across every mile</div>
+    <div class="title">Rewrite the Stars</div>
+    <div class="thread"></div>
+    <div class="sub">verse one</div>
+    <button id="playBtn" class="play" disabled aria-label="Play">
+      <svg viewBox="0 0 24 24"><path d="M6 4.5v15l13-7.5z" fill="currentColor"/></svg>
+    </button>
+    <div id="status">preparing the hands…</div>
+    <div class="hint">headphones on · H hud · T tap timing · Esc stop</div>
+  </div>
+</div>
+
+<div id="outro" class="overlay hidden">
+  <div class="ov-inner">
+    <div class="eyebrow" style="opacity:.75">two stars, one string</div>
+    <button id="replayBtn" class="replay">Replay</button>
+  </div>
+</div>
+
+<div id="ui">
+  <button id="pauseBtn" class="ui-btn" aria-label="Pause / play" title="Pause / play (Space)">
+    <svg viewBox="0 0 24 24" id="pauseIcon"><rect x="7" y="5" width="3.2" height="14" rx="1" fill="currentColor"/><rect x="13.8" y="5" width="3.2" height="14" rx="1" fill="currentColor"/></svg>
+  </button>
+  <button id="restartBtn" class="ui-btn" aria-label="Restart" title="Restart">
+    <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 4.2v4.3h4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button id="themeBtn" class="ui-btn" aria-label="Toggle light / dark" title="Dark-on-light / light-on-dark">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+  </button>
+</div>
+
+<div id="hud"></div>
+<div id="tapBanner"></div>
+<div id="tapOut">
+  <div style="margin-bottom:8px;opacity:.8">Tap timing result — paste over LYRICS in the config (also printed to the console):</div>
+  <textarea id="tapText" spellcheck="false"></textarea>
+  <div class="row"><button id="tapCopy">Copy</button><button id="tapClose">Close</button></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ===================================================================
+   Utilities
+   =================================================================== */
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const DEG = Math.PI / 180, TAU = Math.PI * 2;
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const noise = (t, s) => Math.sin(t * 0.71 + s) * 0.5 + Math.sin(t * 1.13 + s * 1.9) * 0.3 + Math.sin(t * 1.77 + s * 3.1) * 0.2;
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const WHITE = [251, 250, 247], BLACK = [5, 5, 6];
+const mixC = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const rgb = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const RED = '#d7263d', RED_BACK = '#9c1a2b';
+const BIN_T = 200, RAMP_LO = 80, RAMP_HI = 240;
+
+function setStyle(el, prop, val) {
+  const c = el._c || (el._c = {});
+  if (c[prop] !== val) { el.style[prop] = val; c[prop] = val; }
+}
+function setVar(el, name, val) {
+  const c = el._v || (el._v = {});
+  if (c[name] !== val) { el.style.setProperty(name, val); c[name] = val; }
+}
+
+const bgEl = $('#bg'), lyricsEl = $('#lyrics'), handsEl = $('#hands');
+const svgBack = $('#svgBack'), svgFront = $('#svgFront');
+const handFxCv = $('#handFx'), fxCv = $('#fx');
+const handFxCtx = handFxCv.getContext('2d'), fxCtx = fxCv.getContext('2d');
+const grainEl = $('#grain'), vignetteEl = $('#vignette'), fadeEl = $('#fade');
+const introEl = $('#intro'), outroEl = $('#outro'), statusEl = $('#status');
+const playBtn = $('#playBtn'), replayBtn = $('#replayBtn');
+const pauseBtn = $('#pauseBtn'), restartBtn = $('#restartBtn'), themeBtn = $('#themeBtn');
+const uiEl = $('#ui'), hudEl = $('#hud'), tapBanner = $('#tapBanner'), tapOut = $('#tapOut'), tapText = $('#tapText');
+const rootEl = document.documentElement;
+
+if (typeof gsap === 'undefined') {
+  statusEl.textContent = 'GSAP failed to load (check network / CDN).';
+  return;
+}
+
+/* ===================================================================
+   Cues, ending window, lyrics
+   =================================================================== */
+const CUE_ORDER = ['handAEnter', 'handBEnter', 'stringWrap', 'flipToBlack', 'sceneEnd'];
+function resolveCues() {
+  const c = Object.assign({}, CUES);
+  const valid = CUE_ORDER.every((k, i) => Number.isFinite(c[k]) &&
+    (i === 0 ? c[k] >= AUDIO_START : c[k] > c[CUE_ORDER[i - 1]]));
+  if (valid) return { cues: c, demo: false };
+  const b = AUDIO_START + 2.5;
+  console.warn('[verse1] CUES not filled in or not increasing — using demo spacing. Fill CUES in the config.');
+  return { cues: { handAEnter: b, handBEnter: b + 5, stringWrap: b + 10, flipToBlack: b + 19, sceneEnd: b + 29 }, demo: true };
+}
+const RC = resolveCues();
+const CUE = RC.cues;
+
+function computeEnd(c) {
+  const f = c.flipToBlack, avail = c.sceneEnd - f;
+  const k = clamp((avail - 3.6) / 5.2, 0.55, 2.2);
+  const buildEnd = f + 5.2 * k;
+  const fadeStart = buildEnd + 2.0;               // hold 2s on the two stars
+  const fadeEnd = Math.max(fadeStart + 1.2, c.sceneEnd);
+  return { f, k, buildEnd, fadeStart, fadeEnd, endAt: fadeEnd };
+}
+const END = computeEnd(CUE);
+
+const USER_LINES = LYRICS.filter(l => l && typeof l.text === 'string' && l.text.trim());
+function resolveLyrics() {
+  let lines = USER_LINES.map(l => ({ text: l.text.trim(), start: +l.start || 0, end: +l.end || 0 }));
+  let demo = false;
+  if (!lines.length) {
+    demo = true;
+    lines = Array.from({ length: 6 }, (_, i) => ({ text: `verse one \u00b7 line ${i + 1}`, start: 0, end: 0 }));
+  }
+  const timed = lines.some(l => l.start > 0) && lines.every((l, i) => i === 0 || l.start >= lines[i - 1].start);
+  if (!timed) {
+    const a = CUE.handAEnter - 0.3, b = CUE.flipToBlack + 1.5;
+    lines.forEach((l, i) => { l.start = a + (b - a) * i / lines.length; l.end = 0; });
+  }
+  lines.forEach((l, i) => {
+    const nx = lines[i + 1];
+    const n = l.text.split(/\s+/).length;
+    const minOut = l.start + 1.15 + n * 0.06 + 0.15;
+    let out;
+    if (nx) out = Math.min(nx.start - 0.2, l.end > l.start ? l.end : Infinity);
+    else out = l.end > l.start ? Math.min(l.end, END.fadeStart) : END.fadeStart;
+    l.out = Math.max(out, minOut);
+  });
+  return { lines, demo, timed };
+}
+const LYR = resolveLyrics();
+
+function buildLyricsDom(lines) {
+  lyricsEl.innerHTML = '';
+  const emSet = EMPHASIS_WORDS.map(w => w.toLowerCase());
+  lines.forEach(l => {
+    const div = document.createElement('div');
+    div.className = 'line';
+    const words = l.text.split(/\s+/);
+    l.spans = [];
+    words.forEach((w, j) => {
+      const sp = document.createElement('span');
+      sp.className = 'w';
+      sp.textContent = w;
+      const clean = w.toLowerCase().replace(/[^\p{L}']/gu, '');
+      const em = emSet.includes(clean);
+      let hot = null;
+      if (em) {
+        hot = document.createElement('span');
+        hot.className = 'hot';
+        hot.textContent = w;
+        sp.appendChild(hot);
+      }
+      div.appendChild(sp);
+      if (j < words.length - 1) div.appendChild(document.createTextNode(' '));
+      l.spans.push({ el: sp, em, hot });
+    });
+    lyricsEl.appendChild(div);
+    l.div = div;
+  });
+}
+buildLyricsDom(LYR.lines);
+
+/* ===================================================================
+   Animated proxies (all driven by the master timeline)
+   =================================================================== */
+const P = {
+  A: { enter: 0, lat: 0, rot: -7, drift: 0 },
+  B: { enter: 0, lat: 0, rot: 6, drift: 0 },
+  sA: { p: 0, tail: 0 },
+  sB: { p: 0, tail: 0 },
+  str: { sway: 0, glow: 0, toStar: 0, tight: 0 },
+  flip: { wipe: 0, hands: 0 },
+  dis: { A: 0, B: 0 },
+  star: { A: 0, B: 0 },
+  end: { fade: 0, vol: 1 }
+};
+
+// Theme: pre = before the flip, post = after the flip (default: white -> black)
+const theme = { pre: { v: 0, target: 0 }, post: { v: 1, target: 1 } };
+
+/* ===================================================================
+   Master timeline (paused, scrubbed to audio time every frame)
+   =================================================================== */
+function buildTimeline() {
+  const tl = gsap.timeline({ paused: true });
+  const ft = (obj, from, to, dur, ease, at) =>
+    tl.fromTo(obj, from, Object.assign({ duration: dur, ease, immediateRender: false }, to), at);
+  const c = CUE;
+
+  // HAND A — bottom-left
+  ft(P.A, { enter: 0 }, { enter: 1 }, 4.6, 'back.out(0.55)', c.handAEnter);
+  ft(P.A, { lat: 0 }, { lat: 1 }, 1.9, 'sine.out', c.handAEnter);
+  ft(P.A, { lat: 1 }, { lat: 0 }, 2.8, 'sine.inOut', c.handAEnter + 1.9);
+  ft(P.A, { rot: -7 }, { rot: 0 }, 5.2, 'back.out(1.5)', c.handAEnter + 0.2);
+  ft(P.A, { drift: 0 }, { drift: 1 }, 3.5, 'sine.inOut', c.handAEnter + 2.6);
+
+  // HAND B — top-right
+  ft(P.B, { enter: 0 }, { enter: 1 }, 4.2, 'back.out(0.6)', c.handBEnter);
+  ft(P.B, { lat: 0 }, { lat: 1 }, 1.7, 'sine.out', c.handBEnter);
+  ft(P.B, { lat: 1 }, { lat: 0 }, 2.6, 'sine.inOut', c.handBEnter + 1.7);
+  ft(P.B, { rot: 6 }, { rot: 0 }, 4.8, 'back.out(1.5)', c.handBEnter + 0.15);
+  ft(P.B, { drift: 0 }, { drift: 1 }, 3.2, 'sine.inOut', c.handBEnter + 2.3);
+
+  // RED STRING
+  const availS = c.flipToBlack - c.stringWrap;
+  const Ds = clamp(availS * 0.62, 2.5, 6.5);
+  ft(P.sA, { p: 0 }, { p: 1 }, Ds, 'power1.inOut', c.stringWrap);
+  ft(P.sB, { p: 0 }, { p: 1 }, Ds, 'power1.inOut', c.stringWrap + Math.min(0.6, Ds * 0.12));
+  ft(P.str, { sway: 0 }, { sway: 1 }, 2.5, 'sine.inOut', c.stringWrap + Ds * 0.6);
+
+  // ENDING
+  const f = END.f, k = END.k;
+  ft(P.flip, { wipe: 0 }, { wipe: 1 }, 1.1, 'power2.inOut', f);
+  ft(P.flip, { hands: 0 }, { hands: 1 }, 0.6, 'sine.inOut', f + 0.35);
+  ft(P.str, { glow: 0 }, { glow: 1 }, 1.6, 'sine.inOut', f + 0.4);
+  ft(P.A, { drift: 1 }, { drift: 0.45 }, 3, 'sine.inOut', f + 1);
+  ft(P.B, { drift: 1 }, { drift: 0.45 }, 3, 'sine.inOut', f + 1);
+  ft(P.dis, { A: 0 }, { A: 1 }, 3.0 * k, 'sine.inOut', f + 1.0 * k);
+  ft(P.dis, { B: 0 }, { B: 1 }, 3.0 * k, 'sine.inOut', f + 1.25 * k);
+  ft(P.sA, { tail: 0 }, { tail: 1 }, 2.9 * k, 'sine.inOut', f + 1.1 * k);
+  ft(P.sB, { tail: 0 }, { tail: 1 }, 2.9 * k, 'sine.inOut', f + 1.3 * k);
+  ft(P.str, { toStar: 0 }, { toStar: 1 }, 1.8 * k, 'sine.inOut', f + 2.2 * k);
+  ft(P.star, { A: 0 }, { A: 1 }, 1.9 * k, 'power2.out', f + 2.2 * k);
+  ft(P.star, { B: 0 }, { B: 1 }, 1.9 * k, 'power2.out', f + 2.45 * k);
+  ft(P.str, { tight: 0 }, { tight: 1 }, 1.8 * k, 'power2.inOut', f + 3.4 * k);
+  const fadeDur = END.fadeEnd - END.fadeStart;
+  ft(P.end, { fade: 0 }, { fade: 1 }, fadeDur, 'sine.inOut', END.fadeStart);
+  ft(P.end, { vol: 1 }, { vol: 0 }, fadeDur, 'sine.in', END.fadeStart);
+
+  // LYRICS — word by word, consistent and calm
+  LYR.lines.forEach(L => {
+    const els = L.spans.map(s => s.el);
+    tl.fromTo(els, { opacity: 0, yPercent: 38, filter: 'blur(10px)' },
+      { opacity: 1, yPercent: 0, filter: 'blur(0px)', duration: 1.15, ease: 'power3.out', stagger: 0.06, immediateRender: false }, L.start);
+    L.spans.forEach((s, j) => {
+      if (!s.em) return;
+      const at = L.start + j * 0.06 + 0.45;
+      tl.fromTo(s.el, { scale: 1 }, { scale: 1.08, duration: 0.8, ease: 'sine.out', immediateRender: false }, at);
+      tl.fromTo(s.hot, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'sine.out', immediateRender: false }, at);
+      tl.fromTo(s.hot, { opacity: 1 }, { opacity: 0, duration: 1.4, ease: 'sine.inOut', immediateRender: false }, at + 0.4);
+    });
+    tl.fromTo(els, { opacity: 1, yPercent: 0, filter: 'blur(0px)' },
+      { opacity: 0, yPercent: -42, filter: 'blur(8px)', duration: 0.95, ease: 'power2.in', stagger: 0.035, immediateRender: false }, L.out);
+  });
+
+  tl.to({}, { duration: 0.001 }, END.endAt + 0.6);
+  return tl;
+}
+const master = buildTimeline();
+
+/* ===================================================================
+   Hand extraction from the reference image
+   =================================================================== */
+const hands = {
+  A: { id: 'A', seed: 1.7 },
+  B: { id: 'B', seed: 4.3 }
+};
+let SRC = null;      // analysis result
+let LAYOUT = null;   // viewport-dependent layout
+
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('Could not load ' + src));
+    img.src = src;
+  });
+}
+
+function analyzeImage(img) {
+  let W = img.naturalWidth, H = img.naturalHeight;
+  const f = Math.min(1, 1400 / Math.max(W, H));
+  W = Math.max(1, Math.round(W * f)); H = Math.max(1, Math.round(H * f));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(img, 0, 0, W, H);
+  const data = ctx.getImageData(0, 0, W, H).data;
+  const N = W * H;
+  const lum = new Float32Array(N), bin = new Uint8Array(N);
+  for (let i = 0, j = 0; i < N; i++, j += 4) {
+    const l = 0.2126 * data[j] + 0.7152 * data[j + 1] + 0.0722 * data[j + 2];
+    lum[i] = l; bin[i] = l < BIN_T ? 1 : 0;
+  }
+
+  // Connected-component labeling (8-connectivity, iterative flood fill)
+  const labels = new Int32Array(N), stack = new Int32Array(N);
+  const comps = []; let next = 1;
+  for (let i = 0; i < N; i++) {
+    if (!bin[i] || labels[i]) continue;
+    const id = next++; let sp = 0; stack[sp++] = i; labels[i] = id;
+    let size = 0, sx = 0, sy = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+    while (sp) {
+      const p = stack[--sp]; const x = p % W, y = (p / W) | 0;
+      size++; sx += x; sy += y;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy; if (yy < 0 || yy >= H) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const xx = x + dx; if (xx < 0 || xx >= W) continue;
+          const q = yy * W + xx;
+          if (bin[q] && !labels[q]) { labels[q] = id; stack[sp++] = q; }
+        }
+      }
+    }
+    comps.push({ id, size, cx: sx / size, cy: sy / size, x0, y0, x1, y1 });
+  }
+  comps.sort((a, b) => b.size - a.size);
+  if (comps.length < 2 || comps[1].size < N * 0.003) throw new Error('Could not find two hands in the reference image.');
+  let cA = comps[0], cB = comps[1];
+  if ((cB.cy / H - cB.cx / W) > (cA.cy / H - cA.cx / W)) { const t = cA; cA = cB; cB = t; } // A = bottom-left
+
+  const sc = Math.max(W, H) / 612;
+  function extract(comp) {
+    const pad = 2;
+    const x0 = Math.max(0, comp.x0 - pad), y0 = Math.max(0, comp.y0 - pad);
+    const x1 = Math.min(W - 1, comp.x1 + pad), y1 = Math.min(H - 1, comp.y1 + pad);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const m = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (labels[(y0 + y) * W + x0 + x] === comp.id) m[y * w + x] = 1;
+    // fill holes (interior highlights): flood background from crop border
+    const out = new Uint8Array(w * h), st = new Int32Array(w * h); let sp = 0;
+    const pushB = i => { if (!m[i] && !out[i]) { out[i] = 1; st[sp++] = i; } };
+    for (let x = 0; x < w; x++) { pushB(x); pushB((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { pushB(y * w); pushB(y * w + w - 1); }
+    while (sp) {
+      const p = st[--sp]; const x = p % w, y = (p / w) | 0;
+      if (x > 0) pushB(p - 1); if (x < w - 1) pushB(p + 1); if (y > 0) pushB(p - w); if (y < h - 1) pushB(p + w);
+    }
+    for (let i = 0; i < w * h; i++) if (!m[i] && !out[i]) m[i] = 1;
+
+    // soft alpha with a luminance ramp near the edge
+    const a = new Float32Array(w * h);
+    const boundary = [], strip = [], band = [];
+    let sumX = 0, sumY = 0, cnt = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, gx = x0 + x, gy = y0 + y;
+      const L = lum[gy * W + gx];
+      const r = clamp((RAMP_HI - L) / (RAMP_HI - RAMP_LO));
+      if (m[i]) {
+        const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1 || !m[i - 1] || !m[i + 1] || !m[i - w] || !m[i + w];
+        a[i] = edge ? Math.max(r, 0.5) : 1;
+        sumX += gx; sumY += gy; cnt++;
+        const bd = Math.min(gx, gy, W - 1 - gx, H - 1 - gy);
+        if (edge && bd > 1) boundary.push(gx, gy);
+        if (bd <= 1) strip.push({ x: gx, y: gy, a: a[i] });
+        else if (bd >= 20 * sc && bd <= 55 * sc) band.push(gx, gy);
+      } else {
+        const adj = (x > 0 && m[i - 1]) || (x < w - 1 && m[i + 1]) || (y > 0 && m[i - w]) || (y < h - 1 && m[i + w]);
+        a[i] = adj ? Math.min(r, 0.5) : 0;
+      }
+    }
+    return { x0, y0, w, h, m, a, boundary, strip, band, cx: sumX / cnt, cy: sumY / cnt };
+  }
+  const eA = extract(cA), eB = extract(cB);
+
+  // fingertips = closest pair of boundary points between the two hands
+  function sub(arr, maxN) {
+    const n = arr.length / 2; const stride = Math.max(1, Math.ceil(n / maxN)); const o = [];
+    for (let i = 0; i < n; i += stride) o.push(arr[2 * i], arr[2 * i + 1]);
+    return o;
+  }
+  const bA = sub(eA.boundary, 2600), bB = sub(eB.boundary, 2600);
+  let best = Infinity, tA = null, tB = null;
+  for (let i = 0; i < bA.length; i += 2) {
+    const ax = bA[i], ay = bA[i + 1];
+    for (let j = 0; j < bB.length; j += 2) {
+      const dx = bB[j] - ax, dy = bB[j + 1] - ay; const d = dx * dx + dy * dy;
+      if (d < best) { best = d; tA = { x: ax, y: ay }; tB = { x: bB[j], y: bB[j + 1] }; }
+    }
+  }
+  if (!tA) throw new Error('Could not locate the fingertips.');
+
+  function finish(h, e, tip) {
+    h.crop = e; h.tip = tip;
+    h.hasCut = e.strip.length >= 6;
+    if (h.hasCut) {
+      let sx = 0, sy = 0; e.strip.forEach(s => { sx += s.x; sy += s.y; });
+      h.cut = { x: sx / e.strip.length, y: sy / e.strip.length };
+      let bx = e.cx, by = e.cy;
+      if (e.band.length >= 10) { bx = 0; by = 0; for (let i = 0; i < e.band.length; i += 2) { bx += e.band[i]; by += e.band[i + 1]; } bx /= e.band.length / 2; by /= e.band.length / 2; }
+      let dx = h.cut.x - bx, dy = h.cut.y - by; let l = Math.hypot(dx, dy) || 1;
+      h.dOut = { x: dx / l, y: dy / l };
+      const px = -h.dOut.y, py = h.dOut.x; let mn = Infinity, mx = -Infinity;
+      e.strip.forEach(s => { const pr = s.x * px + s.y * py; if (pr < mn) mn = pr; if (pr > mx) mx = pr; });
+      h.armHalf = Math.max(4, (mx - mn) / 2);
+    } else {
+      // no arm cut on the border: use the point farthest from the fingertip
+      let far = null, fd = -1;
+      for (let i = 0; i < e.boundary.length; i += 2) { const d = Math.hypot(e.boundary[i] - tip.x, e.boundary[i + 1] - tip.y); if (d > fd) { fd = d; far = { x: e.boundary[i], y: e.boundary[i + 1] }; } }
+      h.cut = far || { x: e.cx, y: e.cy };
+      const dx = h.cut.x - tip.x, dy = h.cut.y - tip.y, l = Math.hypot(dx, dy) || 1;
+      h.dOut = { x: dx / l, y: dy / l };
+      h.armHalf = 20 * sc;
+    }
+    const dx = tip.x - h.cut.x, dy = tip.y - h.cut.y, l = Math.hypot(dx, dy) || 1;
+    h.dIn = { x: dx / l, y: dy / l };
+  }
+  finish(hands.A, eA, tA);
+  finish(hands.B, eB, tB);
+  return {
+    W, H,
+    gapRef: { x: (tA.x + tB.x) / 2 + 0.5, y: (tA.y + tB.y) / 2 + 0.5 },
+    gapLen: Math.max(4, Math.sqrt(best))
+  };
+}
+
+// Extend the arm beyond the image border along its own direction (so it always exits the viewport)
+function buildExt(h, Lsrc) {
+  const c = h.crop;
+  let bx0 = c.x0, by0 = c.y0, bx1 = c.x0 + c.w - 1, by1 = c.y0 + c.h - 1;
+  if (Lsrc > 0) for (const s of c.strip) {
+    const ex = s.x + h.dOut.x * Lsrc, ey = s.y + h.dOut.y * Lsrc;
+    if (ex < bx0) bx0 = ex; if (ex > bx1) bx1 = ex; if (ey < by0) by0 = ey; if (ey > by1) by1 = ey;
+  }
+  bx0 = Math.floor(bx0) - 3; by0 = Math.floor(by0) - 3; bx1 = Math.ceil(bx1) + 3; by1 = Math.ceil(by1) + 3;
+  const w = bx1 - bx0 + 1, hh = by1 - by0 + 1;
+  const a = new Float32Array(w * hh);
+  for (let y = 0; y < c.h; y++) {
+    const row = (c.y0 - by0 + y) * w + (c.x0 - bx0);
+    for (let x = 0; x < c.w; x++) a[row + x] = c.a[y * c.w + x];
+  }
+  if (Lsrc > 0) {
+    const dx = h.dOut.x, dy = h.dOut.y;
+    for (const s of c.strip) {
+      for (let k = 0.5; k <= Lsrc; k += 0.5) {
+        const px = Math.round(s.x + dx * k - bx0), py = Math.round(s.y + dy * k - by0);
+        if (px < 0 || py < 0 || px >= w || py >= hh) continue;
+        const idx = py * w + px; if (a[idx] < s.a) a[idx] = s.a;
+      }
+    }
+  }
+  // gentle 3x3 gaussian for natural edges
+  const tmp = new Float32Array(w * hh);
+  for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    const l = x > 0 ? a[i - 1] : a[i], r = x < w - 1 ? a[i + 1] : a[i];
+    tmp[i] = (l + 2 * a[i] + r) * 0.25;
+  }
+  for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    const u = y > 0 ? tmp[i - w] : tmp[i], d = y < hh - 1 ? tmp[i + w] : tmp[i];
+    a[i] = (u + 2 * tmp[i] + d) * 0.25;
+  }
+  return { ox: bx0, oy: by0, w, h: hh, a };
+}
+
+const FILTER_OK = (() => { try { const c = document.createElement('canvas').getContext('2d'); c.filter = 'blur(1px)'; return c.filter === 'blur(1px)'; } catch (e) { return false; } })();
+
+// Upscale mask to device resolution, re-threshold for crisp vector-like edges, then tint
+function renderHandCanvases(h, ext, cssW, cssH, rs) {
+  const src = document.createElement('canvas'); src.width = ext.w; src.height = ext.h;
+  const sctx = src.getContext('2d');
+  const id = sctx.createImageData(ext.w, ext.h);
+  for (let i = 0, j = 3; i < ext.a.length; i++, j += 4) id.data[j] = ext.a[i] * 255;
+  sctx.putImageData(id, 0, 0);
+
+  const Wd = Math.max(1, Math.round(cssW * rs)), Hd = Math.max(1, Math.round(cssH * rs));
+  const dark = h.dark; dark.width = Wd; dark.height = Hd;
+  const ctx = dark.getContext('2d', { willReadFrequently: true });
+  ctx.clearRect(0, 0, Wd, Hd);
+  const U = Wd / ext.w;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  let br = 0;
+  if (FILTER_OK && U > 1.5) { br = Math.min(U * 0.4, 8); ctx.filter = `blur(${br.toFixed(2)}px)`; }
+  ctx.drawImage(src, 0, 0, Wd, Hd);
+  ctx.filter = 'none';
+  const img = ctx.getImageData(0, 0, Wd, Hd); const d = img.data;
+  if (U > 1.2) {
+    const e = clamp(0.65 / (U * 1.5 + 2 * br), 0.03, 0.5), lo = 0.5 - e, inv = 1 / (2 * e);
+    for (let i = 3; i < d.length; i += 4) {
+      let t = (d[i] / 255 - lo) * inv; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      d[i] = t * t * (3 - 2 * t) * 255; d[i - 3] = 10; d[i - 2] = 10; d[i - 1] = 10;
+    }
+  } else {
+    for (let i = 3; i < d.length; i += 4) { d[i - 3] = 10; d[i - 2] = 10; d[i - 1] = 10; }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // light version: re-tint via source-in (no re-extraction)
+  const light = h.light; light.width = Wd; light.height = Hd;
+  const lctx = light.getContext('2d');
+  lctx.globalCompositeOperation = 'source-over';
+  lctx.clearRect(0, 0, Wd, Hd);
+  lctx.drawImage(dark, 0, 0);
+  lctx.globalCompositeOperation = 'source-in';
+  lctx.fillStyle = '#f2f2f2';
+  lctx.fillRect(0, 0, Wd, Hd);
+  lctx.globalCompositeOperation = 'source-over';
+}
+
+function rayExit(p, d, vw, vh, m) {
+  const minX = -m, minY = -m, maxX = vw + m, maxY = vh + m;
+  if (p.x < minX || p.x > maxX || p.y < minY || p.y > maxY) return 0;
+  let tx = Infinity, ty = Infinity;
+  if (d.x > 1e-6) tx = (maxX - p.x) / d.x; else if (d.x < -1e-6) tx = (minX - p.x) / d.x;
+  if (d.y > 1e-6) ty = (maxY - p.y) / d.y; else if (d.y < -1e-6) ty = (minY - p.y) / d.y;
+  return Math.max(0, Math.min(tx, ty));
+}
+
+function makePath(parent, color, width) {
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('fill', 'none');
+  p.setAttribute('stroke', color);
+  p.setAttribute('stroke-width', width.toFixed(2));
+  p.setAttribute('stroke-linecap', 'round');
+  p.setAttribute('stroke-linejoin', 'round');
+  p.setAttribute('pathLength', '1');
+  p.style.display = 'none';
+  parent.appendChild(p);
+  return p;
+}
+
+function createHandDom(h) {
+  const el = document.createElement('div'); el.className = 'hand';
+  const dark = document.createElement('canvas'); dark.className = 'dark';
+  const light = document.createElement('canvas'); light.className = 'light';
+  el.appendChild(dark); el.appendChild(light);
+  handsEl.appendChild(el);
+  h.el = el; h.dark = dark; h.light = light;
+  h.gFront = document.createElementNS(NS, 'g'); svgFront.appendChild(h.gFront);
+  h.gBack = document.createElementNS(NS, 'g'); svgBack.appendChild(h.gBack);
+}
+
+/* ---------- skeleton + string wrap geometry (hand-local) ---------- */
+function buildSkeletonAndWrap(h, lay) {
+  const S = lay.S, ext = h.ext;
+  const sample = (x, y) => {
+    const xi = Math.floor(x - ext.ox), yi = Math.floor(y - ext.oy);
+    if (xi < 0 || yi < 0 || xi >= ext.w || yi >= ext.h) return 0;
+    return ext.a[yi * ext.w + xi];
+  };
+  const cut = { x: h.cut.x + 0.5, y: h.cut.y + 0.5 }, tip = { x: h.tip.x + 0.5, y: h.tip.y + 0.5 };
+  const poly = h.Lsrc > 1 ? [{ x: cut.x + h.dOut.x * h.Lsrc, y: cut.y + h.dOut.y * h.Lsrc }, cut, tip] : [cut, tip];
+  const segL = []; let total = 0;
+  for (let i = 0; i < poly.length - 1; i++) { const l = Math.hypot(poly[i + 1].x - poly[i].x, poly[i + 1].y - poly[i].y) || 1e-3; segL.push(l); total += l; }
+  const dirs = segL.map((l, i) => ({ x: (poly[i + 1].x - poly[i].x) / l, y: (poly[i + 1].y - poly[i].y) / l }));
+  const N = 150;
+  const px = new Float32Array(N), py = new Float32Array(N), nx = new Float32Array(N), ny = new Float32Array(N);
+  const off = new Float32Array(N), hw = new Float32Array(N), ok = new Uint8Array(N);
+  const reach = Math.hypot(tip.x - cut.x, tip.y - cut.y);
+  const maxW = Math.max(h.armHalf * 2.4, reach * 0.38);
+  const joint = segL.length > 1 ? segL[0] : -1, blend = total * 0.12;
+  for (let i = 0; i < N; i++) {
+    const s = total * i / (N - 1);
+    let si = 0, acc = 0;
+    while (si < segL.length - 1 && s > acc + segL[si]) { acc += segL[si]; si++; }
+    const lt = clamp((s - acc) / segL[si]);
+    const P0 = poly[si], P1 = poly[si + 1];
+    const X = lerp(P0.x, P1.x, lt), Y = lerp(P0.y, P1.y, lt);
+    let dx = dirs[si].x, dy = dirs[si].y;
+    if (joint > 0) {
+      const wgt = smooth(joint - blend, joint + blend, s);
+      dx = lerp(dirs[0].x, dirs[1].x, wgt); dy = lerp(dirs[0].y, dirs[1].y, wgt);
+      const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    }
+    const Nx = -dy, Ny = dx;
+    let mn = Infinity, mx = -Infinity;
+    for (let k = -maxW; k <= maxW; k += 0.75) {
+      if (sample(X + Nx * k, Y + Ny * k) > 0.5) { if (k < mn) mn = k; if (k > mx) mx = k; }
+    }
+    px[i] = X; py[i] = Y; nx[i] = Nx; ny[i] = Ny;
+    if (mx >= mn) { off[i] = (mn + mx) / 2; hw[i] = Math.max(0.5, (mx - mn) / 2); ok[i] = 1; }
+  }
+  // fill gaps
+  let anyOk = false; for (let i = 0; i < N; i++) if (ok[i]) { anyOk = true; break; }
+  for (let i = 0; i < N; i++) {
+    if (ok[i]) continue;
+    if (!anyOk) { off[i] = 0; hw[i] = h.armHalf; continue; }
+    let l = i - 1; while (l >= 0 && !ok[l]) l--;
+    let r = i + 1; while (r < N && !ok[r]) r++;
+    if (l < 0) { off[i] = off[r]; hw[i] = hw[r]; }
+    else if (r >= N) { off[i] = off[l]; hw[i] = hw[l]; }
+    else { const t = (i - l) / (r - l); off[i] = lerp(off[l], off[r], t); hw[i] = lerp(hw[l], hw[r], t); }
+  }
+  // smooth
+  const sm = arr => { const o = new Float32Array(N); for (let i = 0; i < N; i++) { let s = 0, c = 0; for (let k = -6; k <= 6; k++) { const j = i + k; if (j < 0 || j >= N) continue; const w = 7 - Math.abs(k); s += arr[j] * w; c += w; } o[i] = s / c; } return o; };
+  const offS = sm(off), hwS = sm(hw);
+  const cx = new Float32Array(N), cy = new Float32Array(N);
+  for (let i = 0; i < N; i++) { cx[i] = px[i] + nx[i] * offS[i]; cy[i] = py[i] + ny[i] * offS[i]; hwS[i] = Math.max(hwS[i], h.armHalf * 0.25); }
+
+  const interp = (arr, tau) => { const fi = clamp(tau) * (N - 1); const i0 = Math.floor(fi), i1 = Math.min(N - 1, i0 + 1); return lerp(arr[i0], arr[i1], fi - i0); };
+
+  // start the string just off-screen (bottom/top edge of the viewport)
+  let ts = 0;
+  for (let i = 0; i < N; i++) {
+    const sx = h.restX + (cx[i] - ext.ox) * S, sy = h.restY + (cy[i] - ext.oy) * S;
+    if (sx > -30 && sx < lay.vw + 30 && sy > -30 && sy < lay.vh + 30) { ts = Math.max(0, (i - 1) / (N - 1)); break; }
+  }
+  if (ts > 0.6) ts = 0.6;
+  const len = 1 - ts;
+
+  // wrist = narrowest point of the distal half
+  let wT = ts + 0.65 * len, wMin = Infinity;
+  for (let tau = ts + 0.45 * len; tau <= 0.86; tau += 0.004) { const w = interp(hwS, tau); if (w < wMin) { wMin = w; wT = tau; } }
+  const wWrist = interp(hwS, wT);
+  const muF = ts + 0.42 * (wT - ts), muW = wT, muH = wT + 0.6 * (1 - wT);
+  const sF = 0.035 * len, sW = 0.022 * len, sH = 0.03 * len;
+  const gN = (x, mu, s) => Math.exp(-0.5 * ((x - mu) / s) ** 2) / (s * Math.sqrt(TAU));
+  const gP = (x, mu, s) => Math.exp(-0.5 * ((x - mu) / s) ** 2);
+
+  const M = 900;
+  const theta = new Float32Array(M);
+  const base = 1.4 / len, dtau = len / (M - 1);
+  for (let i = 1; i < M; i++) {
+    const tau = ts + len * i / (M - 1);
+    const rate = base + TAU * (1.5 * gN(tau, muF, sF) + 2.0 * gN(tau, muW, sW) + 1.0 * gN(tau, muH, sH));
+    theta[i] = theta[i - 1] + rate * dtau;
+  }
+  const shift = Math.PI / 2 - theta[M - 1]; // end on the front, centred at the fingertip
+  const wCx = new Float32Array(M), wCy = new Float32Array(M), wNx = new Float32Array(M), wNy = new Float32Array(M);
+  const wW = new Float32Array(M), wOff = new Float32Array(M), depth = new Float32Array(M), cum = new Float32Array(M);
+  for (let i = 0; i < M; i++) {
+    const tau = ts + len * i / (M - 1);
+    const th = theta[i] + shift;
+    const R = 1.1 + 0.2 * gP(tau, muF, sF * 1.7) + 0.12 * gP(tau, muW, sW * 1.7) + 0.35 * gP(tau, muH, sH * 1.7);
+    let w = interp(hwS, tau); if (tau > muW) w = Math.max(w, 0.85 * wWrist);
+    const nX = interp(nx, tau), nY = interp(ny, tau); const nl = Math.hypot(nX, nY) || 1;
+    wCx[i] = (interp(cx, tau) - ext.ox) * S; wCy[i] = (interp(cy, tau) - ext.oy) * S;
+    wNx[i] = nX / nl; wNy[i] = nY / nl;
+    wW[i] = w * S; wOff[i] = R * w * S * Math.cos(th); depth[i] = Math.sin(th);
+    if (i > 0) {
+      const ax = wCx[i - 1] + wNx[i - 1] * wOff[i - 1], ay = wCy[i - 1] + wNy[i - 1] * wOff[i - 1];
+      const bx = wCx[i] + wNx[i] * wOff[i], by = wCy[i] + wNy[i] * wOff[i];
+      cum[i] = cum[i - 1] + Math.hypot(bx - ax, by - ay);
+    }
+  }
+  const Lwrap = cum[M - 1] || 1;
+  Object.assign(h, { M, wCx, wCy, wNx, wNy, wW, wOff, depth, wPts: new Float32Array(2 * M), hookPts: new Float32Array(2 * 90) });
+
+  // segments split by depth (front/back of the arm) and by length for width variation
+  h.gFront.innerHTML = ''; h.gBack.innerHTML = '';
+  h.segs = [];
+  const bw = lay.bw;
+  let i0 = 0, front = depth[0] >= 0, segIdx = 0;
+  const close = i1 => {
+    const isFront = front;
+    const width = bw * (0.82 + 0.36 * hash(segIdx * 3.7 + (h.id === 'A' ? 0 : 50))) * (isFront ? 1 : 0.86);
+    const el = makePath(isFront ? h.gFront : h.gBack, isFront ? RED : RED_BACK, width);
+    h.segs.push({ i0, i1, el, s0: cum[i0] / Lwrap, s1: Math.max(cum[i1] / Lwrap, cum[i0] / Lwrap + 1e-5), vis: false });
+    segIdx++;
+  };
+  for (let i = 1; i < M; i++) {
+    const f = depth[i] >= 0;
+    if (f !== front || i - i0 >= 70 || i === M - 1) {
+      close(i);
+      i0 = i; front = f;
+    }
+  }
+  h.hookEl = makePath(h.gFront, RED, bw * 0.95);
+  h.hookVis = false;
+  const hookEst = Math.hypot(h.tipRest.x - lay.G.x, h.tipRest.y - lay.G.y) * 1.3 + TAU * (lay.restGap * 0.11) * 1.12 + 1;
+  h.fw = Lwrap / (Lwrap + hookEst);
+}
+
+/* ---------- particle samples from the mask ---------- */
+function buildParticles(h, lay) {
+  const rng = mulberry32(h.id === 'A' ? 1337 : 7331);
+  const ext = h.ext, S = lay.S;
+  const N = Math.round(1400 * clamp(lay.u, 0.8, 1.35));
+  const lx = new Float32Array(N), ly = new Float32Array(N), f = new Float32Array(N), del = new Float32Array(N);
+  const rise = new Float32Array(N), sw = new Float32Array(N), sz = new Float32Array(N), ph = new Float32Array(N);
+  let n = 0, tries = 0;
+  while (n < N && tries < N * 80) {
+    tries++;
+    const xi = (rng() * ext.w) | 0, yi = (rng() * ext.h) | 0;
+    if (ext.a[yi * ext.w + xi] < 0.6) continue;
+    const llx = (xi + 0.5) * S, lly = (yi + 0.5) * S;
+    const sx = h.restX + llx, sy = h.restY + lly;
+    if (sx < -20 || sx > lay.vw + 20 || sy < -20 || sy > lay.vh + 20) continue;
+    lx[n] = llx; ly[n] = lly; n++;
+  }
+  let maxD = 1;
+  for (let i = 0; i < n; i++) { const d = Math.hypot(lx[i] - h.tipLX, ly[i] - h.tipLY); f[i] = d; if (d > maxD) maxD = d; }
+  for (let i = 0; i < n; i++) {
+    f[i] /= maxD;
+    del[i] = (1 - f[i]) * 0.42 + rng() * 0.05;
+    rise[i] = (0.1 + 0.2 * rng()) * lay.vh * (0.35 + 0.65 * f[i]);
+    sw[i] = (rng() - 0.5) * 0.22 * Math.min(lay.vw, lay.vh);
+    sz[i] = (0.9 + rng() * 1.5) * lay.u;
+    ph[i] = rng() * TAU;
+  }
+  Object.assign(h, { pN: n, plx: lx, ply: ly, pf: f, pdel: del, prise: rise, psw: sw, psz: sz, pph: ph, maxD: maxD * 1.02 });
+}
+
+function buildHand(h, lay) {
+  const S = lay.S, G = lay.G, gr = SRC.gapRef;
+  const pull = (h.id === 'A' ? 0.16 : 0.05) * SRC.gapLen * S;
+  const restOf = (ix, iy) => ({ x: G.x + S * (ix - gr.x) - h.dIn.x * pull, y: G.y + S * (iy - gr.y) - h.dIn.y * pull });
+  let Lsrc = 0;
+  if (h.hasCut) {
+    const cs = restOf(h.cut.x, h.cut.y);
+    const ex = rayExit(cs, h.dOut, lay.vw, lay.vh, 0);
+    Lsrc = (ex + 140 + h.armHalf * S * 1.8) / S;
+  }
+  h.Lsrc = Lsrc;
+  const ext = buildExt(h, Lsrc); h.ext = ext;
+  const cssW = ext.w * S, cssH = ext.h * S;
+  let rs = lay.dpr; const maxA = 7.5e6;
+  if (cssW * cssH * rs * rs > maxA) rs = Math.sqrt(maxA / (cssW * cssH));
+  rs = Math.min(rs, 8000 / cssW, 8000 / cssH);
+  renderHandCanvases(h, ext, cssW, cssH, rs);
+  h.cssW = cssW; h.cssH = cssH;
+  const o = restOf(ext.ox, ext.oy); h.restX = o.x; h.restY = o.y;
+  h.pvx = (h.cut.x + 0.5 - ext.ox) * S; h.pvy = (h.cut.y + 0.5 - ext.oy) * S;
+  h.tipLX = (h.tip.x + 0.5 - ext.ox) * S; h.tipLY = (h.tip.y + 0.5 - ext.oy) * S;
+  h.el.style.width = cssW + 'px'; h.el.style.height = cssH + 'px';
+  h.el.style.transformOrigin = `${h.pvx}px ${h.pvy}px`;
+  h.el._c = {};
+  h.tipRest = restOf(h.tip.x + 0.5, h.tip.y + 0.5);
+  h.entryLen = rayExit(h.tipRest, { x: -h.dIn.x, y: -h.dIn.y }, lay.vw, lay.vh, 0) + 0.32 * lay.diag;
+  h.perp = { x: -h.dIn.y, y: h.dIn.x };
+  h.tipS = new Float32Array(2);
+  h.tx = h.restX; h.ty = h.restY; h.rot = 0; h.c = 1; h.s = 0;
+}
+
+function buildLayout() {
+  if (!SRC) return;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = SRC.W, H = SRC.H;
+  const portrait = vh > vw;
+  const S = portrait
+    ? Math.min((vw / W) * 1.18, (vh / H) * 0.72)
+    : Math.min(Math.max(vw / W, vh / H) * 0.92, (vw / W) * 1.75, (vh / H) * 1.3);
+  const lay = {
+    vw, vh, dpr, S,
+    G: { x: vw * 0.5, y: vh * (portrait ? 0.65 : 0.5) },
+    diag: Math.hypot(vw, vh),
+    u: clamp(Math.min(vw, vh) / 900, 0.7, 1.7)
+  };
+  lay.bw = clamp(2.3 * lay.u, 1.6, 4);
+  lay.driftAmp = Math.min(Math.min(vw, vh) * 0.009, SRC.gapLen * S * 0.09);
+  LAYOUT = lay;
+
+  buildHand(hands.A, lay);
+  buildHand(hands.B, lay);
+  lay.restGap = Math.hypot(hands.B.tipRest.x - hands.A.tipRest.x, hands.B.tipRest.y - hands.A.tipRest.y);
+  buildSkeletonAndWrap(hands.A, lay);
+  buildSkeletonAndWrap(hands.B, lay);
+  buildParticles(hands.A, lay);
+  buildParticles(hands.B, lay);
+
+  [handFxCv, fxCv].forEach(cv => { cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); });
+  fxDirty = true; handFxDirty = true;
+  hands.A.el.style.visibility = 'visible';
+  hands.B.el.style.visibility = 'visible';
+}
+
+/* ===================================================================
+   Per-frame rendering
+   =================================================================== */
+let fxDirty = false, handFxDirty = false;
+
+function poseHand(h, st, t) {
+  const L = LAYOUT;
+  const back = h.entryLen * (1 - st.enter);
+  const latK = st.lat * h.entryLen * 0.06;
+  let x = h.restX - h.dIn.x * back + h.perp.x * latK;
+  let y = h.restY - h.dIn.y * back + h.perp.y * latK;
+  const amp = L.driftAmp * st.drift;
+  // shared component => the two hands move in opposing screen directions (gap trembles)
+  const along = (noise(t * 0.9, 1.3) * 0.75 + noise(t * 1.21, h.seed) * 0.3) * amp;
+  const side = noise(t * 0.66, h.seed + 3.1) * amp * 0.55;
+  x += h.dIn.x * along + h.perp.x * side;
+  y += h.dIn.y * along + h.perp.y * side;
+  const rot = st.rot + noise(t * 0.58, h.seed + 7.7) * 1.3 * st.drift;
+  h.tx = x; h.ty = y; h.rot = rot; h.c = Math.cos(rot * DEG); h.s = Math.sin(rot * DEG);
+  updateTip(h);
+}
+function updateTip(h) {
+  const dx = h.tipLX - h.pvx, dy = h.tipLY - h.pvy;
+  h.tipS[0] = h.tx + h.pvx + h.c * dx - h.s * dy;
+  h.tipS[1] = h.ty + h.pvy + h.s * dx + h.c * dy;
+}
+function guardGap() {
+  const A = hands.A, B = hands.B;
+  if (P.A.enter < 0.5 || P.B.enter < 0.5) return;
+  const dx = B.tipS[0] - A.tipS[0], dy = B.tipS[1] - A.tipS[1];
+  const d = Math.hypot(dx, dy), min = LAYOUT.restGap * 0.55;
+  if (d < min && d > 1e-3) {
+    const push = (min - d) / 2, ux = dx / d, uy = dy / d;
+    A.tx -= ux * push; A.ty -= uy * push; B.tx += ux * push; B.ty += uy * push;
+    updateTip(A); updateTip(B);
+  }
+}
+function applyHand(h, dis, handL) {
+  setStyle(h.el, 'transform', `translate3d(${h.tx.toFixed(2)}px,${h.ty.toFixed(2)}px,0) rotate(${h.rot.toFixed(3)}deg)`);
+  setStyle(h.el, 'opacity', dis > 0.0001 ? '0' : '1');
+  setStyle(h.light, 'opacity', handL.toFixed(3));
+}
+
+function pathD(pts, i0, i1) {
+  const f = v => v.toFixed(1);
+  let d = 'M' + f(pts[2 * i0]) + ' ' + f(pts[2 * i0 + 1]);
+  if (i1 - i0 < 2) return d + 'L' + f(pts[2 * i1]) + ' ' + f(pts[2 * i1 + 1]);
+  for (let i = i0 + 1; i < i1; i++) {
+    const x = pts[2 * i], y = pts[2 * i + 1];
+    const mx = (x + pts[2 * i + 2]) / 2, my = (y + pts[2 * i + 3]) / 2;
+    d += 'Q' + f(x) + ' ' + f(y) + ' ' + f(mx) + ' ' + f(my);
+  }
+  return d + 'L' + f(pts[2 * i1]) + ' ' + f(pts[2 * i1 + 1]);
+}
+
+function setDash(el, a, b) {
+  el.setAttribute('stroke-dasharray', `${(b - a).toFixed(4)} 3`);
+  el.setAttribute('stroke-dashoffset', (-a).toFixed(4));
+}
+
+function updateString(h, sp, t, gap) {
+  const fw = h.fw, p = sp.p, tail = sp.tail * fw;
+  const wp = p >= fw ? 1 : p / fw, wt = tail / fw;
+  const anyWrap = wp > wt + 0.0005;
+  const sway = P.str.sway, M = h.M, pts = h.wPts;
+  const local = (i, out, k) => {
+    const off = h.wOff[i] + sway * h.wW[i] * 0.075 * Math.sin(t * 1.3 - i * 0.024 + h.seed);
+    const lx = h.wCx[i] + h.wNx[i] * off, ly = h.wCy[i] + h.wNy[i] * off;
+    const dx = lx - h.pvx, dy = ly - h.pvy;
+    out[k] = h.tx + h.pvx + h.c * dx - h.s * dy;
+    out[k + 1] = h.ty + h.pvy + h.s * dx + h.c * dy;
+  };
+  if (anyWrap) for (let i = 0; i < M; i++) local(i, pts, 2 * i);
+  else local(M - 1, pts, 2 * (M - 1));
+
+  for (const sg of h.segs) {
+    const span = sg.s1 - sg.s0;
+    const a = anyWrap ? clamp((wt - sg.s0) / span) : 1;
+    const b = anyWrap ? clamp((wp - sg.s0) / span) : 0;
+    if (b - a <= 0.0008) { if (sg.vis) { sg.el.style.display = 'none'; sg.vis = false; } continue; }
+    if (!sg.vis) { sg.el.style.display = ''; sg.vis = true; }
+    sg.el.setAttribute('d', pathD(pts, sg.i0, sg.i1));
+    setDash(sg.el, a, b);
+  }
+
+  // hook between the hands (interlinking loops)
+  const hp = p <= fw ? 0 : (p - fw) / (1 - fw);
+  const ht = tail <= fw ? 0 : (tail - fw) / (1 - fw);
+  if (hp - ht <= 0.0008) { if (h.hookVis) { h.hookEl.style.display = 'none'; h.hookVis = false; } return; }
+  if (!h.hookVis) { h.hookEl.style.display = ''; h.hookVis = true; }
+  const tight = P.str.tight, toStar = P.str.toStar;
+  const { u, v, G, len } = gap;
+  const r = len * 0.11 * (1 - tight) * (1 + 0.05 * Math.sin(t * 1.6 + h.seed) * sway);
+  const sag = len * 0.17 * (1 - tight) * (1 + 0.2 * Math.sin(t * 1.05 + h.seed) * sway);
+  const side = h.id === 'A' ? 1 : -1;
+  const Lx = G.x + u.x * r * 0.45 * side, Ly = G.y + u.y * r * 0.45 * side;
+  const ex = Lx + v.x * r, ey = Ly + v.y * r;
+  const endX = pts[2 * (M - 1)], endY = pts[2 * (M - 1) + 1];
+  const P0x = lerp(endX, h.tipS[0], toStar), P0y = lerp(endY, h.tipS[1], toStar);
+  const cx = (P0x + ex) / 2 + v.x * sag, cy = (P0y + ey) / 2 + v.y * sag;
+  const hk = h.hookPts; let k = 0;
+  const n1 = 30, n2 = 44;
+  for (let j = 0; j <= n1; j++) {
+    const tt = j / n1, it = 1 - tt;
+    hk[k++] = it * it * P0x + 2 * it * tt * cx + tt * tt * ex;
+    hk[k++] = it * it * P0y + 2 * it * tt * cy + tt * tt * ey;
+  }
+  const phi0 = Math.atan2(v.y, v.x);
+  const dir = ((-Math.sin(phi0)) * (ex - cx) + Math.cos(phi0) * (ey - cy)) >= 0 ? 1 : -1;
+  for (let j = 1; j <= n2; j++) {
+    const phi = phi0 + dir * TAU * 1.12 * j / n2;
+    hk[k++] = Lx + Math.cos(phi) * r;
+    hk[k++] = Ly + Math.sin(phi) * r;
+  }
+  h.hookEl.setAttribute('d', pathD(hk, 0, n1 + n2));
+  setDash(h.hookEl, ht, hp);
+}
+
+function drawDissolvingHand(ctx, h, d, L, dpr) {
+  const R = h.maxD * (1 - d / 0.42);
+  if (R <= 0) return;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.translate(h.tx + h.pvx, h.ty + h.pvy);
+  ctx.rotate(h.rot * DEG);
+  ctx.translate(-h.pvx, -h.pvy);
+  const F = h.maxD * 0.07;
+  const draw = a => {
+    if (L < 0.999) { ctx.globalAlpha = a * (1 - L); ctx.drawImage(h.dark, 0, 0, h.cssW, h.cssH); }
+    if (L > 0.001) { ctx.globalAlpha = a * L; ctx.drawImage(h.light, 0, 0, h.cssW, h.cssH); }
+  };
+  const ring = (r0, r1, a) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(h.tipLX, h.tipLY, r1, 0, TAU);
+    if (r0 > 0) { ctx.moveTo(h.tipLX + r0, h.tipLY); ctx.arc(h.tipLX, h.tipLY, r0, 0, TAU); }
+    ctx.clip('evenodd');
+    draw(a);
+    ctx.restore();
+  };
+  ring(0, R, 1);
+  ring(R, R + F * 0.5, 0.5);
+  ring(R + F * 0.5, R + F, 0.2);
+  ctx.restore();
+}
+
+function drawParticles(ctx, h, d, t, color, lighter, u) {
+  ctx.globalCompositeOperation = lighter ? 'lighter' : 'source-over';
+  ctx.fillStyle = color;
+  const Tx = h.tipS[0], Ty = h.tipS[1];
+  const n = h.pN;
+  for (let i = 0; i < n; i++) {
+    const hideAt = (1 - h.pf[i]) * 0.42;
+    if (d < hideAt) continue;
+    let q = (d - h.pdel[i]) / 0.5;
+    if (q >= 1) continue;
+    if (q < 0) q = 0;
+    const dx = h.plx[i] - h.pvx, dy = h.ply[i] - h.pvy;
+    const sx = h.tx + h.pvx + h.c * dx - h.s * dy, sy = h.ty + h.pvy + h.s * dx + h.c * dy;
+    const e = q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+    const ie = 1 - e;
+    const cxp = sx + h.psw[i], cyp = sy - h.prise[i];
+    let x = ie * ie * sx + 2 * ie * e * cxp + e * e * Tx;
+    let y = ie * ie * sy + 2 * ie * e * cyp + e * e * Ty;
+    const wob = Math.sin(t * 2.2 + h.pph[i] + q * 6) * 14 * u * ie * e;
+    x += wob; y += Math.cos(t * 1.7 + h.pph[i]) * 4 * u * ie * e;
+    const a = (1 - smooth(0.72, 1, q)) * (0.6 + 0.4 * (1 - q));
+    if (a <= 0.01) continue;
+    ctx.globalAlpha = a;
+    const s = h.psz[i] * (1 - 0.55 * e);
+    ctx.fillRect(x - s / 2, y - s / 2, s, s);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function sparkle(ctx, x, y, len, wid, c0, c1) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, len);
+  g.addColorStop(0, c0); g.addColorStop(1, c1);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x, y - len);
+  ctx.quadraticCurveTo(x + wid, y - wid, x + len, y);
+  ctx.quadraticCurveTo(x + wid, y + wid, x, y + len);
+  ctx.quadraticCurveTo(x - wid, y + wid, x - len, y);
+  ctx.quadraticCurveTo(x - wid, y - wid, x, y - len);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawStar(ctx, x, y, s, dark, t, seed, u) {
+  if (s <= 0.002) return;
+  const tw = 1 + 0.07 * Math.sin(t * 2.3 + seed) + 0.04 * Math.sin(t * 5.1 + seed * 1.7);
+  const k = s * tw;
+  if (dark > 0.01) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = dark;
+    const R = 78 * u * k;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, 'rgba(255,250,240,0.6)');
+    g.addColorStop(0.16, 'rgba(255,238,226,0.24)');
+    g.addColorStop(0.5, 'rgba(255,170,185,0.07)');
+    g.addColorStop(1, 'rgba(255,170,185,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
+    sparkle(ctx, x, y, 50 * u * k, 1.7 * u * k, 'rgba(255,255,255,0.95)', 'rgba(255,255,255,0)');
+    ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.translate(-x, -y);
+    sparkle(ctx, x, y, 20 * u * k, 1.1 * u * k, 'rgba(255,240,235,0.55)', 'rgba(255,240,235,0)');
+    ctx.setTransform(LAYOUT.dpr, 0, 0, LAYOUT.dpr, 0, 0);
+    const cg = ctx.createRadialGradient(x, y, 0, x, y, 7 * u * k);
+    cg.addColorStop(0, 'rgba(255,255,255,1)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, 7 * u * k, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  if (dark < 0.99) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1 - dark;
+    const R = 64 * u * k;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, 'rgba(214,160,80,0.32)');
+    g.addColorStop(0.4, 'rgba(215,38,61,0.06)');
+    g.addColorStop(1, 'rgba(215,38,61,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
+    sparkle(ctx, x, y, 44 * u * k, 1.6 * u * k, 'rgba(18,16,14,0.92)', 'rgba(18,16,14,0)');
+    ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.translate(-x, -y);
+    sparkle(ctx, x, y, 17 * u * k, 1.0 * u * k, 'rgba(18,16,14,0.5)', 'rgba(18,16,14,0)');
+    ctx.setTransform(LAYOUT.dpr, 0, 0, LAYOUT.dpr, 0, 0);
+    ctx.fillStyle = 'rgba(12,10,9,0.95)';
+    ctx.beginPath(); ctx.arc(x, y, 2.2 * u * k, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+}
+
+const gapObj = { G: { x: 0, y: 0 }, u: { x: 1, y: 0 }, v: { x: 0, y: 1 }, len: 1 };
+
+function render(t, now) {
+  const L = LAYOUT;
+  const A = hands.A, B = hands.B;
+  const wipe = P.flip.wipe;
+  const preV = theme.pre.v, postV = theme.post.v;
+  const darkEff = lerp(preV, postV, wipe);
+  const handL = lerp(preV, postV, P.flip.hands);
+
+  // hands
+  poseHand(A, P.A, t);
+  poseHand(B, P.B, t);
+  guardGap();
+  applyHand(A, P.dis.A, handL);
+  applyHand(B, P.dis.B, handL);
+
+  // gap geometry
+  let gx = B.tipS[0] - A.tipS[0], gy = B.tipS[1] - A.tipS[1];
+  const glen = Math.hypot(gx, gy) || 1;
+  gapObj.len = glen; gapObj.u.x = gx / glen; gapObj.u.y = gy / glen;
+  let vx = -gapObj.u.y, vy = gapObj.u.x; if (vy < 0) { vx = -vx; vy = -vy; }
+  gapObj.v.x = vx; gapObj.v.y = vy;
+  gapObj.G.x = (A.tipS[0] + B.tipS[0]) / 2; gapObj.G.y = (A.tipS[1] + B.tipS[1]) / 2;
+
+  // background + radial wipe from the gap
+  const preC = mixC(WHITE, BLACK, preV), postC = mixC(WHITE, BLACK, postV);
+  let bg;
+  if (wipe <= 0.0005) bg = rgb(preC);
+  else if (wipe >= 0.9995 || Math.abs(preV - postV) < 0.002) bg = rgb(wipe > 0.5 ? postC : preC);
+  else {
+    const G = gapObj.G;
+    const maxR = Math.max(Math.hypot(G.x, G.y), Math.hypot(L.vw - G.x, G.y), Math.hypot(G.x, L.vh - G.y), Math.hypot(L.vw - G.x, L.vh - G.y));
+    const soft = 0.1 * L.diag;
+    const r = wipe * (maxR + soft) - soft;
+    const r0 = Math.max(0, r), r1 = Math.max(r0 + 1, r + soft);
+    bg = `radial-gradient(circle at ${G.x.toFixed(1)}px ${G.y.toFixed(1)}px, ${rgb(postC)} ${r0.toFixed(1)}px, ${rgb(preC)} ${r1.toFixed(1)}px)`;
+  }
+  setStyle(bgEl, 'background', bg);
+  setStyle(document.body, 'background', rgb(wipe > 0.5 ? postC : preC));
+
+  // ink colours
+  const inkV = Math.round(lerp(10, 242, darkEff));
+  setVar(lyricsEl, '--ink', `${inkV},${inkV},${inkV}`);
+  setVar(lyricsEl, '--lyric-alpha', (0.15 + 0.01 * darkEff).toFixed(3));
+  const uiV = Math.round(lerp(20, 238, darkEff)), uiBg = Math.round(lerp(251, 10, darkEff));
+  setVar(rootEl, '--ui', `${uiV},${uiV},${uiV}`);
+  setVar(rootEl, '--uibg', `${uiBg},${uiBg},${uiBg}`);
+  themeBtn.classList.toggle('dark', darkEff > 0.5);
+
+  // string glow (subtle in light-on-dark, brighter at the end)
+  const glowAmt = Math.max(darkEff * (0.45 + 0.55 * P.str.glow), 0.3 * P.str.glow);
+  const filt = glowAmt > 0.02 ? `drop-shadow(0 0 ${(1.5 + 3.5 * glowAmt * L.u).toFixed(2)}px rgba(215,38,61,${(0.75 * glowAmt).toFixed(3)}))` : 'none';
+  setStyle(svgFront, 'filter', filt);
+  setStyle(svgBack, 'filter', filt);
+
+  // strings
+  updateString(A, P.sA, t, gapObj);
+  updateString(B, P.sB, t, gapObj);
+
+  // dissolving hands
+  const dpr = L.dpr;
+  const dA = P.dis.A, dB = P.dis.B;
+  const needHandFx = (dA > 0 && dA < 0.45) || (dB > 0 && dB < 0.45);
+  if (needHandFx || handFxDirty) {
+    handFxCtx.setTransform(1, 0, 0, 1, 0, 0);
+    handFxCtx.clearRect(0, 0, handFxCv.width, handFxCv.height);
+    handFxDirty = false;
+  }
+  if (needHandFx) {
+    if (dA > 0 && dA < 0.45) drawDissolvingHand(handFxCtx, A, dA, handL, dpr);
+    if (dB > 0 && dB < 0.45) drawDissolvingHand(handFxCtx, B, dB, handL, dpr);
+    handFxDirty = true;
+  }
+
+  // particles + stars
+  const sA = Math.max(P.star.A, 0.35 * smooth(0.4, 0.9, dA));
+  const sB = Math.max(P.star.B, 0.35 * smooth(0.4, 0.9, dB));
+  const needFx = (dA > 0 && dA < 1) || (dB > 0 && dB < 1) || sA > 0.002 || sB > 0.002;
+  if (needFx || fxDirty) {
+    fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+    fxCtx.clearRect(0, 0, fxCv.width, fxCv.height);
+    fxDirty = false;
+  }
+  if (needFx) {
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pv = Math.round(lerp(10, 242, handL));
+    const pcol = `rgb(${pv},${pv},${Math.min(255, pv + 4)})`;
+    const lighter = darkEff > 0.5;
+    if (dA > 0 && dA < 1) drawParticles(fxCtx, A, dA, t, pcol, lighter, L.u);
+    if (dB > 0 && dB < 1) drawParticles(fxCtx, B, dB, t, pcol, lighter, L.u);
+    drawStar(fxCtx, A.tipS[0], A.tipS[1], sA, darkEff, t, 1.1, L.u);
+    drawStar(fxCtx, B.tipS[0], B.tipS[1], sB, darkEff, t, 2.9, L.u);
+    fxDirty = true;
+  }
+
+  // final fade + audio volume
+  setStyle(fadeEl, 'opacity', P.end.fade.toFixed(3));
+  setStyle(fadeEl, 'background', rgb(postC));
+  if (clock.mode === 'audio') {
+    const vol = clamp(P.end.vol);
+    if (Math.abs(audio.volume - vol) > 0.004) audio.volume = vol;
+  }
+  return darkEff;
+}
+
+/* ---------- ambient: paper grain + vignette breathing ---------- */
+(function makeGrain() {
+  const c = document.createElement('canvas'); c.width = c.height = 192;
+  const x = c.getContext('2d'); const id = x.createImageData(192, 192);
+  for (let i = 0; i < id.data.length; i += 4) {
+    const v = Math.random() * 255;
+    id.data[i] = v; id.data[i + 1] = v; id.data[i + 2] = v; id.data[i + 3] = 14 + Math.random() * 16;
+  }
+  x.putImageData(id, 0, 0);
+  grainEl.style.backgroundImage = `url(${c.toDataURL()})`;
+})();
+function ambient(now, darkEff) {
+  const s = now * 0.001;
+  const gx = Math.sin(s * 0.045) * 60 + Math.sin(s * 0.11) * 14;
+  const gy = Math.cos(s * 0.037) * 50 + Math.sin(s * 0.093) * 12;
+  grainEl.style.transform = `translate3d(${gx.toFixed(1)}px,${gy.toFixed(1)}px,0)`;
+  const vs = 1.05 + Math.sin(s * 0.23) * 0.03;
+  vignetteEl.style.transform = `scale(${vs.toFixed(4)})`;
+  const a = (0.1 + 0.45 * darkEff).toFixed(2);
+  setStyle(vignetteEl, 'background', `radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 52%, rgba(0,0,0,${a}) 100%)`);
+}
+
+/* ===================================================================
+   Audio + clock (with silent fallback so the scene can always preview)
+   =================================================================== */
+const audio = new Audio();
+audio.preload = 'auto';
+audio.src = AUDIO_SRC;
+let audioOK = true;
+audio.addEventListener('error', () => {
+  audioOK = false;
+  if (!started) statusEl.textContent = readyMsg() + ` · audio not found at ${AUDIO_SRC} — will preview silently`;
+});
+
+const clock = {
+  mode: 'audio', playing: false, vStart: 0, vOffset: AUDIO_START,
+  now() {
+    if (this.mode === 'audio') return audio.currentTime;
+    return this.playing ? this.vOffset + (performance.now() - this.vStart) / 1000 : this.vOffset;
+  },
+  play() {
+    if (this.mode === 'audio') {
+      const pr = audio.play();
+      this.playing = true;
+      if (pr && pr.catch) pr.catch(err => {
+        console.warn('[verse1] audio play failed, switching to silent clock:', err);
+        this.toVirtual(audio.currentTime || AUDIO_START); this.playing = true; this.vStart = performance.now();
+      });
+      return;
+    }
+    this.vStart = performance.now(); this.playing = true;
+  },
+  pause() {
+    if (this.mode === 'audio') audio.pause();
+    else this.vOffset = this.now();
+    this.playing = false;
+  },
+  seek(t) {
+    if (this.mode === 'audio') {
+      try { audio.currentTime = t; } catch (e) { /* not ready yet */ }
+      if (audio.readyState < 1) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = t; } catch (e) {} }, { once: true });
+    } else { this.vOffset = t; this.vStart = performance.now(); }
+  },
+  toVirtual(t) { this.mode = 'virtual'; this.vOffset = t; this.vStart = performance.now(); }
+};
+
+/* ===================================================================
+   Flow: start / stop / restart / end
+   =================================================================== */
+let started = false, endShown = false;
+
+function readyMsg() {
+  const bits = [];
+  if (RC.demo) bits.push('demo cues (fill CUES)');
+  if (LYR.demo) bits.push('placeholder lyrics (fill LYRICS)');
+  else if (!LYR.timed) bits.push('lyrics auto-spaced (add start times)');
+  return bits.length ? 'ready · ' + bits.join(' · ') : 'ready';
+}
+
+function startScene() {
+  if (!SRC) return;
+  if (!audioOK && clock.mode === 'audio') clock.toVirtual(AUDIO_START);
+  endShown = false;
+  introEl.classList.add('hidden');
+  outroEl.classList.add('hidden');
+  clock.seek(AUDIO_START);
+  clock.play();
+  started = true;
+  setPauseIcon();
+  pokeUI();
+}
+function stopScene() {
+  clock.pause();
+  clock.seek(AUDIO_START);
+  started = false; endShown = false;
+  outroEl.classList.add('hidden');
+  introEl.classList.remove('hidden');
+  setPauseIcon();
+}
+function finishScene() {
+  endShown = true;
+  clock.pause();
+  outroEl.classList.remove('hidden');
+  setPauseIcon();
+}
+function togglePause() {
+  if (!started || endShown) return;
+  if (clock.playing) clock.pause(); else clock.play();
+  setPauseIcon();
+}
+function setPauseIcon() {
+  const icon = $('#pauseIcon');
+  icon.innerHTML = clock.playing
+    ? '<rect x="7" y="5" width="3.2" height="14" rx="1" fill="currentColor"/><rect x="13.8" y="5" width="3.2" height="14" rx="1" fill="currentColor"/>'
+    : '<path d="M7.5 5v14l11-7z" fill="currentColor"/>';
+}
+function toggleTheme() {
+  const seg = P.flip.wipe > 0.5 ? theme.post : theme.pre;
+  seg.target = seg.target > 0.5 ? 0 : 1;
+  gsap.to(seg, { v: seg.target, duration: 0.6, ease: 'power2.inOut', overwrite: true });
+}
+
+playBtn.addEventListener('click', e => { e.currentTarget.blur(); startScene(); });
+replayBtn.addEventListener('click', e => { e.currentTarget.blur(); startScene(); });
+restartBtn.addEventListener('click', e => { e.currentTarget.blur(); startScene(); });
+pauseBtn.addEventListener('click', e => { e.currentTarget.blur(); togglePause(); });
+themeBtn.addEventListener('click', e => { e.currentTarget.blur(); toggleTheme(); });
+audio.addEventListener('ended', () => { if (started && !endShown) finishScene(); });
+
+// idle UI hide
+let idleTimer = 0;
+function pokeUI() {
+  uiEl.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (started && clock.playing) uiEl.classList.add('idle'); }, 2600);
+}
+window.addEventListener('pointermove', pokeUI, { passive: true });
+window.addEventListener('pointerdown', pokeUI, { passive: true });
+
+/* ===================================================================
+   Timing tool (T) + HUD (H)
+   =================================================================== */
+const tap = { on: false, times: [], total: 0 };
+function updateTapBanner() {
+  if (!tap.on) { tapBanner.classList.remove('on'); return; }
+  tapBanner.classList.add('on');
+  const n = tap.times.length;
+  if (tap.total) {
+    const nextLine = USER_LINES[n] ? USER_LINES[n].text : '';
+    tapBanner.textContent = `TAP MODE · ${n}/${tap.total} · next: "${nextLine}" · SPACE tap · Backspace undo · T exit`;
+  } else {
+    tapBanner.textContent = `TAP MODE · ${n} taps · LYRICS is empty: SPACE tap each line start · Enter finish · Backspace undo · T exit`;
+  }
+}
+function toggleTap() {
+  tap.on = !tap.on;
+  if (tap.on) { tap.times = []; tap.total = USER_LINES.length; }
+  updateTapBanner();
+}
+function recordTap() {
+  tap.times.push(+clock.now().toFixed(3));
+  updateTapBanner();
+  if (tap.total && tap.times.length >= tap.total) finishTap();
+}
+function finishTap() {
+  const src = tap.total ? USER_LINES : tap.times.map(() => ({ text: '' }));
+  const out = src.map((l, i) => {
+    const start = tap.times[i];
+    let end = tap.times[i + 1];
+    if (end === undefined) end = (l.end && l.end > start) ? +l.end : +(start + 4).toFixed(3);
+    return { text: l.text, start, end };
+  });
+  const body = out.map(o => `  { text: ${JSON.stringify(o.text)}, start: ${o.start}, end: ${o.end} }`).join(',\n');
+  const txt = `const LYRICS = [\n${body}\n];\n\n// JSON:\n${JSON.stringify(out, null, 2)}`;
+  console.log('[verse1] tap timing result:\n' + txt);
+  tapText.value = txt;
+  tapOut.classList.add('on');
+  tap.on = false;
+  updateTapBanner();
+}
+$('#tapCopy').addEventListener('click', () => {
+  tapText.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(tapText.value) : Promise.reject()).catch(() => document.execCommand('copy'));
+});
+$('#tapClose').addEventListener('click', () => tapOut.classList.remove('on'));
+
+let hudOn = false, fpsFrames = 0, fpsLast = performance.now(), fps = 0, hudLast = 0;
+function updateHud(t, now) {
+  fpsFrames++;
+  if (now - fpsLast >= 500) { fps = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
+  if (!hudOn || now - hudLast < 90) return;
+  hudLast = now;
+  let li = -1; LYR.lines.forEach((l, i) => { if (t >= l.start) li = i; });
+  const cueTxt = CUE_ORDER.map(k => `${t >= CUE[k] ? '●' : '○'} ${k.padEnd(11)} ${CUE[k].toFixed(2)}`).join('\n');
+  hudEl.textContent =
+    `t ${t.toFixed(2)}s   ${fps} fps\n` +
+    `line ${li + 1}/${LYR.lines.length}${li >= 0 ? '  "' + LYR.lines[li].text.slice(0, 28) + '"' : ''}\n` +
+    `clock ${clock.mode}${clock.playing ? '' : ' (paused)'}   cues ${RC.demo ? 'DEMO' : 'custom'}\n` +
+    `${cueTxt}\nend   ${END.endAt.toFixed(2)}`;
+}
+
+window.addEventListener('keydown', e => {
+  if (tapOut.classList.contains('on') && e.target === tapText) return;
+  const k = e.key;
+  if (k === ' ' || e.code === 'Space') {
+    e.preventDefault();
+    if (tap.on) recordTap(); else togglePause();
+  } else if (k === 't' || k === 'T') {
+    toggleTap();
+  } else if (k === 'h' || k === 'H') {
+    hudOn = !hudOn; hudEl.classList.toggle('on', hudOn);
+  } else if (k === 'Escape') {
+    if (tapOut.classList.contains('on')) tapOut.classList.remove('on');
+    else if (tap.on) { tap.on = false; updateTapBanner(); }
+    else stopScene();
+  } else if (k === 'Enter' && tap.on && !tap.total && tap.times.length) {
+    finishTap();
+  } else if (k === 'Backspace' && tap.on) {
+    e.preventDefault(); tap.times.pop(); updateTapBanner();
+  } else if ((k === 'ArrowRight' || k === 'ArrowLeft') && started) {
+    const nt = Math.max(AUDIO_START, clock.now() + (k === 'ArrowRight' ? 5 : -5));
+    clock.seek(nt);
+    if (endShown && nt < END.endAt) { endShown = false; outroEl.classList.add('hidden'); clock.play(); setPauseIcon(); }
+  }
+});
+
+/* ===================================================================
+   Resize
+   =================================================================== */
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (SRC) buildLayout(); }, 160);
+});
+
+/* ===================================================================
+   Main loop — master timeline scrubbed to audio time
+   =================================================================== */
+const isEmbed = new URLSearchParams(location.search).get('embed') === '1';
+let embedTime = AUDIO_START;
+let embedActive = true;
+if (isEmbed) {
+  const st = document.createElement('style');
+  st.textContent = '#intro, #outro, #ui, #hud, #tapBanner, #tapOut { display: none !important; }';
+  document.head.appendChild(st);
+  started = true;
+  window.addEventListener('message', (e) => {
+    if (!e.data) return;
+    if (e.data.type === 'setTime') {
+      embedTime = clamp(e.data.t, AUDIO_START, END.endAt + 0.5);
+    } else if (e.data.type === 'setActive') {
+      embedActive = !!e.data.active;
+    }
+  });
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (isEmbed && !embedActive) return;
+  const t = isEmbed ? embedTime : (started ? clock.now() : AUDIO_START);
+  master.time(clamp(t, 0, master.duration()));
+  let darkEff = theme.pre.v;
+  if (LAYOUT) darkEff = render(t, now);
+  else setStyle(bgEl, 'background', rgb(mixC(WHITE, BLACK, theme.pre.v)));
+  ambient(now, darkEff);
+  if (!isEmbed && started && !endShown && t >= END.endAt + 0.15) finishScene();
+  if (!isEmbed) updateHud(t, now);
+}
+
+/* ===================================================================
+   Boot
+   =================================================================== */
+createHandDom(hands.A);
+createHandDom(hands.B);
+requestAnimationFrame(frame);
+
+(async () => {
+  try {
+    const img = await loadImage(REFERENCE_IMAGE);
+    if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch (e) {} }
+    SRC = analyzeImage(img);
+    buildLayout();
+    playBtn.disabled = false;
+    statusEl.textContent = readyMsg() + (audioOK ? '' : ` · audio not found at ${AUDIO_SRC} — will preview silently`);
+  } catch (err) {
+    console.error(err);
+    const tainted = /insecure|tainted|security/i.test(String(err && err.message));
+    statusEl.textContent = tainted
+      ? 'Cannot read image pixels — open this page through the Vite dev server (same origin), not file://.'
+      : (err && err.message ? err.message : 'Failed to prepare the scene.') + ` (expected ${REFERENCE_IMAGE})`;
+  }
+})();
+
+})();
+</script>
+</body>
+</html>

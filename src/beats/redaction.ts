@@ -37,7 +37,25 @@ export function buildRedaction(ctx: IntroCtx): gsap.core.Timeline {
     tl.to(bar, { scaleX: 0, duration: cfg.retract, ease: "power2.in" }, retractAt);
   });
 
+  // Collapse and clear the concentric rings + center seal alongside the final wipe
+  const collapseAt = Math.max(0, (n - 1) * cfg.sweep + cfg.sweep * 0.35);
+  if (refs.rings.length) {
+    tl.to(
+      refs.rings,
+      { opacity: 0, scale: 0.84, duration: 0.5, stagger: { each: 0.04, from: "end" }, ease: "power2.in", svgOrigin: "500 500" },
+      collapseAt,
+    );
+  }
+  if (refs.seal) {
+    tl.to(
+      refs.seal,
+      { opacity: 0, scale: 0.9, duration: 0.42, ease: "power2.in", svgOrigin: "500 500" },
+      collapseAt,
+    );
+  }
+
   const end = (n - 1) * cfg.sweep + cfg.sweep + cfg.hold + cfg.turn + cfg.retract;
+  tl.set(refs.ringsWrap, { opacity: 0 }, end);
   tl.to({}, { duration: 0.01 }, end);
   return tl;
 }

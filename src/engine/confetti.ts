@@ -5,7 +5,7 @@ import { CONFIG } from "../config";
  * rings. Only the limited palette is used: cream, white, maroon, wine, gold.
  */
 
-type Kind = "paper" | "dot" | "spark" | "float";
+type Kind = "paper" | "dot" | "ribbon" | "spark" | "float";
 
 interface Particle {
   kind: Kind;
@@ -60,11 +60,44 @@ export class Confetti {
   }
 
   /** Fires confetti from both bottom corners, split evenly. */
-  fireCorners(total: number) {
+  fireCorners(total: number, ribbons = 0) {
     const per = Math.max(1, Math.round(total / 2));
     for (let i = 0; i < per; i++) {
       this.launch(true);
       this.launch(false);
+    }
+    for (let i = 0; i < ribbons; i++) {
+      this.launchRibbon(i % 2 === 0);
+    }
+    this.kick();
+  }
+
+  /** Radial burst outward from the center circle / concentric birthday rings. */
+  fireRingBurst(total: number, radiusPx: number) {
+    const cx = this.W / 2;
+    const cy = this.H / 2;
+    const baseR = Math.max(40, radiusPx);
+    for (let i = 0; i < total; i++) {
+      const a = (i / Math.max(1, total)) * TAU + rand(-0.18, 0.18);
+      const r = baseR * rand(0.9, 1.08);
+      const speed = Math.min(this.W, this.H) * rand(0.55, 1.45);
+      const isRibbon = i % 6 === 0;
+      this.parts.push({
+        kind: isRibbon ? "ribbon" : pick<Kind>(["paper", "paper", "dot"]),
+        x: cx + Math.cos(a) * r,
+        y: cy + Math.sin(a) * r,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed - this.H * 0.12,
+        size: this.unit * rand(0.85, 2.0),
+        rot: a,
+        vrot: rand(-7, 7),
+        flip: rand(0, TAU),
+        vflip: rand(4, 10),
+        sway: rand(0, TAU),
+        color: pick(PAPER),
+        age: 0,
+        life: rand(2.2, 3.3),
+      });
     }
     this.kick();
   }
@@ -149,6 +182,30 @@ export class Confetti {
     });
   }
 
+  private launchRibbon(left: boolean) {
+    const { W, H, unit } = this;
+    const x = left ? -unit : W + unit;
+    const y = H + unit;
+    const a = left ? rand(-Math.PI * 0.42, -Math.PI * 0.24) : rand(-Math.PI * 0.76, -Math.PI * 0.58);
+    const v = H * rand(1.4, 2.2);
+    this.parts.push({
+      kind: "ribbon",
+      x,
+      y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      size: unit * rand(1.3, 2.3),
+      rot: rand(0, TAU),
+      vrot: rand(-4.5, 4.5),
+      flip: rand(0, TAU),
+      vflip: rand(3, 7),
+      sway: rand(0, TAU),
+      color: pick([CONFIG.colors.gold, CONFIG.colors.cream, CONFIG.colors.wine]),
+      age: 0,
+      life: rand(3.3, 4.3),
+    });
+  }
+
   private kick() {
     if (this.fading) {
       this.fading = false;
@@ -177,12 +234,12 @@ export class Confetti {
     const g = this.H * 0.55; // gravity, scaled to the screen
     for (const p of this.parts) {
       p.age += dt;
-      if (p.kind === "paper" || p.kind === "dot") {
-        const k = p.kind === "paper" ? 2.4 : 1.5; // paper floats more
+      if (p.kind === "paper" || p.kind === "dot" || p.kind === "ribbon") {
+        const k = p.kind === "paper" ? 2.4 : p.kind === "ribbon" ? 2.1 : 1.5; // paper & ribbons float more
         p.vx *= Math.exp(-k * dt);
         p.vy = p.vy * Math.exp(-k * dt) + g * dt;
         p.sway += dt * 5;
-        p.x += Math.cos(p.sway) * this.unit * 6 * dt * (p.kind === "paper" ? 1 : 0.3); // flutter
+        p.x += Math.cos(p.sway) * this.unit * 6 * dt * (p.kind === "dot" ? 0.3 : 1); // flutter
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.rot += p.vrot * dt;
@@ -192,7 +249,9 @@ export class Confetti {
         p.y += p.vy * dt;
       }
     }
-    this.parts = this.parts.filter((p) => p.age < p.life && (p.kind !== "paper" && p.kind !== "dot" ? true : p.y < this.H + 40));
+    this.parts = this.parts.filter(
+      (p) => p.age < p.life && (p.kind !== "paper" && p.kind !== "dot" && p.kind !== "ribbon" ? true : p.y < this.H + 40),
+    );
 
     if (this.fading) {
       this.globalFade -= dt / this.fadeDur;
@@ -226,6 +285,27 @@ export class Confetti {
         ctx.globalAlpha = Math.max(0, env) * a;
         ctx.fillStyle = p.color;
         star(ctx, p.x, p.y, s);
+      } else if (p.kind === "ribbon") {
+        const flipK = Math.cos(p.flip);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, edge) * a * (0.7 + 0.3 * Math.abs(flipK));
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = Math.max(1.5, p.size * 0.16);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-p.size * 1.15, Math.sin(p.sway) * p.size * 0.35);
+        ctx.bezierCurveTo(
+          -p.size * 0.4,
+          -p.size * 0.55 * flipK,
+          p.size * 0.4,
+          p.size * 0.55 * flipK,
+          p.size * 1.15,
+          -Math.sin(p.sway) * p.size * 0.35,
+        );
+        ctx.stroke();
+        ctx.restore();
       } else if (p.kind === "dot") {
         ctx.globalAlpha = Math.max(0, edge) * a;
         ctx.fillStyle = p.color;

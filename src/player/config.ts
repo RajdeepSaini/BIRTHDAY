@@ -4,15 +4,15 @@
  */
 export const PLAYER = {
   /** localStorage key for the played-set. ?reset=1 clears it. */
-  storageKey: "birthday.player.played.v1",
+  storageKey: "birthday.player.played.v3",
   /** localStorage key for the mute preference (shared with the whole site). */
   muteKey: "birthday.player.muted.v1",
 
   /** "Hear the whole playlist on Spotify" — swap in the real playlist URL. */
-  spotifyUrl: "https://open.spotify.com/playlist/37i9dQZF1DX50QitC6Oqtn",
+  spotifyUrl: "https://open.spotify.com/playlist/3dvmGPOmuGJcGFKj4DGvfB?si=1633e427d0774c64",
 
-  /** Golden Brown was already given to her — it starts played. */
-  seedPlayed: ["golden-brown"] as string[],
+  /** No record starts pre-played; dots fill only after a song is played. */
+  seedPlayed: [] as string[],
   /** The finale stays sealed until every other record is played. */
   finaleId: "die-with-a-smile",
 

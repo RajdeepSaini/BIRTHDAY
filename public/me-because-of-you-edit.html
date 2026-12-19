@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Only Me Because of You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0a14;overflow:hidden;color:#f3e9d8;font-family:Fraunces,Georgia,serif;-webkit-font-smoothing:antialiased}
+canvas#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;z-index:1}
+#shade{position:fixed;left:0;right:0;top:60%;bottom:0;z-index:2;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(11,10,20,0) 0%,rgba(11,10,20,.97) 30%,rgba(11,10,20,.985) 100%)}
+#textzone{position:fixed;left:0;right:0;top:72%;bottom:0;z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;padding:0 5vw}
+#host{position:relative;width:100%;display:flex;align-items:center;justify-content:center;min-height:1em}
+.line{display:block;text-align:center;line-height:1.18;font-weight:400;color:#f3e9d8;max-width:92vw;
+  text-shadow:0 2px 18px rgba(0,0,0,.6),0 0 3px rgba(0,0,0,.45);letter-spacing:.005em}
+.line.s{font-size:max(3.2vmin,13px)}
+.line.m{font-size:max(5vmin,18px)}
+.line.l{font-size:max(8vmin,24px);font-weight:500}
+.line .w{display:inline-block;will-change:transform,opacity,filter}
+#grain{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.07;background-size:160px 160px;animation:grain .9s steps(6) infinite}
+@keyframes grain{0%{background-position:0 0}20%{background-position:-40px 30px}40%{background-position:55px -20px}60%{background-position:-25px -60px}80%{background-position:70px 45px}100%{background-position:0 0}}
+#fade{position:fixed;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none}
+.overlay{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;text-align:center;padding:6vw;
+  background:radial-gradient(ellipse at 50% 45%,rgba(11,10,20,.35),rgba(11,10,20,.82))}
+.overlay.hidden,#fallback.hidden{display:none}
+.overlay h1{font-weight:400;font-size:clamp(28px,6vmin,64px);letter-spacing:.01em;color:#f3e9d8;text-shadow:0 2px 24px rgba(0,0,0,.6)}
+.overlay h1 em{font-style:italic;color:#ffd27a}
+.overlay p{font-size:clamp(13px,2.1vmin,18px);opacity:.72;max-width:36em;line-height:1.5}
+.btn{appearance:none;border:1px solid rgba(243,233,216,.55);background:rgba(243,233,216,.08);color:#f3e9d8;font-family:Fraunces,Georgia,serif;
+  font-size:clamp(15px,2.4vmin,20px);padding:.8em 2.2em;border-radius:999px;cursor:pointer;letter-spacing:.06em;transition:background .25s,transform .25s,border-color .25s}
+.btn:hover{background:rgba(255,210,122,.18);border-color:#ffd27a;transform:scale(1.03)}
+.btn:disabled{opacity:.45;cursor:wait}
+#fallback{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,460px);padding:1.6rem 1.4rem;border-radius:18px;
+  background:rgba(18,15,32,.95);border:1px solid rgba(255,127,159,.5);box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center;display:flex;flex-direction:column;gap:1rem;align-items:center}
+#fallback p{font-size:15px;line-height:1.5;color:#f3e9d8}
+#fallback small{opacity:.6;font-size:12px;word-break:break-word}
+#status{font-size:13px;opacity:.6;min-height:1.2em}
+#hud{position:fixed;z-index:30;left:10px;top:10px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#f3e9d8;background:rgba(11,10,20,.78);border:1px solid rgba(243,233,216,.25);
+  border-radius:10px;padding:8px 10px;display:none;max-width:calc(100vw - 20px)}
+#hud.on{display:block}
+#hud .row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#hud button{font:inherit;color:#f3e9d8;background:rgba(243,233,216,.1);border:1px solid rgba(243,233,216,.3);border-radius:6px;padding:3px 7px;cursor:pointer}
+#hud button:hover{background:rgba(255,210,122,.25)}
+#hint{position:fixed;right:12px;bottom:10px;z-index:6;font:11px ui-monospace,Menlo,monospace;opacity:.25;color:#f3e9d8;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="shade"></div>
+<div id="textzone"><div id="host"></div></div>
+<div id="grain"></div>
+<div id="fade"></div>
+<div id="hint">H · review</div>
+
+<div id="start" class="overlay">
+  <h1>Only <em>me</em> because of <em>you</em></h1>
+  <p>For my love, far away. Sound on.</p>
+  <button class="btn" id="playBtn" disabled>Preparing…</button>
+  <div id="status"></div>
+  <p style="font-size:12px;opacity:.4">Press H for the review panel &middot; Esc to stop</p>
+</div>
+
+<div id="endov" class="overlay hidden">
+  <h1>Made of <em>you</em></h1>
+  <button class="btn" id="replayBtn">Replay</button>
+</div>
+
+<div id="fallback" class="hidden">
+  <p id="fbMsg">The song could not be loaded.</p>
+  <button class="btn" id="pickBtn">Choose the song file</button>
+  <input type="file" id="fileIn" accept="audio/*" hidden>
+  <small id="fbWhy"></small>
+</div>
+
+<div id="hud">
+  <div>t = <span id="hudT">0.00</span> &nbsp; <span id="hudM">idle</span></div>
+  <div class="row" id="hudSeek"></div>
+  <div class="row"><button id="hudRestart">Restart</button><button id="hudStop">Stop (Esc)</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ======================= CONFIG ======================= */
+const PART_START = 10.0;
+const PART_END   = 74.5;
+const PARTICLE_WORD = "you";
+const TARGET_WORD = "ME";
+const AUDIO_URL = "audio/me-because-of-you.mpeg";
+
+const LYRICS_ALL = [
+  { t: 12.73, text: "You took this open heart of mine", size: "m" },
+  { t: 18.28, text: "Fixed me up and made it right", size: "m" },
+  { t: 23.45, text: "Lost and cold but you love me still", size: "m" },
+  { t: 28.54, text: "Every space I couldn't feel", size: "m" },
+  { t: 33.3, text: "You give me all I ever needed", size: "m" },
+  { t: 36.2, text: "Half a heart and you complete it", size: "m" },
+  { t: 39.42, text: "Part of me I never knew, oh", size: "s" },
+  { t: 43.88, text: "I'm only me because of you", size: "l" },
+  { t: 48.75, text: "I'm only me because of you", size: "l" },
+  { t: 53.82, text: "You know me better than I do", size: "m" },
+  { t: 58.61, text: "I'm saying how I feel", size: "s" },
+  { t: 60.12, text: "I'm just being real, yeah", size: "s" },
+  { t: 62.09, text: "Baby, that's the truth", size: "m" },
+  { t: 64.27, text: "I'm only me because of you", size: "l" },
+  { t: 68.36, text: "Yeah, I'm only me because of you", size: "s" }
+];
+const LINES = LYRICS_ALL.filter(l => l.t >= 12.73 && l.t <= 68.36);
+
+const N = 2500;
+
+/* ======================= MATH ======================= */
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const lerp = (a,b,t) => a+(b-a)*t;
+const sstep = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const eio = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const eoc = t => 1-Math.pow(1-t,3);
+const eoq = t => 1-Math.pow(1-t,4);
+const eiq = t => t<.5 ? 16*t*t*t*t*t : 1-Math.pow(-2*t+2,5)/2;
+const eoe = t => t>=1 ? 1 : 1-Math.pow(2,-10*t);
+const eob = (t,s) => { s = s||1.70158; const c3=s+1; return 1+c3*Math.pow(t-1,3)+s*Math.pow(t-1,2); };
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function kfv(K,t){
+  if(t<=K[0][0]) return K[0][1];
+  for(let j=1;j<K.length;j++){
+    if(t<K[j][0]){ const a=K[j-1],b=K[j]; const u=(t-a[0])/(b[0]-a[0]); return a[1]+(b[1]-a[1])*(u*u*(3-2*u)); }
+  }
+  return K[K.length-1][1];
+}
+
+/* ======================= DOM ======================= */
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d', {alpha:false});
+const startOv = $('start'), endOv = $('endov'), fbEl = $('fallback'), fadeEl = $('fade'), host = $('host');
+const playBtn = $('playBtn'), statusEl = $('status');
+const hud = $('hud'), hudT = $('hudT'), hudM = $('hudM');
+
+// film grain tile
+(function(){
+  const g=document.createElement('canvas'); g.width=g.height=160; const x=g.getContext('2d');
+  const im=x.createImageData(160,160); const r=mulberry32(99);
+  for(let i=0;i<im.data.length;i+=4){ const v=(r()*255)|0; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=255; }
+  x.putImageData(im,0,0); $('grain').style.backgroundImage='url('+g.toDataURL('image/png')+')';
+})();
+
+/* ======================= AUDIO ======================= */
+const audio = new Audio(AUDIO_URL);
+audio.crossOrigin = "anonymous";
+audio.preload = "auto";
+audio.load();
+
+let mode = 'idle';            // idle | playing | ended
+let audioFailed = false;
+let actx=null, analyser=null, fdata=null, binLo=1, binHi=3;
+let loadTimer=0, hiddenPaused=false;
+
+function showFallback(reason){
+  fbEl.classList.remove('hidden');
+  $('fbMsg').textContent = "The song could not be loaded from the internet. Please choose the song file from your device and the scene will play with it.";
+  $('fbWhy').textContent = reason ? ("Reason: "+reason) : "";
+}
+function failAudio(reason){
+  audioFailed = true;
+  try{ audio.pause(); }catch(e){}
+  if(mode==='playing'){ mode='idle'; startOv.classList.remove('hidden'); }
+  showFallback(reason);
+  statusEl.textContent = "Song file unavailable.";
+}
+audio.addEventListener('error', () => {
+  const e = audio.error; failAudio(e ? ("media error "+e.code+(e.message?(": "+e.message):"")) : "unknown error");
+});
+audio.addEventListener('canplay', () => { if(!audioFailed) statusEl.textContent = ""; });
+audio.addEventListener('timeupdate', () => { if(mode==='playing' && audio.currentTime >= PART_END) endScene(); });
+audio.addEventListener('loadedmetadata', () => { if(mode==='playing' && audio.currentTime < PART_START-0.2) seekAudio(PART_START); });
+
+$('pickBtn').addEventListener('click', () => $('fileIn').click());
+$('fileIn').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const url = URL.createObjectURL(f);
+  audioFailed = false; fbEl.classList.add('hidden'); statusEl.textContent = "Using your file: "+f.name;
+  audio.src = url; audio.load();
+  startPlay(PART_START);
+});
+
+function ensureGraph(){
+  if(actx) { if(actx.state==='suspended') actx.resume(); return; }
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    actx = new AC();
+    const src = actx.createMediaElementSource(audio);
+    analyser = actx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.55;
+    src.connect(analyser); analyser.connect(actx.destination);
+    fdata = new Uint8Array(analyser.frequencyBinCount);
+    const bw = actx.sampleRate / analyser.fftSize;
+    binLo = Math.max(1, Math.ceil(40/bw)); binHi = Math.max(binLo, Math.floor(140/bw));
+    if(actx.state==='suspended') actx.resume();
+  }catch(err){ analyser=null; }
+}
+function seekAudio(sec){ try{ audio.currentTime = clamp(sec, PART_START, PART_END-0.05); }catch(e){} }
+
+function startPlay(from){
+  if(!ready) return;
+  if(audioFailed){ showFallback(); return; }
+  ensureGraph();
+  startOv.classList.add('hidden'); endOv.classList.add('hidden');
+  mode = 'playing';
+  seekAudio(from==null ? PART_START : from);
+  audio.volume = 1;
+  const pr = audio.play();
+  if(pr && pr.catch) pr.catch(err => {
+    if(err && err.name==='NotAllowedError'){
+      if(isEmbed){
+        const retry = () => { if(mode==='playing' && audio.paused){ try{ audio.play().catch(()=>{}); }catch(_){} } };
+        window.addEventListener('pointerdown', retry, { once: true });
+      } else {
+        mode='idle'; startOv.classList.remove('hidden'); statusEl.textContent="Tap play to start.";
+      }
+    }
+    else if(!isEmbed) failAudio(err && err.message ? err.message : String(err));
+  });
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(() => {
+    if(mode==='playing' && audio.readyState < 2 && audio.currentTime <= PART_START+0.05) failAudio("loading timed out");
+  }, 20000);
+}
+function endScene(){
+  if(mode!=='playing') return;
+  mode = 'ended';
+  try{ audio.pause(); }catch(e){}
+  if(isEmbed){
+    try{ window.parent.postMessage({ type: 'editEnded' }, '*'); }catch(e){}
+    return;
+  }
+  endOv.classList.remove('hidden');
+}
+function stopScene(){
+  try{ audio.pause(); }catch(e){}
+  mode = 'idle'; endOv.classList.add('hidden'); startOv.classList.remove('hidden');
+  playBtn.textContent = "Play";
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden){ if(mode==='playing' && !audio.paused){ audio.pause(); hiddenPaused=true; } }
+  else if(hiddenPaused){ hiddenPaused=false; if(mode==='playing'){ const p=audio.play(); if(p&&p.catch) p.catch(()=>{}); } }
+});
+
+playBtn.addEventListener('click', () => startPlay(PART_START));
+$('replayBtn').addEventListener('click', () => startPlay(PART_START));
+
+/* ======================= HUD ======================= */
+[12.73,33.3,36.2,43.88,53.82,62.09,64.27].forEach(s => {
+  const b=document.createElement('button'); b.textContent=s; b.addEventListener('click',()=>seekTo(s)); $('hudSeek').appendChild(b);
+});
+function seekTo(s){ if(mode!=='playing'){ startPlay(s); } else { seekAudio(s); if(audio.paused){ const p=audio.play(); if(p&&p.catch) p.catch(()=>{}); } } }
+$('hudRestart').addEventListener('click', () => startPlay(PART_START));
+$('hudStop').addEventListener('click', stopScene);
+window.addEventListener('keydown', e => {
+  if(e.key==='h'||e.key==='H') hud.classList.toggle('on');
+  else if(e.key==='Escape') stopScene();
+});
+
+/* ======================= LAYOUT ======================= */
+let W=0,H=0,dpr=1,cw=0,ch=0,cx0=0,cy0=0,stageH=0,SHc=0,U=1,Zb=1,hw=1,hh=1;
+let ready=false;
+function resize(){
+  dpr = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  cw = cv.width; ch = cv.height;
+  SHc = H*0.72; U = Math.min(W, SHc);
+  stageH = SHc*dpr; cx0 = cw/2; cy0 = stageH/2; Zb = U*dpr;
+  hw = W/(2*U); hh = SHc/(2*U);
+  if(ready) layout();
+}
+
+/* ======================= DATA ARRAYS ======================= */
+const Hx=new Float32Array(N),Hy=new Float32Array(N),HOUT=new Uint8Array(N);
+const Mx=new Float32Array(N),My=new Float32Array(N);
+const Yx=new Float32Array(N),Yy=new Float32Array(N);
+const Dx=new Float32Array(N),Dy=new Float32Array(N),DFX=new Float32Array(N),DFY=new Float32Array(N);
+const Sx=new Float32Array(N),Sy=new Float32Array(N);
+const Fx=new Float32Array(N),Fy=new Float32Array(N);
+const RGx=new Float32Array(N),RGy=new Float32Array(N);
+const DEL=new Float32Array(N),DELH=new Float32Array(N),THR=new Float32Array(N);
+const RN=new Float32Array(N),RS1=new Float32Array(N),RS2=new Float32Array(N),ZD=new Float32Array(N);
+const DP1=new Float32Array(N),DP2=new Float32Array(N),DF1=new Float32Array(N),DF2=new Float32Array(N);
+const DUSTA=new Float32Array(N),SZ=new Float32Array(N),PCs=new Float32Array(N),PSn=new Float32Array(N);
+const CV=new Float32Array(N),EXR=new Float32Array(N),EXDX=new Float32Array(N),EXDY=new Float32Array(N);
+const SEAMY=new Float32Array(N),SEAMO=new Float32Array(N);
+const ISA=new Uint8Array(N),GHOST=new Uint8Array(N),SEAM=new Uint8Array(N),RINGP=new Uint8Array(N);
+// per-frame outputs
+const PX=new Float32Array(N),PY=new Float32Array(N),PA=new Float32Array(N),PSZ=new Float32Array(N),PK=new Float32Array(N);
+const PCI=new Uint8Array(N);
+const TX1=new Float32Array(N),TY1=new Float32Array(N),TX2=new Float32Array(N),TY2=new Float32Array(N);
+const TM1=new Uint8Array(N),TM2=new Uint8Array(N);
+let nA = 0;
+let FOCX=-0.3, FOCY=-0.03;
+
+const HS = 0.72/29;      // world units per heart unit
+const ME_Y = -0.03;
+const GW = 0.019;        // sprite width in U
+
+/* ======================= SPRITES ======================= */
+const NV = 28;
+const STOPS = [[0,[88,112,196]],[0.18,[142,162,255]],[0.5,[255,194,161]],[0.75,[255,127,159]],[1,[255,210,122]]];
+const RAMP = [];
+for(let v=0;v<NV;v++){
+  const w=v/(NV-1); let c=STOPS[STOPS.length-1][1];
+  for(let j=1;j<STOPS.length;j++){ if(w<=STOPS[j][0]){ const a=STOPS[j-1],b=STOPS[j]; const u=(w-a[0])/(b[0]-a[0]); c=[lerp(a[1][0],b[1][0],u)|0,lerp(a[1][1],b[1][1],u)|0,lerp(a[1][2],b[1][2],u)|0]; break; } }
+  RAMP.push(c);
+}
+const SPR = [[],[],[]];
+const GL = [];
+function makeBase(fs){
+  const c=document.createElement('canvas'); c.width=Math.round(fs*2.1); c.height=Math.round(fs*1.5);
+  const g=c.getContext('2d'); g.font='600 '+fs+'px Inter, "Helvetica Neue", Arial, sans-serif'; g.textAlign='center'; g.textBaseline='alphabetic';
+  const m=g.measureText(PARTICLE_WORD); const asc=m.actualBoundingBoxAscent||fs*0.55, desc=m.actualBoundingBoxDescent||fs*0.2;
+  g.fillStyle='#fff'; g.fillText(PARTICLE_WORD,c.width/2,c.height/2+(asc-desc)/2); return c;
+}
+function tintOf(base,rgb){
+  const c=document.createElement('canvas'); c.width=base.width; c.height=base.height; const g=c.getContext('2d');
+  g.drawImage(base,0,0); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb[0]+','+rgb[1]+','+rgb[2]+')'; g.fillRect(0,0,c.width,c.height); return c;
+}
+function buildSprites(){
+  const sizes=[20,56,190];
+  sizes.forEach((fs,li)=>{ const b=makeBase(fs); for(let v=0;v<NV;v++) SPR[li].push(tintOf(b,RAMP[v])); });
+  for(let v=0;v<NV;v++){
+    const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+    const gr=g.createRadialGradient(64,64,0,64,64,64); const r=RAMP[v];
+    gr.addColorStop(0,'rgba('+r[0]+','+r[1]+','+r[2]+',1)'); gr.addColorStop(0.3,'rgba('+r[0]+','+r[1]+','+r[2]+',.4)');
+    gr.addColorStop(0.65,'rgba('+r[0]+','+r[1]+','+r[2]+',.1)'); gr.addColorStop(1,'rgba('+r[0]+','+r[1]+','+r[2]+',0)');
+    g.fillStyle=gr; g.fillRect(0,0,128,128); GL.push(c);
+  }
+}
+
+/* ======================= TARGET SAMPLING ======================= */
+function sampleMask(data,w,h,n,rnd){
+  let area=0,x0=w,y0=h,x1=0,y1=0;
+  for(let y=0;y<h;y+=1){ for(let x=0;x<w;x+=1){ if(data[(y*w+x)*4+3]>127){ area++; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } } }
+  let d=Math.sqrt(area/n), pts=[];
+  for(let it=0;it<60;it++){
+    pts=[];
+    for(let gy=y0;gy<=y1;gy+=d){ for(let gx=x0;gx<=x1;gx+=d){
+      const px=gx+rnd()*d, py=gy+rnd()*d, ix=px|0, iy=py|0;
+      if(ix>=0&&ix<w&&iy>=0&&iy<h&&data[(iy*w+ix)*4+3]>127) pts.push(px,py);
+    }}
+    if(pts.length/2>=n) break; d*=0.96;
+  }
+  let cnt=pts.length/2;
+  while(cnt<n){ const k=(rnd()*cnt)|0; pts.push(pts[k*2]+(rnd()-.5)*2,pts[k*2+1]+(rnd()-.5)*2); cnt++; }
+  // random trim to n (partial Fisher-Yates)
+  for(let i=0;i<n;i++){ const j=i+((rnd()*(cnt-i))|0); const ax=pts[i*2],ay=pts[i*2+1]; pts[i*2]=pts[j*2];pts[i*2+1]=pts[j*2+1];pts[j*2]=ax;pts[j*2+1]=ay; }
+  return pts.slice(0,n*2);
+}
+function heartPt(t){ const s=Math.sin(t); return [16*s*s*s, 13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)]; }
+function outlineAt(n,scale,rnd){
+  const M=2400, xs=new Float32Array(M+1), ys=new Float32Array(M+1), cum=new Float32Array(M+1);
+  for(let k=0;k<=M;k++){ const p=heartPt(k/M*Math.PI*2); xs[k]=p[0]; ys[k]=p[1]; if(k) cum[k]=cum[k-1]+Math.hypot(xs[k]-xs[k-1],ys[k]-ys[k-1]); }
+  const tot=cum[M], out=new Float32Array(n*2); let k=1;
+  for(let j=0;j<n;j++){
+    const s=(j+rnd()*0.6)/n*tot; while(k<M && cum[k]<s) k++;
+    out[j*2]=xs[k]*HS*scale; out[j*2+1]=-(ys[k]+2.5)*HS*scale;
+  }
+  return out;
+}
+function textMask(word,fs){
+  const c=document.createElement('canvas'); c.width=1800; c.height=700; const g=c.getContext('2d',{willReadFrequently:true});
+  g.font=fs+'px "Archivo Black", Impact, "Arial Black", sans-serif'; g.textBaseline='alphabetic'; g.textAlign='left'; g.fillStyle='#fff';
+  const m=g.measureText(word);
+  const left=m.actualBoundingBoxLeft, right=m.actualBoundingBoxRight, asc=m.actualBoundingBoxAscent, desc=m.actualBoundingBoxDescent;
+  g.fillText(word, 900-(right-left)/2, 350+(asc-desc)/2);
+  return { data:g.getImageData(0,0,1800,700).data, wpx:left+right };
+}
+function orderBy(arr,n){ const idx=new Array(n); for(let i=0;i<n;i++) idx[i]=i; idx.sort((a,b)=>arr[a]-arr[b]); return idx; }
+
+function buildTargets(){
+  const R = mulberry32(20240214);
+  // ---- heart
+  const NO=800, NF=N-NO;
+  const outl = outlineAt(NO,1,R);
+  const hc=document.createElement('canvas'); hc.width=hc.height=640; const g=hc.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff'; g.beginPath();
+  for(let k=0;k<=1200;k++){ const p=heartPt(k/1200*Math.PI*2); const px=320+p[0]*16, py=320-(p[1]+2.5)*16; if(k) g.lineTo(px,py); else g.moveTo(px,py); }
+  g.closePath(); g.fill();
+  const fillPts = sampleMask(g.getImageData(0,0,640,640).data,640,640,NF,R);
+  const hx=new Float32Array(N),hy=new Float32Array(N),ho=new Uint8Array(N);
+  for(let j=0;j<NO;j++){ hx[j]=outl[j*2]+(R()-.5)*0.004; hy[j]=outl[j*2+1]+(R()-.5)*0.004; ho[j]=1; }
+  for(let j=0;j<NF;j++){ hx[NO+j]=(fillPts[j*2]-320)/16*HS; hy[NO+j]=(fillPts[j*2+1]-320)/16*HS; }
+  let ord=orderBy(hx,N);
+  for(let i=0;i<N;i++){ Hx[i]=hx[ord[i]]; Hy[i]=hy[ord[i]]; HOUT[i]=ho[ord[i]]; }
+  nA=0; for(let i=0;i<N;i++){ if(Hx[i]<0) nA++; ISA[i]=Hx[i]<0?1:0; }
+  // ---- ME / YOU
+  const fs=420;
+  const me=textMask(TARGET_WORD,fs); const ppu=me.wpx/0.78;
+  const you=textMask('YOU',fs);
+  const mp=sampleMask(me.data,1800,700,N,R), yp=sampleMask(you.data,1800,700,N,R);
+  const mx=new Float32Array(N),my=new Float32Array(N),yx=new Float32Array(N),yy=new Float32Array(N);
+  for(let i=0;i<N;i++){ mx[i]=(mp[i*2]-900)/ppu; my[i]=(mp[i*2+1]-350)/ppu+ME_Y; yx[i]=(yp[i*2]-900)/ppu; yy[i]=(yp[i*2+1]-350)/ppu+ME_Y; }
+  ord=orderBy(mx,N); for(let i=0;i<N;i++){ Mx[i]=mx[ord[i]]; My[i]=my[ord[i]]; }
+  ord=orderBy(yx,N); for(let i=0;i<N;i++){ Yx[i]=yx[ord[i]]; Yy[i]=yy[ord[i]]; }
+  // ---- dust fractions sorted by x
+  const dfx=new Float32Array(N); for(let i=0;i<N;i++) dfx[i]=R()*2-1; dfx.sort();
+  for(let i=0;i<N;i++){ DFX[i]=dfx[i]; DFY[i]=R()*2-1; }
+  // ---- per-particle randoms
+  for(let i=0;i<N;i++){
+    DEL[i]=R()*0.7; DELH[i]=HOUT[i]?R()*0.45:0.25+R()*0.75; THR[i]=R()*0.92;
+    RN[i]=R(); RS1[i]=R(); RS2[i]=R(); ZD[i]=R();
+    DP1[i]=R()*6.2832; DP2[i]=R()*6.2832; DF1[i]=0.25+R()*0.55; DF2[i]=0.2+R()*0.5;
+    const r=R(); DUSTA[i]=0.10+0.32*r*r; SZ[i]=0.82+0.42*R();
+    const pr=(R()-.5)*0.34; PCs[i]=Math.cos(pr); PSn[i]=Math.sin(pr);
+    CV[i]=0.4+R()*0.8;
+    const ang=R()*6.2832, rad=1.15+R()*1.1; Fx[i]=Math.cos(ang)*rad; Fy[i]=Math.sin(ang)*rad;
+    let dx=Mx[i], dy=My[i]-ME_Y; const L=Math.hypot(dx,dy)||1; dx=dx/L+(R()-.5)*0.7; dy=dy/L+(R()-.5)*0.7; const L2=Math.hypot(dx,dy)||1;
+    EXDX[i]=dx/L2; EXDY[i]=dy/L2; EXR[i]=0.35+0.95*Math.pow(R(),1.4);
+  }
+  // ---- seam (A particles nearest the cut) and ghost (B outline subset)
+  const aIdx=[]; for(let i=0;i<nA;i++) aIdx.push(i);
+  aIdx.sort((p,q)=>Hx[q]-Hx[p]);
+  const seam=aIdx.slice(0,110); seam.sort((p,q)=>Hy[p]-Hy[q]);
+  const ymin=Hy[seam[0]], ymax=Hy[seam[seam.length-1]];
+  seam.forEach((i,k)=>{ SEAM[i]=1; SEAMY[i]=lerp(ymin,ymax,k/(seam.length-1)); SEAMO[i]=k/(seam.length-1); });
+  for(let i=nA;i<N;i++) if(HOUT[i] && R()<0.55) GHOST[i]=1;
+  // ---- final heart ring (S7), assigned by angle
+  const RC=320; const ringPts=outlineAt(RC,1.75,R);
+  const ridx=new Array(N); for(let i=0;i<N;i++) ridx[i]=i;
+  ridx.sort((p,q)=>THR[q]-THR[p]);
+  const rp=ridx.slice(0,RC);
+  rp.forEach(i=>RINGP[i]=1);
+  rp.sort((p,q)=>Math.atan2(My[p]-ME_Y,Mx[p])-Math.atan2(My[q]-ME_Y,Mx[q]));
+  const ra=[]; for(let j=0;j<RC;j++) ra.push(j); ra.sort((p,q)=>Math.atan2(ringPts[p*2+1],ringPts[p*2])-Math.atan2(ringPts[q*2+1],ringPts[q*2]));
+  for(let j=0;j<RC;j++){ RGx[rp[j]]=ringPts[ra[j]*2]; RGy[rp[j]]=ringPts[ra[j]*2+1]; }
+  // ---- macro focus: nearest ME target to M's left stem
+  let best=1e9; for(let i=0;i<N;i++){ const d=Math.hypot(Mx[i]+0.30,My[i]-ME_Y); if(d<best){best=d;FOCX=Mx[i];FOCY=My[i];} }
+}
+function layout(){
+  for(let i=0;i<N;i++){
+    Dx[i]=DFX[i]*hw*1.08; Dy[i]=DFY[i]*hh*1.08;
+    Sx[i]=hw*(0.60+0.32*RS1[i]); Sy[i]=(RS2[i]*2-1)*hh*0.92;
+  }
+}
+
+/* ======================= TIMELINES ======================= */
+let CAMK=[];
+function buildCamKeys(){
+  CAMK=[
+  [10,1.0,0,0,0,0],[12.73,1.06,0.02,-0.01,-0.8,0],[18.28,1.12,-0.03,0,0.8,0],[23.45,1.10,0.01,0.02,-0.5,0],
+  [28.54,1.16,0.05,-0.02,0.6,0],[33.3,1.14,0.10,0,-0.4,0],[36.2,1.08,0.03,0.01,0.4,0],[38.2,1.04,0,0,0,0],
+  [39.42,1.10,0,-0.005,0.3,0],[43.88,1.42,0,0,-0.5,3],
+  [44.55,0.82,0,-0.02,1.5,0],[45.0,0.95,0,-0.02,2.0,0],[47.9,36,FOCX,FOCY,5.5,0],[48.75,40,FOCX+0.001,FOCY,6.5,1],
+  [49.55,3.4,-0.42,0.11,-6,0],[51.0,3.0,-0.02,0.14,2,0],[52.1,2.4,0.42,0.10,7,0],[52.9,1.4,0.05,-0.95,2,0],
+  [53.82,1.10,0,0,0,0],[56.0,1.30,0.04,-0.01,1.8,0],[58.61,1.50,-0.02,0.01,-0.5,0],[60.12,1.32,0,0,0.3,0],
+  [62.09,1.55,0.02,-0.01,0.4,0],[62.59,1.55,0.02,-0.01,0.4,0],[64.27,1.95,0,-0.02,-0.8,3],
+  [64.85,0.78,0,-0.03,2.0,0],[66.4,0.98,0,-0.03,-0.8,0],[68.36,1.06,0,-0.04,0.5,0],
+  [71.5,0.84,0,-0.11,2.5,0],[74.5,0.72,0,-0.16,3.5,0],[200,0.72,0,-0.16,3.5,0]
+  ];
+}
+const DENSK=[[0,0],[43.8,0],[43.88,0.35],[48.75,0.35],[50.2,0.6],[53.82,0.6],[55.4,0.7],[57.5,0.8],[60.12,0.8],[62.09,0.85],[64.27,0.85],[66.2,1],[200,1]];
+const WK=[[0,0.17],[12.73,0.2],[18.28,0.24],[22.8,0.2],[25.2,0.02],[33,0.04],[34.5,0.12],[36.2,0.28],[38.2,0.34],[38.6,0.62],[41,0.68],[43.88,0.72],[46,0.76],[53,0.8],[56,0.86],[62,0.87],[64.27,0.9],[66,0.92],[68.36,0.9],[74.5,0.86],[200,0.86]];
+const GK=[[0,0.05],[12.73,0.07],[23.45,0.045],[33.3,0.06],[36.2,0.09],[38.2,0.10],[38.7,0.20],[39.42,0.18],[43.88,0.24],[48.75,0.17],[53,0.22],[57,0.26],[62.09,0.27],[64.27,0.30],[66,0.34],[70,0.30],[74.5,0.18],[200,0.18]];
+const CAMEASE=k=>k===1?eoq:k===2?eiq:k===3?eoc:eio;
+function camBase(t,o){
+  const K=CAMK;
+  if(t<=K[0][0]){ o.z=K[0][1];o.x=K[0][2];o.y=K[0][3];o.r=K[0][4]*0.017453; return; }
+  for(let j=1;j<K.length;j++){
+    if(t<K[j][0]){
+      const a=K[j-1],b=K[j]; const u=(t-a[0])/(b[0]-a[0]); const e=CAMEASE(a[5])(u);
+      o.z=Math.exp(lerp(Math.log(a[1]),Math.log(b[1]),e)); o.x=lerp(a[2],b[2],e); o.y=lerp(a[3],b[3],e); o.r=lerp(a[4],b[4],e)*0.017453; return;
+    }
+  }
+  const l=K[K.length-1]; o.z=l[1];o.x=l[2];o.y=l[3];o.r=l[4]*0.017453;
+}
+const holdW = t => sstep(62.09,62.15,t)*(1-sstep(62.53,62.59,t));
+function whipAdd(t,ts,dir,o,roll,zp){
+  const u=(t-ts)/0.85; if(u<=0||u>=1) return;
+  const X=2.6; let x;
+  if(u<0.3){ const p=u/0.3; x=dir*X*p*p*p; } else { x=-dir*X*(1-eoq((u-0.3)/0.7)); }
+  o.x+=x; o.r+=dir*roll*0.017453*Math.sin(Math.PI*u); o.z*=1+zp*Math.sin(Math.PI*u);
+}
+function getCam(t,td,o){
+  camBase(t,o);
+  const dg=1-holdW(t), iz=1/Math.max(1,o.z*0.55);
+  o.x+=dg*iz*(0.010*Math.sin(td*0.31)+0.005*Math.sin(td*0.83+1.3));
+  o.y+=dg*iz*(0.008*Math.cos(td*0.27+0.4)+0.004*Math.sin(td*0.71));
+  o.r+=dg*0.006*Math.sin(td*0.23+2);
+  o.z*=1+dg*0.010*Math.sin(td*0.41+0.7);
+  const c=t-38.2; if(c>0&&c<1.3) o.z*=1+0.03*Math.exp(-c*5.5)*Math.cos(c*11);
+  whipAdd(t,58.61,1,o,5,0.10); whipAdd(t,60.12,-1,o,6,0.14);
+}
+const cam={z:1,x:0,y:0,r:0}, camB={z:1,x:0,y:0,r:0}, camP={z:1,x:0,y:0,r:0};
+
+function gapAt(t){
+  if(t<33.3) return 0;
+  if(t<36.2) return 0.10*eio((t-33.3)/2.9);
+  if(t<38.0) return lerp(0.10,0.026,eio((t-36.2)/1.8));
+  if(t<38.2) return 0.026;
+  const u=clamp((t-38.2)/0.22,0,1); return 0.026*(1-eob(u,2.4));
+}
+function seamW(t){ if(t<18.28||t>23.6) return 0; return sstep(18.28,19.5,t)*(1-sstep(21.8,23.4,t)); }
+function fbump(t,t0,hold,fall){ const a=t-t0; if(a<0) return 0; return sstep(0,0.04,a)*(1-sstep(hold,hold+fall,a)); }
+function flashAt(t){ return Math.max(fbump(t,38.2,0.3,0.35),0.7*fbump(t,43.88,0.12,0.4),fbump(t,64.27,0.18,0.5)); }
+function hbPulse(t){
+  if(t<39.42||t>=43.95) return 0;
+  const ph=(t-39.42)*1.1; const f=ph-Math.floor(ph);
+  const a=(f-0.04)/0.07, b=(f-0.27)/0.09;
+  return (Math.exp(-a*a)+0.65*Math.exp(-b*b))*sstep(39.42,40.0,t);
+}
+function shapeScale(t,td,kick){
+  let s=1+0.011*Math.sin(td*0.9);
+  s+=0.042*hbPulse(t);
+  const c=t-38.2; if(c>0&&c<1.4) s+=0.045*Math.exp(-c*6.5)*Math.cos(c*17);
+  const b=t-65.3; if(b>0&&b<2.0) s+=0.055*Math.exp(-b*3.0)*Math.sin(b*7);
+  return s+kick*0.015;
+}
+function shakeAmp(t){
+  let s=0;
+  const a1=t-58.61; if(a1>0&&a1<2) s+=0.016*sstep(0,0.15,a1)*Math.exp(-a1*3.5);
+  const a2=t-60.12; if(a2>0&&a2<2) s+=0.016*sstep(0,0.15,a2)*Math.exp(-a2*3.5);
+  return s;
+}
+function sharpBlur(t){
+  let s=0;
+  const a1=t-58.61; if(a1>0&&a1<3) s=Math.max(s,Math.exp(-Math.max(0,a1-0.25)*3.2));
+  const a2=t-60.12; if(a2>0&&a2<3) s=Math.max(s,Math.exp(-Math.max(0,a2-0.25)*3.2));
+  return s;
+}
+const parallaxW = t => sstep(48.9,49.6,t)*(1-sstep(52.0,53.3,t));
+
+/* ======================= STATES ======================= */
+let sx_=0,sy_=0,sa_=0,sd_=0, DENS=0, bx=0, by=0;
+function stDust(i){ sx_=Dx[i]; sy_=Dy[i]; sa_=DUSTA[i]; sd_=1; }
+function stStars(i){ sx_=Sx[i]; sy_=Sy[i]; sa_=0.14+0.22*RN[i]; sd_=0.9; }
+function stHeart(i,t){
+  let x=Hx[i], y=Hy[i];
+  const g=gapAt(t);
+  if(ISA[i]){
+    x-=g*0.5;
+    if(SEAM[i]){
+      const sw=seamW(t);
+      if(sw>0){
+        const o=SEAMO[i];
+        const reach=0.045*Math.sin(o*Math.PI)*(0.5+0.5*Math.sin((t-18.6)*2.1-o*2.5));
+        x=lerp(x,-0.012+reach,sw); y=lerp(y,SEAMY[i],sw);
+      }
+    }
+    if(t>23.45&&t<33.3){
+      const a=0.0035*sstep(23.45,25,t);
+      x+=a*Math.sin(t*41+DP1[i]); y+=a*Math.cos(t*37+DP2[i]);
+    }
+  } else x+=g*0.5;
+  if(t>36.5&&t<38.3){
+    const tn=sstep(37.0,38.15,t)*(1-sstep(38.2,38.3,t));
+    if(tn>0){ const w=Math.exp(-Math.abs(Hx[i])*16)*tn*0.006; x+=w*Math.sin(t*63+DP1[i]*9); y+=w*Math.cos(t*57+DP2[i]*9); }
+  }
+  sx_=x; sy_=y; sa_=0.92; sd_=0;
+}
+function stBverse(i,t){
+  stDust(i); let x=sx_,y=sy_,a=sa_,dd=sd_;
+  const e1=eio(clamp((t-12.73-DEL[i])/3.0,0,1));
+  stStars(i); x=lerp(x,sx_,e1); y=lerp(y,sy_,e1); a=lerp(a,sa_,e1); dd=lerp(dd,sd_,e1);
+  if(GHOST[i]){
+    const e2=eio(clamp((t-28.54-DEL[i]*0.8)/2.2,0,1));
+    if(e2>0){ x=lerp(x,Hx[i],e2); y=lerp(y,Hy[i],e2); a=lerp(a,0.27*(0.8+0.2*Math.sin(t*1.6+DP1[i])),e2); dd=lerp(dd,0.25,e2); }
+  }
+  sx_=x; sy_=y; sa_=a; sd_=dd;
+}
+function actOf(i){ return eio(clamp((DENS-THR[i]*1.0)/0.08,0,1)); }
+function stME(i){ const a=actOf(i); sx_=lerp(Fx[i],Mx[i],a); sy_=lerp(Fy[i],My[i],a); sa_=lerp(0.14,0.97,a); sd_=1-a; }
+function stYOU(i){ const a=actOf(i); sx_=lerp(Fx[i],Yx[i],a); sy_=lerp(Fy[i],Yy[i],a); sa_=lerp(0.14,0.97,a); sd_=1-a; }
+function bez(x0,y0,x1,y1,e,c,ph){
+  const mx=(x0+x1)*0.5, my=(y0+y1)*0.5, dx=x1-x0, dy=y1-y0; const L=Math.hypot(dx,dy)+1e-6;
+  const nx=-dy/L, ny=dx/L, off=c*(0.12+L*0.55);
+  const cx=mx+nx*off, cy=my+ny*off, o=1-e;
+  bx=o*o*x0+2*o*e*cx+e*e*x1; by=o*o*y0+2*o*e*cy+e*e*y1;
+  const w=Math.sin(e*Math.PI)*0.03*Math.sin(e*9+ph); bx+=nx*w; by+=ny*w;
+}
+function base(i,t){
+  const d=DEL[i];
+  if(t<33.3){
+    if(ISA[i]){
+      stDust(i); const x0=sx_,y0=sy_,a0=sa_,d0=sd_;
+      const e=eio(clamp((t-12.73-DELH[i])/2.4,0,1));
+      stHeart(i,t); sx_=lerp(x0,sx_,e); sy_=lerp(y0,sy_,e); sa_=lerp(a0,sa_,e); sd_=lerp(d0,sd_,e);
+    } else stBverse(i,t);
+    return;
+  }
+  if(t<43.88){
+    if(ISA[i]){ stHeart(i,t); return; }
+    stBverse(i,33.3); const x0=sx_,y0=sy_,a0=sa_,d0=sd_;
+    const e=eio(clamp((t-33.3-d)/2.1,0,1));
+    stHeart(i,t); sx_=lerp(x0,sx_,e); sy_=lerp(y0,sy_,e); sa_=lerp(a0,sa_,e); sd_=lerp(d0,sd_,e);
+    return;
+  }
+  // ---- chorus
+  stHeart(i,t); const hx=sx_,hy=sy_,ha=sa_,hd=sd_;
+  stME(i); const mx=sx_,my=sy_,ma=sa_,md=sd_;
+  let x,y,a,dd;
+  if(t<53.82){
+    const e=eio(clamp((t-44.1-d)/1.5,0,1));
+    const out=EXR[i]*eoe(clamp((t-43.88)/0.6,0,1))*(1-e);
+    x=lerp(hx,mx,e)+EXDX[i]*out; y=lerp(hy,my,e)+EXDY[i]*out; a=lerp(ha,ma,e); dd=lerp(hd,md,e);
+  } else {
+    stYOU(i); const yx=sx_,yy=sy_,ya=sa_,yd=sd_;
+    const u1=clamp((t-53.82-d)/1.15,0,1), u2=clamp((t-56.55-d*0.35)/0.7,0,1);
+    if(u1<=0){ x=mx;y=my;a=ma;dd=md; }
+    else if(u2<=0){ const e=eio(u1); bez(mx,my,yx,yy,e,CV[i],DP1[i]); x=bx;y=by;a=lerp(ma,ya,e);dd=lerp(md,yd,e); }
+    else { const e=eio(u2); bez(yx,yy,mx,my,e,-CV[i],DP2[i]); x=bx;y=by;a=lerp(ya,ma,e);dd=lerp(yd,md,e); }
+  }
+  if(t>=64.27&&t<67.6){
+    const age=t-64.27, up=eoe(clamp(age/0.34,0,1)), uc=clamp((age-0.42-d*0.7)/1.1,0,1);
+    const f=up*(1-eob(uc,1.9))*EXR[i]*1.15;
+    x+=EXDX[i]*f; y+=EXDY[i]*f;
+  }
+  if(RINGP[i]&&t>=68.36){
+    const ur=eio(clamp((t-68.9-d*1.2)/2.4,0,1));
+    x=lerp(x,RGx[i],ur); y=lerp(y,RGy[i],ur); a=lerp(a,0.5,ur); dd=lerp(dd,0.1,ur);
+  }
+  sx_=x; sy_=y; sa_=a; sd_=dd;
+}
+
+/* ======================= EVENTS: rings & flecks ======================= */
+const RINGS=[
+  {t:38.2,dur:1.5,r0:0.02,r1:0.85,w:0.010,a:0.6,c:'255,214,128',ox:0,oy:0},
+  {t:38.32,dur:1.8,r0:0.02,r1:1.15,w:0.006,a:0.3,c:'255,170,150',ox:0,oy:0},
+  {t:43.88,dur:1.1,r0:0.05,r1:1.55,w:0.020,a:0.7,c:'255,170,150',ox:0,oy:0},
+  {t:44.00,dur:1.5,r0:0.05,r1:2.0,w:0.010,a:0.35,c:'255,214,128',ox:0,oy:0},
+  {t:64.27,dur:1.2,r0:0.05,r1:1.9,w:0.026,a:0.75,c:'255,196,130',ox:0,oy:ME_Y},
+  {t:64.42,dur:1.6,r0:0.05,r1:2.4,w:0.012,a:0.4,c:'255,127,159',ox:0,oy:ME_Y}
+];
+const FLE=[
+  {t:38.2,n:170,v:0.55,life:1.5,ox:0,oy:0,c:'rgb(255,216,140)'},
+  {t:43.88,n:260,v:1.1,life:1.9,ox:0,oy:0,c:'rgb(255,200,140)'},
+  {t:64.27,n:340,v:1.5,life:2.2,ox:0,oy:ME_Y,c:'rgb(255,212,128)'}
+];
+const FANG=new Float32Array(400),FSPD=new Float32Array(400),FLIF=new Float32Array(400),FPH=new Float32Array(400),FSZ=new Float32Array(400);
+(function(){ const r=mulberry32(4242); for(let i=0;i<400;i++){ FANG[i]=r()*6.2832; FSPD[i]=0.3+r()*0.9; FLIF[i]=0.55+r()*0.45; FPH[i]=r()*6.28; FSZ[i]=1.2+r()*2.2; } })();
+
+/* ======================= UPDATE PARTICLES ======================= */
+let kick=0, trailOn=false;
+function updateParticles(t,td,gs){
+  const hold=holdW(t), dg=(1-hold)*(1-0.4*sstep(23.45,26,t)*(1-sstep(33.3,34.5,t)));
+  const Wg=kfv(WK,t), fl=flashAt(t);
+  const coldDim=1-0.3*sstep(23.45,26,t)*(1-sstep(33.3,35.5,t));
+  const sh=shakeAmp(t), bl=sharpBlur(t), pw=parallaxW(t), sw=seamW(t);
+  const dn=DENS;
+  const flickA = (t>43.88&&t<49.4) ? 0.55*sstep(44.0,44.6,t)*(1-sstep(47.5,49.2,t)) : 0;
+  const szm = t>=43.88 ? (0.74+0.26*dn) : 1;
+  const warmMorph = (t>53.8&&t<57.7)? 0.06:0;
+  const spread = t<38.2?0.10:0.24;
+  const trailWin = (t>33.3&&t<36.9)||(t>43.88&&t<46.9)||(t>53.82&&t<57.7)||(t>64.27&&t<66.9);
+  trailOn = trailWin;
+  for(let i=0;i<N;i++){
+    base(i,t);
+    let x=sx_,y=sy_,a=sa_; const ds=sd_;
+    if(trailWin){
+      const dx0=x,dy0=y;
+      base(i,t-0.045); TX1[i]=sx_;TY1[i]=sy_; TM1[i]=(Math.abs(sx_-dx0)+Math.abs(sy_-dy0)>0.012)?1:0;
+      base(i,t-0.09); TX2[i]=sx_;TY2[i]=sy_; TM2[i]=TM1[i]&&(Math.abs(sx_-dx0)+Math.abs(sy_-dy0)>0.024)?1:0;
+    }
+    const sf=1+(gs-1)*(1-ds); x*=sf; y*=sf;
+    const amp=0.0055*(1+3.2*ds)*dg;
+    x+=amp*(Math.sin(td*DF1[i]+DP1[i])+0.5*Math.sin(td*DF2[i]*1.9+DP2[i]));
+    y+=amp*(Math.cos(td*DF2[i]+DP2[i])+0.5*Math.cos(td*DF1[i]*2.1+DP1[i]));
+    if(sh>0.0005){ const k=sh*(1-ds); x+=k*Math.sin(td*57+DP1[i]*20); y+=k*Math.cos(td*49+DP2[i]*20); }
+    let k=1;
+    if(pw>0.001){ k=Math.exp(pw*(ZD[i]-0.38)*1.9); a*=1-pw*(1-(0.35+0.65*ZD[i]))*0.8; }
+    // colour
+    let w=Wg+(RN[i]-0.5)*spread+warmMorph;
+    if(SEAM[i]&&sw>0) w+=0.45*sw;
+    w=lerp(w,0.18,ds*0.8);
+    w=lerp(w,1,fl);
+    PCI[i]=(clamp(w,0,1)*(NV-1)+0.5)|0;
+    // alpha
+    a*=coldDim;
+    if(flickA>0){ const n=0.5+0.5*Math.sin(td*(7+9*RN[i])+RS1[i]*40); a*=1-flickA*n*n*(1-ds)*1.2; a*=0.82+0.18*Math.sin(td*13); }
+    if(bl>0&&ds<0.6) a*=1-0.25*bl;
+    a=Math.min(1,a*(1+fl*0.4));
+    PX[i]=x; PY[i]=y; PA[i]=a; PK[i]=k;
+    PSZ[i]=SZ[i]*(1-0.25*ds)*szm*(1+0.35*fl)*(1+0.5*bl*(1-ds));
+  }
+}
+
+/* ======================= RENDER ======================= */
+let sxg=0,syg=0;
+function w2s(x,y,cm){
+  const Z=Zb*cm.z, c=Math.cos(cm.r), s=Math.sin(cm.r); const dx=(x-cm.x)*Z, dy=(y-cm.y)*Z;
+  sxg=cx0+dx*c-dy*s; syg=cy0+dx*s+dy*c;
+}
+function drawArr(XA,YA,aMul,szMul,cm,TM){
+  const Z=Zb*cm.z, cr=Math.cos(cm.r), sr=Math.sin(cm.r);
+  for(let i=0;i<N;i++){
+    if(TM&&!TM[i]) continue;
+    let a=PA[i]*aMul; if(a<0.015) continue;
+    const Zk=Z*PK[i];
+    const dx=(XA[i]-cm.x)*Zk, dy=(YA[i]-cm.y)*Zk;
+    const sx=cx0+dx*cr-dy*sr, sy=cy0+dx*sr+dy*cr;
+    const sz=GW*Zk*PSZ[i]*szMul;
+    if(sx<-sz||sx>cw+sz||sy<-sz||sy>stageH+sz) continue;
+    const spr=SPR[sz<36?0:(sz<130?1:2)][PCI[i]];
+    const sc=sz/spr.width;
+    const ca=cr*PCs[i]-sr*PSn[i], sa=sr*PCs[i]+cr*PSn[i];
+    ctx.globalAlpha=a>1?1:a;
+    ctx.setTransform(sc*ca,sc*sa,-sc*sa,sc*ca,sx,sy);
+    ctx.drawImage(spr,-spr.width*0.5,-spr.height*0.5);
+  }
+}
+function drawGlow(t,td){
+  const Wg=kfv(WK,t), v=(clamp(Wg+flashAt(t)*0.3,0,1)*(NV-1)+0.5)|0;
+  let I=kfv(GK,t)+0.11*hbPulse(t)+0.07*(0.5+0.5*Math.sin((t-62.09)*5))*holdW(t)+0.3*flashAt(t);
+  if(t>73) I*=1-sstep(73,74.5,t);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalCompositeOperation='lighter';
+  const R0=Math.max(cw,stageH)*0.78;
+  const gx=cx0+Math.sin(td*0.11)*cw*0.06, gy=cy0+Math.cos(td*0.09)*stageH*0.05;
+  ctx.globalAlpha=Math.min(1,I*0.55);
+  ctx.drawImage(GL[v],gx-R0,gy-R0,R0*2,R0*2);
+  w2s(0,-0.02,cam);
+  const R1=Math.min(Zb*cam.z*0.8,Math.max(cw,ch)*1.2);
+  ctx.globalAlpha=Math.min(1,I*1.1);
+  ctx.drawImage(GL[v],sxg-R1,syg-R1,R1*2,R1*2);
+  ctx.globalCompositeOperation='source-over';
+}
+function drawRings(t){
+  if(t<38.0||(t>40&&t<43.8)||(t>46&&t<64.2)||t>67) return;
+  const Z=Zb*cam.z, c=Math.cos(cam.r), s=Math.sin(cam.r);
+  ctx.setTransform(Z*c,Z*s,-Z*s,Z*c,cx0-Z*(cam.x*c-cam.y*s),cy0-Z*(cam.x*s+cam.y*c));
+  ctx.globalCompositeOperation='lighter';
+  for(let j=0;j<RINGS.length;j++){
+    const R=RINGS[j], age=t-R.t; if(age<0||age>R.dur) continue;
+    const p=age/R.dur, r=R.r0+(R.r1-R.r0)*eoc(p), al=R.a*Math.pow(1-p,1.7)*sstep(0,0.04,age);
+    ctx.beginPath(); ctx.arc(R.ox,R.oy,r,0,6.2832);
+    ctx.lineWidth=R.w*4*(1-p*0.5); ctx.strokeStyle='rgba('+R.c+','+(al*0.25).toFixed(3)+')'; ctx.stroke();
+    ctx.lineWidth=R.w*(1-p*0.6); ctx.strokeStyle='rgba('+R.c+','+al.toFixed(3)+')'; ctx.stroke();
+  }
+  const ca=t-38.2;
+  if(ca>0&&ca<0.35){ // seam flash line
+    const p=ca/0.35; ctx.globalAlpha=0.85*(1-p)*(1-p); ctx.fillStyle='rgb(255,226,160)';
+    ctx.fillRect(-0.004*(1-p*0.5),-0.37,0.008*(1-p*0.5),0.74);
+  }
+  ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+}
+function drawFlecks(t,cm){
+  ctx.globalCompositeOperation='lighter';
+  ctx.setTransform(1,0,0,1,0,0);
+  for(let e=0;e<FLE.length;e++){
+    const F=FLE[e], age=t-F.t; if(age<0||age>F.life) continue;
+    ctx.fillStyle=F.c;
+    for(let k=0;k<F.n;k++){
+      const life=F.life*FLIF[k]; if(age>life) continue;
+      const p=age/life, dist=F.v*FSPD[k]*(1-Math.exp(-age*3.2))/3.2;
+      const wx=F.ox+Math.cos(FANG[k])*dist, wy=F.oy+Math.sin(FANG[k])*dist+0.04*age*age;
+      w2s(wx,wy,cm);
+      const al=Math.pow(1-p,1.5)*(0.6+0.4*Math.sin(age*30+FPH[k]));
+      const s=FSZ[k]*dpr*(1-p*0.5);
+      if(sxg<-10||sxg>cw+10||syg<-10||syg>stageH+10) continue;
+      ctx.globalAlpha=al>0?al:0; ctx.fillRect(sxg-s*0.5,syg-s*0.5,s,s);
+    }
+  }
+  ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+}
+let perfEma=16, maxPass=3;
+function render(t,td,kickV){
+  const c=ctx;
+  c.setTransform(1,0,0,1,0,0); c.globalAlpha=1; c.globalCompositeOperation='source-over';
+  c.fillStyle='#0b0a14'; c.fillRect(0,0,cw,ch);
+  getCam(t,td,cam);
+  DENS=kfv(DENSK,t);
+  updateParticles(t,td,shapeScale(t,td,kickV));
+  c.save(); c.beginPath(); c.rect(0,0,cw,stageH); c.clip();
+  drawGlow(t,td);
+  drawRings(t);
+  // camera speed -> motion-blur passes
+  getCam(t-0.03,td-0.03,camP);
+  const v=Math.hypot((cam.x-camP.x)*cam.z*Zb,(cam.y-camP.y)*cam.z*Zb)+Math.abs(Math.log(cam.z/camP.z))*0.5*cw+Math.abs(cam.r-camP.r)*0.5*cw;
+  let np=v>0.20*cw?3:(v>0.08*cw?2:(v>0.03*cw?1:0)); if(np>maxPass) np=maxPass;
+  if(np>0){
+    const dtp=clamp(0.06*cw/(v/0.03),0.004,0.022);
+    for(let k=np;k>=1;k--){ getCam(t-k*dtp,td-k*dtp,camB); drawArr(PX,PY,0.34/k,1,camB,null); }
+  }
+  if(trailOn){ drawArr(TX2,TY2,0.2,0.8,cam,TM2); drawArr(TX1,TY1,0.4,0.9,cam,TM1); }
+  drawArr(PX,PY,1,1,cam,null);
+  c.globalAlpha=1;
+  drawFlecks(t,cam);
+  c.restore();
+  c.setTransform(1,0,0,1,0,0); c.globalAlpha=1;
+}
+
+/* ======================= LYRICS (DOM) ======================= */
+let curIdx=-2, curEl=null;
+const EMPH={me:1,you:1,truth:1};
+function desiredLine(t){
+  for(let k=LINES.length-1;k>=0;k--){
+    if(t>=LINES[k].t){
+      let exitT;
+      if(k+1<LINES.length){ const gap=LINES[k+1].t-LINES[k].t; exitT=gap<0.6?LINES[k].t+0.0001:LINES[k+1].t-0.35; }
+      else exitT=PART_END-1.5;
+      return t<exitT?k:-1;
+    }
+  }
+  return -1;
+}
+function lineDur(k){ return (k+1<LINES.length?LINES[k+1].t-0.35:PART_END-1.5)-LINES[k].t; }
+function removeAllLines(){ const ls=host.querySelectorAll('.line'); for(let i=0;i<ls.length;i++){ if(window.gsap) gsap.killTweensOf(ls[i].querySelectorAll('.w')); if(window.gsap) gsap.killTweensOf(ls[i]); ls[i].remove(); } }
+function setLine(idx){
+  if(idx===curIdx) return;
+  const old=curEl; curEl=null; curIdx=idx;
+  if(idx===-1){
+    if(old){
+      if(window.gsap){ gsap.to(old,{y:-10,opacity:0,duration:0.3,ease:'power1.in',onComplete:()=>old.remove()}); }
+      else old.remove();
+    }
+    return;
+  }
+  removeAllLines();
+  const L=LINES[idx], el=document.createElement('div'); el.className='line '+L.size;
+  const words=L.text.split(' '), total=L.text.length, dur=lineDur(idx); let off=0; const sp=[], em=[];
+  words.forEach((w,j)=>{
+    const s=document.createElement('span'); s.className='w'; s.textContent=w; el.appendChild(s); sp.push(s);
+    if(j<words.length-1) el.appendChild(document.createTextNode(' '));
+    const key=w.toLowerCase().replace(/[^a-z']/g,'');
+    if(EMPH[key]) em.push({s:s,pd:0.3+(off/total)*Math.min(Math.max(dur-0.8,0.3),2.4)*0.9});
+    off+=w.length+1;
+  });
+  host.appendChild(el); curEl=el;
+  if(window.gsap){
+    gsap.fromTo(sp,{y:14,opacity:0,filter:'blur(6px)'},{y:0,opacity:1,filter:'blur(0px)',duration:0.75,ease:'power3.out',stagger:0.06,clearProps:'filter'});
+    em.forEach(o=>gsap.to(o.s,{scale:1.08,duration:0.2,ease:'sine.out',yoyo:true,repeat:1,delay:o.pd}));
+  }
+}
+
+/* ======================= MAIN LOOP ======================= */
+let lastNow=0, lastKick=0, bassAvg=0.1, lastVol=1, lastFade=-1;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dtms=lastNow?now-lastNow:16.7; lastNow=now; const dt=dtms/1000;
+  perfEma=perfEma*0.95+Math.min(dtms,60)*0.05; maxPass=perfEma>24?1:3;
+  if(!ready) return;
+  let t=PART_START, td=now/1000;
+  if(mode==='playing'){
+    t=audio.currentTime;
+    if(t>=PART_END){ endScene(); t=PART_END; }
+    else if(t<PART_START) t=PART_START;
+    td=t;
+    const vol=1-eio(clamp((t-(PART_END-1.5))/1.5,0,1));
+    if(Math.abs(vol-lastVol)>0.003||(vol===0&&lastVol!==0)||(vol===1&&lastVol!==1)){ try{ audio.volume=clamp(vol,0,1); }catch(e){} lastVol=vol; }
+    if(analyser&&!audio.paused){
+      analyser.getByteFrequencyData(fdata);
+      let s=0; for(let k=binLo;k<=binHi;k++) s+=fdata[k];
+      const e=s/((binHi-binLo+1)*255);
+      bassAvg=bassAvg*0.96+e*0.04;
+      if(e>bassAvg*1.22+0.04&&e>0.25&&now-lastKick>180){ kick=1; lastKick=now; }
+    }
+  } else if(mode==='ended'){ t=PART_END; }
+  kick*=Math.exp(-dt*8);
+  render(t,td,kick);
+  const fadeV=(mode==='ended')?1:sstep(73.0,74.5,t);
+  if(Math.abs(fadeV-lastFade)>0.002){ fadeEl.style.opacity=fadeV; lastFade=fadeV; }
+  setLine(mode==='playing'?desiredLine(t):-1);
+  if(hud.classList.contains('on')){ hudT.textContent=t.toFixed(2); hudM.textContent=mode+(audio.paused?' (paused)':''); }
+}
+
+const __params = new URLSearchParams(location.search);
+const isEmbed = __params.get('embed') === '1';
+if(isEmbed){
+  const st = document.createElement('style');
+  st.textContent = '#start, #endov, #fallback, #hud { display: none !important; }';
+  document.head.appendChild(st);
+  audio.muted = __params.get('muted') === '1';
+  window.addEventListener('message', (e) => {
+    if(!e.data) return;
+    if(e.data.type === 'setMuted'){ audio.muted = !!e.data.muted; }
+    else if(e.data.type === 'stop'){
+      mode = 'ended';
+      clearTimeout(loadTimer);
+      try{ audio.pause(); }catch(_){}
+    }
+  });
+}
+
+/* ======================= INIT ======================= */
+async function init(){
+  const loadFont=(spec,txt)=>Promise.race([document.fonts.load(spec,txt).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]);
+  try{
+    await Promise.all([loadFont('400 200px "Archivo Black"','MEYOU'),loadFont('600 64px Inter','you'),loadFont('400 40px Fraunces','Aa')]);
+    buildSprites();
+    buildTargets();
+    buildCamKeys();
+    layout();
+    ready=true;
+    playBtn.disabled=false; playBtn.textContent='Play';
+    if(isEmbed){
+      startOv.classList.add('hidden');
+      startPlay(PART_START);
+    }
+  }catch(err){
+    statusEl.textContent='Setup error: '+(err&&err.message?err.message:err);
+    console.error(err);
+  }
+}
+window.addEventListener('resize',resize);
+resize();
+requestAnimationFrame(frame);
+init();
+})();
+</script>
+</body>
+</html>

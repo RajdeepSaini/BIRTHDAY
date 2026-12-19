@@ -14,6 +14,7 @@ const iReallyLikeYou: SongModule = {
     teaser: "the one that makes you roll your eyes and smile",
     palette: { bg: "#1d0e12", glow: "#b04a5e", accent: "#ff9fb0" },
     sleeveArt: "/sleeves/i-really-like-you.webp",
+    editUrl: "/i-really-like-you-edit.html",
     clip: { src: "/audio/i-really-like-you.mpeg", start: 35.8, end: 72.5 },
   },
   lyrics: [
@@ -38,8 +39,21 @@ const iReallyLikeYou: SongModule = {
   }),
   read: {
     beats: [
-      { text: "This one is still being pressed. The real words are coming." },
-      { text: "But the gist is embarrassingly simple: I *really* like you." },
+      {
+        scene: "irly-intro",
+        text: "I feel like this song is pretty *self explanatory*.",
+        hold: 4.5,
+      },
+      {
+        scene: "irly-really",
+        text: "I REALLY REALLY REALLY REALLY REALLY REALLY Like youuuuuuu. I really do.",
+        hold: 6.2,
+      },
+      {
+        scene: "irly-spotify",
+        text: "And yk everytime it comes on Spotify when im listening to music, my first thought is literally *you*.",
+        hold: 7.4,
+      },
     ],
   },
 };

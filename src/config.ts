@@ -15,8 +15,8 @@ export type FontKey = "heavy" | "mono" | "serif";
 export type SoundName = "thud" | "hum" | "pop" | "glitch" | "confetti";
 
 export const CONFIG = {
-  /** Her name. Shown on the start screen. Replace [NAME]. */
-  name: "[NAME]",
+  /** Her name. Shown on the start screen. */
+  name: "YOU",
 
   copy: {
     kicker: "a gift for",
@@ -57,6 +57,87 @@ export const CONFIG = {
     radius: 0.1, // ball radius as a fraction of min(width, height)
     minRadius: 34, // px floor for small phones
     groundAt: 0.5, // invisible floor at the vertical centre of the screen
+  },
+
+  /** Concentric kinetic typography rings framing the HAPPY BIRTHDAY reveal. */
+  birthdayRings: {
+    eyebrow: "FOR SUNISHKA",
+    eyeRadius: 122, // radius in 1000x1000 viewBox
+    orbitDuration: 7.5, // seconds for finite orbital sweep across handoff → redaction
+    rings: [
+      {
+        r: 152,
+        phrase: "HAPPY BIRTHDAY  ✦  ",
+        repeats: 4,
+        font: "heavy" as FontKey,
+        fontSize: 23,
+        color: "#F3E6D1",
+        opacity: 0.92,
+        spinDeg: 68,
+        italic: false,
+        tracking: 1.5,
+      },
+      {
+        r: 192,
+        phrase: "FOR SUNISHKA · CELEBRATE TODAY · ",
+        repeats: 4,
+        font: "mono" as FontKey,
+        fontSize: 10.5,
+        color: "#C9A24E",
+        opacity: 0.85,
+        spinDeg: -56,
+        italic: false,
+        tracking: 2.4,
+      },
+      {
+        r: 238,
+        phrase: "Happy Birthday  ·  ",
+        repeats: 6,
+        font: "serif" as FontKey,
+        fontSize: 30,
+        color: "#F3E6D1",
+        opacity: 0.52,
+        spinDeg: 46,
+        italic: true,
+        tracking: 1.2,
+      },
+      {
+        r: 294,
+        phrase: "HAPPY BIRTHDAY • ",
+        repeats: 5,
+        font: "heavy" as FontKey,
+        fontSize: 40,
+        color: "#4A1020",
+        opacity: 0.48,
+        spinDeg: -38,
+        italic: false,
+        tracking: 2.0,
+      },
+      {
+        r: 356,
+        phrase: "IT'S YOUR DAY · MAKE A WISH · CHEERS · ",
+        repeats: 5,
+        font: "mono" as FontKey,
+        fontSize: 12,
+        color: "#F3E6D1",
+        opacity: 0.34,
+        spinDeg: 30,
+        italic: false,
+        tracking: 2.8,
+      },
+      {
+        r: 426,
+        phrase: "HAPPY BIRTHDAY • ",
+        repeats: 6,
+        font: "heavy" as FontKey,
+        fontSize: 48,
+        color: "#6E1C30",
+        opacity: 0.4,
+        spinDeg: -24,
+        italic: false,
+        tracking: 2.2,
+      },
+    ],
   },
 
   // ----------------------------------------------------------------- TIMING
@@ -105,14 +186,16 @@ export const CONFIG = {
       glitchIntensity: [1, 0.75, 0.55, 0.4], // per font step (0–1)
     },
 
-    /** Beat 5: the main text sits alone, then confetti. */
+    /** Beat 5: the main text sits alone, then confetti + concentric ring bloom. */
     celebration: {
-      hold: 0.5, // main text alone
-      length: 3.0, // how long the celebration runs before fading
+      hold: 0.45, // main text alone
+      length: 3.8, // how long the celebration runs before fading
       pieces: 120, // confetti pieces (split across both corners)
-      sparkles: 18,
-      floaters: 6,
-      redactionAfter: 1.8, // seconds after confetti fires that the redaction starts
+      ringBurst: 56, // radial burst outward from the center rings
+      ribbons: 16, // curling serpentine ribbons mixed into bursts
+      sparkles: 24,
+      floaters: 8,
+      redactionAfter: 2.6, // seconds after confetti fires that the redaction starts
     },
 
     /** Beat 6: one maroon bar per word, right → left. */
@@ -273,7 +356,7 @@ export const WISH = {
   },
   type: {
     pad: 0.07, // screen padding as a fraction of the shorter side
-    indent: 0.05, // stagger step between lines, as a fraction of the cluster width
+    indent: 0, // all lines align flush on the same left vertical line
     gap: 0.22, // space between words, in em
     lead: 0.88, // glyph box height in em (keeps baseline/capMid exact)
     rowGap: 0.24, // extra vertical breathing room between stacked lines, in em
@@ -456,8 +539,8 @@ export const WISH = {
   // Cinematic end-credits interruption and film countdown sequence.
   fakeEnding: {
     names: {
-      herName: "[HER NAME]",
-      yourName: "[YOUR NAME]",
+      herName: "Sunishka",
+      yourName: "Rajdeep",
     },
     // Beat 1: Transition In (heart fades to pure black)
     transition: {
@@ -471,14 +554,14 @@ export const WISH = {
       glitchAtRatio: 0.74, // glitch hits at ~74% through the scroll
       fontFamily: "'Cormorant Garamond', 'Times New Roman', serif",
       items: [
-        { role: "STARRING", name: "[HER NAME], as herself" },
-        { role: "DIRECTED BY", name: "[YOUR NAME] (who has no idea what he's doing)" },
-        { role: "PRODUCED BY", name: "[YOUR NAME]" },
-        { role: "WRITTEN BY", name: "[YOUR NAME] (3am drafts)" },
-        { role: "CINEMATOGRAPHY BY", name: "[YOUR NAME] (mostly of her)" },
-        { role: "MUSIC SUPERVISOR", name: "[YOUR NAME]" },
-        { role: "STUNTS", name: "[YOUR NAME] (fell for her, no safety harness)" },
-        { role: "SPECIAL THANKS", name: "[HER NAME], for existing" },
+        { role: "STARRING", name: "Sunishka, as herself" },
+        { role: "DIRECTED BY", name: "Rajdeep (who has no idea what he's doing)" },
+        { role: "PRODUCED BY", name: "Rajdeep" },
+        { role: "WRITTEN BY", name: "Rajdeep (3am drafts)" },
+        { role: "CINEMATOGRAPHY BY", name: "Rajdeep (mostly of her)" },
+        { role: "MUSIC SUPERVISOR", name: "Rajdeep" },
+        { role: "STUNTS", name: "Rajdeep (fell for her, no safety harness)" },
+        { role: "SPECIAL THANKS", name: "Sunishka, for existing" },
       ],
     },
     // Beat 3: Glitch + Rewind

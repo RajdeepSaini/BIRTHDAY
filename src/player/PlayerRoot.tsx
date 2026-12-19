@@ -76,7 +76,7 @@ export function PlayerRoot() {
     setIndex(Math.max(0, songIndex(id)));
     setCurrent(s);
     setView("song");
-    if (s.meta.clip.src) {
+    if (s.meta.clip.src && !s.meta.editUrl && !s.meta.customScene) {
       void clipPlayer.play({
         src: s.meta.clip.src,
         startSec: s.meta.clip.start,
@@ -105,7 +105,7 @@ export function PlayerRoot() {
 
   const onNeedleDrop = useCallback(() => {
     const s = current;
-    if (!s || !s.meta.clip.src) return;
+    if (!s || !s.meta.clip.src || s.meta.editUrl || s.meta.customScene) return;
     applyStoredMute();
     void clipPlayer.play({
       src: s.meta.clip.src,

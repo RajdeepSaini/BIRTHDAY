@@ -13,8 +13,9 @@ const goldenBrown: SongModule = {
     title: "Golden Brown",
     artist: "The Stranglers",
     teaser: "the one we picked together",
-    palette: { bg: "#0f1a11", glow: "#4d7a45", accent: "#E8B866" },
-    sleeveArt: "/sleeves/golden-brown.jpg",
+    palette: { bg: "#1a1008", glow: "#8c572b", accent: "#EED56B" },
+    sleeveArt: "/img/golden-brown-label.jpg",
+    customScene: "golden-brown",
     clip: { src: "/audio/golden-brown.mp3", start: 20.5, end: 55.0 },
   },
   lyrics: [

@@ -99,6 +99,33 @@ body {
   transform: translateX(14%);
 }
 
+/* -------------------------------------------------------- birthday rings */
+.bd-rings-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.bd-rings-svg {
+  width: var(--rings-size, 150vmax);
+  height: var(--rings-size, 150vmax);
+  flex: none;
+  overflow: visible;
+}
+
+.bd-ring,
+.bd-seal {
+  transform-box: view-box;
+  transform-origin: 500px 500px;
+  will-change: transform, opacity;
+}
+
 /* ----------------------------------------------------------------- main */
 .main {
   position: absolute;
@@ -110,7 +137,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.04em;
-  font-size: clamp(3.1rem, 14vw, 9.5rem);
+  font-size: clamp(2.1rem, calc(var(--rings-eye, min(52vw, 38vh)) * 0.195), 5.6rem);
   line-height: 0.9;
   opacity: 0;
   pointer-events: none;

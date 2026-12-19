@@ -10,6 +10,9 @@ export interface IntroRefs {
   main: HTMLElement; // container of the main headline
   wordStacks: HTMLElement[]; // one glitch stack per word
   bars: HTMLElement[]; // one redaction bar per word
+  ringsWrap: HTMLElement; // SVG concentric birthday rings + seal wrapper
+  rings: HTMLElement[]; // each concentric ring group (rotated + staggered)
+  seal: HTMLElement | null; // center seal disc framing HAPPY BIRTHDAY
 }
 
 /** Everything a beat needs. Beats never touch React. */

@@ -36,7 +36,7 @@ export function Home({ index, onIndexChange, played, onPlay, justPlayedId }: Hom
     s.meta.id === PLAYER.finaleId && SONGS.some((o) => o.meta.id !== PLAYER.finaleId && !played.has(o.meta.id));
   const isLocked = locked(song);
 
-  const S = vp.mobile ? Math.min(vp.w * 0.78, vp.h * 0.42) : Math.min(vp.h * 0.5, vp.w * 0.31);
+  const S = vp.mobile ? Math.min(vp.w * 0.62, vp.h * 0.36) : Math.min(vp.h * 0.42, vp.w * 0.28);
 
   const shelfRef = useRef<HTMLDivElement>(null);
   const wrapRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -65,22 +65,18 @@ export function Home({ index, onIndexChange, played, onPlay, justPlayedId }: Hom
     const e = engine.current;
     if (index === e.lastEmitted) return;
     if (mod(Math.round(e.target)) !== index) {
-      if (vp.mobile) e.target = index;
-      else {
-        // shortest wrapped path from the current position
-        const off = mod(index - mod(Math.round(e.pos)) + N / 2) - N / 2;
-        e.target = Math.round(e.pos) + off;
-      }
+      // shortest wrapped path from the current position
+      const off = mod(index - mod(Math.round(e.pos)) + N / 2) - N / 2;
+      e.target = Math.round(e.pos) + off;
     }
-  }, [index, vp.mobile]);
+  }, [index]);
 
   const step = useCallback(
     (dir: 1 | -1) => {
       const e = engine.current;
-      const next = Math.round(e.target) + dir;
-      e.target = vp.mobile ? clamp(next, 0, N - 1) : next;
+      e.target = Math.round(e.target) + dir;
     },
-    [vp.mobile],
+    [],
   );
 
   // ---------------------------------------------------------------- rAF loop
@@ -97,41 +93,30 @@ export function Home({ index, onIndexChange, played, onPlay, justPlayedId }: Hom
         e.pos += (e.target - e.pos) * k;
         if (Math.abs(e.target - e.pos) < 0.0006) e.pos = e.target;
       }
-      const nearest = vp.mobile ? clamp(Math.round(e.pos), 0, N - 1) : mod(Math.round(e.pos));
+      const nearest = mod(Math.round(e.pos));
       if (nearest !== indexRef.current) {
         indexRef.current = nearest;
         e.lastEmitted = nearest;
         onIndexChange(nearest);
       }
 
-      const pitch = vp.mobile ? 1.02 : 0.68;
-      const bias = vp.mobile ? -S * 0.09 : 0; // room for the vinyl peek
+      const pitch = vp.mobile ? 0.72 : 0.68;
       for (let i = 0; i < N; i++) {
         const el = wrapRefs.current[i];
         if (!el) continue;
-        let o = i - e.pos;
-        if (!vp.mobile) o = mod(o + N / 2) - N / 2; // wrap into [-3.5, 3.5)
+        const o = mod(i - e.pos + N / 2) - N / 2; // infinite wrap into [-N/2, N/2)
         const a = Math.abs(o);
-        const visible = a < (vp.mobile ? 1.7 : 2.6);
+        const visible = a < 2.6;
         if (!visible) {
           el.style.visibility = "hidden";
           continue;
         }
         el.style.visibility = "visible";
-        let x: number, scale: number, rot: number, bright: number, y: number;
-        if (vp.mobile) {
-          x = o * S * pitch + bias;
-          scale = Math.max(0.7, 1 - a * 0.17);
-          rot = clamp(o, -1.25, 1.25) * 6;
-          bright = Math.max(0.52, 1 - a * 0.42);
-          y = S * (1 - scale) * 0.3;
-        } else {
-          x = Math.sign(o) * S * (a <= 1 ? a * pitch : pitch + (a - 1) * 0.5);
-          scale = Math.max(0.52, 1 - a * 0.155);
-          rot = clamp(o, -1.5, 1.5) * 8.5;
-          bright = Math.max(0.5, 1 - a * 0.22);
-          y = S * (1 - scale) * 0.5; // stand on the shelf line
-        }
+        const x = Math.sign(o) * S * (a <= 1 ? a * pitch : pitch + (a - 1) * 0.5);
+        const scale = Math.max(0.52, 1 - a * 0.155);
+        const rot = clamp(o, -1.5, 1.5) * 8.5;
+        const bright = Math.max(0.5, 1 - a * 0.22);
+        const y = S * (1 - scale) * 0.5; // stand on the shelf line
         el.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
         el.style.filter = bright < 0.999 ? `brightness(${bright.toFixed(3)})` : "";
         el.style.zIndex = String(60 - Math.round(a * 10));
@@ -148,7 +133,7 @@ export function Home({ index, onIndexChange, played, onPlay, justPlayedId }: Hom
     const shelf = shelfRef.current;
     if (!shelf) return;
     const e = engine.current;
-    const pitchPx = () => S * (vp.mobile ? 1.02 : 0.68);
+    const pitchPx = () => S * (vp.mobile ? 0.72 : 0.68);
 
     const down = (ev: PointerEvent) => {
       if ((ev.target as HTMLElement).closest("button")) return;
@@ -168,11 +153,7 @@ export function Home({ index, onIndexChange, played, onPlay, justPlayedId }: Hom
       const now = performance.now();
       const dx = ev.clientX - e.startX;
       e.moved = Math.max(e.moved, Math.abs(dx));
-      let p = e.startPos - dx / pitchPx();
-      if (vp.mobile) {
-        if (p < 0) p *= 0.35;
-        else if (p > N - 1) p = N - 1 + (p - (N - 1)) * 0.35;
-      }
+      const p = e.startPos - dx / pitchPx();
       const dt = Math.max(1, now - e.lastT) / 1000;
       const v = (p - e.pos) / dt;
       e.vel = e.vel * 0.7 + v * 0.3;
@@ -184,19 +165,15 @@ export function Home({ index, onIndexChange, played, onPlay, justPlayedId }: Hom
       if (!e.dragging) return;
       e.dragging = false;
       if (e.moved < 7) {
-        // a tap: bring the tapped sleeve to the centre
+        // a tap: bring the tapped sleeve to the centre along shortest wrapped path
         if (e.downIdx >= 0) {
-          if (vp.mobile) e.target = e.downIdx;
-          else {
-            const off = mod(e.downIdx - mod(Math.round(e.pos)) + N / 2) - N / 2;
-            e.target = Math.round(e.pos) + off;
-          }
+          const off = mod(e.downIdx - mod(Math.round(e.pos)) + N / 2) - N / 2;
+          e.target = Math.round(e.pos) + off;
         } else e.target = Math.round(e.pos);
         return;
       }
       const projected = e.pos + clamp(e.vel, -6, 6) * 0.14;
-      const next = Math.round(projected);
-      e.target = vp.mobile ? clamp(next, 0, N - 1) : next;
+      e.target = Math.round(projected);
     };
     shelf.addEventListener("pointerdown", down);
     shelf.addEventListener("pointermove", move);
@@ -249,14 +226,11 @@ export function Home({ index, onIndexChange, played, onPlay, justPlayedId }: Hom
 
   const goTo = (i: number) => {
     const e = engine.current;
-    if (vp.mobile) e.target = i;
-    else {
-      const off = mod(i - mod(Math.round(e.pos)) + N / 2) - N / 2;
-      e.target = Math.round(e.pos) + off;
-    }
+    const off = mod(i - mod(Math.round(e.pos)) + N / 2) - N / 2;
+    e.target = Math.round(e.pos) + off;
   };
 
-  const shelfHeight = vp.mobile ? S * 1.24 : S * 1.16;
+  const shelfHeight = vp.mobile ? S * 1.12 : S * 1.06;
   const dots = useMemo(
     () =>
       SONGS.map((s, i) => ({

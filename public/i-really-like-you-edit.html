@@ -307,11 +307,11 @@
     </section>
 
     <!-- Chorus 1: Style 1 (Part 1 + Part 2) -->
-    <iframe id="frame-c1a" class="layer" src="/edits/part1.html?embed=1" title="Chorus 1 Part 1"></iframe>
-    <iframe id="frame-c1b" class="layer" src="/edits/part2.html?embed=1" title="Chorus 1 Part 2"></iframe>
+    <iframe id="frame-c1a" class="layer" src="edits/part1.html?embed=1" title="Chorus 1 Part 1"></iframe>
+    <iframe id="frame-c1b" class="layer" src="edits/part2.html?embed=1" title="Chorus 1 Part 2"></iframe>
 
     <!-- Chorus 2: Style 2 (Liquid Morph) -->
-    <iframe id="frame-c2" class="layer" src="/edits/style2.html?embed=1" title="Chorus 2 Style 2"></iframe>
+    <iframe id="frame-c2" class="layer" src="edits/style2.html?embed=1" title="Chorus 2 Style 2"></iframe>
 
     <!-- Mid Bridge: "Oh, did I say too much? / I'm so in my head / When we're out of touch" -->
     <section id="bridge-mid" class="layer" aria-label="Bridge">
@@ -334,7 +334,7 @@
     </section>
 
     <!-- Chorus 3: Style 3 (Kinetic Edit) -->
-    <iframe id="frame-c3" class="layer" src="/edits/style3.html?embed=1" title="Chorus 3 Style 3"></iframe>
+    <iframe id="frame-c3" class="layer" src="edits/style3.html?embed=1" title="Chorus 3 Style 3"></iframe>
   </main>
 
   <div id="tap-overlay" role="button" tabindex="0" aria-label="Tap to play full connected edit">
@@ -364,7 +364,7 @@
     </div>
   </div>
 
-  <audio id="song-audio" src="/audio/i-really-like-you.mpeg" preload="auto" playsinline></audio>
+  <audio id="song-audio" src="audio/i-really-like-you.mpeg" preload="auto" playsinline></audio>
 
   <script>
     window.addEventListener("DOMContentLoaded", () => {
@@ -518,10 +518,12 @@
             await audio.play();
             tapOverlay.classList.add("hidden");
           } catch {
-            tapOverlay.classList.remove("hidden");
-            isPlaying = false;
-            btnPlay.textContent = "Play";
-            return;
+            if (!isEmbed) {
+              tapOverlay.classList.remove("hidden");
+              isPlaying = false;
+              btnPlay.textContent = "Play";
+              return;
+            }
           }
         }
         isPlaying = true;
@@ -535,6 +537,9 @@
         cancelAnimationFrame(rafId);
         try { audio.pause(); } catch {}
         btnPlay.textContent = atEnd ? "Replay" : "Play";
+        if (atEnd && isEmbed) {
+          try { window.parent.postMessage({ type: "editEnded" }, "*"); } catch {}
+        }
       }
 
       tapOverlay.addEventListener("click", () => {
@@ -595,6 +600,31 @@
       layers.c1b.addEventListener("load", () => { if (activeKey === "c1b") sendTime(layers.c1b, currentT - T_C1B); });
       layers.c2.addEventListener("load", () => { if (activeKey === "c2") sendTime(layers.c2, currentT - T_C2); });
       layers.c3.addEventListener("load", () => { if (activeKey === "c3") sendTime(layers.c3, currentT - T_C3); });
+
+      const __params = new URLSearchParams(location.search);
+      const isEmbed = __params.get("embed") === "1";
+      if (isEmbed) {
+        const st = document.createElement("style");
+        st.textContent = ".hud-wrap, #tap-overlay { display: none !important; }";
+        document.head.appendChild(st);
+        isMuted = __params.get("muted") === "1";
+        audio.muted = isMuted;
+        window.addEventListener("message", (e) => {
+          if (!e.data) return;
+          if (e.data.type === "setMuted") {
+            isMuted = !!e.data.muted;
+            audio.muted = isMuted;
+            if (!isMuted && isPlaying && audio.paused) {
+              try {
+                audio.currentTime = audioStart + currentT;
+                void audio.play();
+              } catch {}
+            }
+          } else if (e.data.type === "stop") {
+            pause(false);
+          }
+        });
+      }
 
       playFrom(0);
     });

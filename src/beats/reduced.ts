@@ -53,6 +53,7 @@ export function buildReducedIntro(ctx: IntroCtx): gsap.core.Timeline {
   master.to(refs.ghost, { opacity: 0, duration: 0.3 }, ghostAt + 0.75);
   master.set(refs.wordStacks, { fontFamily: CONFIG.fonts[CONFIG.finalFont].family }, ghostAt + 0.75);
   master.to(refs.main, { opacity: 1, duration: 0.5, ease: "power1.out" }, ghostAt + 0.75);
+  master.to(refs.ringsWrap, { opacity: 1, duration: 0.5, ease: "power1.out" }, ghostAt + 0.75);
 
   // 4. hold, then the redaction wipe, then the cross-fade drain
   const celebAt = ghostAt + 1.05 + CONFIG.timing.celebration.hold;

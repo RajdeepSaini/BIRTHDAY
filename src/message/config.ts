@@ -123,7 +123,7 @@ export const MESSAGE_CONFIG = {
     {
       number: 7,
       id: "drafts",
-      text: "desperately wanting to send you a message back, even sweeter than yours, even more lovelies than yours.",
+      text: "desperately wanting to send you a message back, even sweeter than yours, even more lovelier than yours.",
       defaultStart: 140,
       sceneWeight: 15.0, // floor 6.0 + 15.0 = 21.0s (140 -> 161)
     },
@@ -242,7 +242,7 @@ export const MESSAGE_CONFIG = {
         pauseEmptySec: 0.55,
       },
       {
-        text: "i want to send you something even more lovelies, like a thousand warm sunsets and",
+        text: "i want to send you something even more lovelier, like a thousand warm sunsets and",
         pauseAfterSec: 1.25,
         pauseEmptySec: 0.9,
       },

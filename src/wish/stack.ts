@@ -82,7 +82,7 @@ function keyOf(t: string) {
 }
 
 /** Break words into short lines of 1–3 words for an editorial, staggered feel. */
-function autoLines(toks: Tok[]): Tok[][] {
+function autoLines(toks: Tok[], portrait = false): Tok[][] {
   const out: Tok[][] = [];
   let i = 0;
   while (i < toks.length) {
@@ -91,17 +91,18 @@ function autoLines(toks: Tok[]): Tok[][] {
     const c = toks[i + 2];
     const left = toks.length - i;
     let take = left <= 3 ? left : 2;
-    if (a.em && b && !b.em && left > 1) take = 1; // a lone emphasis word can stand out
+    if (a.em && left > 1 && (portrait || (b && !b.em))) take = 1; // let emphasis words own their line in portrait
+    else if (b?.em && left > 2 && portrait) take = 1; // don't pair a setup word onto the next emphasis line in portrait
     else if (left === 4) take = 2; // avoid a single trailing word
-    else if (b && c && !a.em && !b.em && !c.em && (a.text + b.text + c.text).length <= 15) take = 3;
+    else if (!portrait && b && c && !a.em && !b.em && !c.em && (a.text + b.text + c.text).length <= 15) take = 3;
     out.push(toks.slice(i, i + take));
     i += take;
   }
   return out;
 }
 
-const INDENTS = [0, 1, 0.35, 1.4, 0.6, 1.1, 0.2];
-const SIZES = [1, 0.92, 1.06, 0.88, 1.02, 0.94, 1.08];
+const INDENTS = [0];
+const SIZES = [1];
 
 export interface BuildStackOpts {
   emphasis: Record<string, Emphasis>;
@@ -143,6 +144,7 @@ export function buildStack(
   });
   spans.forEach((s) => s.remove());
 
+  const portrait = box.h > box.w * 1.15;
   // resolve line groups: explicit (e.g. scene 1) or automatic 1–3 word breaks
   let resolved: Tok[][];
   if (opts.lines) {
@@ -154,28 +156,30 @@ export function buildStack(
       }),
     );
   } else {
-    resolved = autoLines(toks);
+    resolved = autoLines(toks, portrait);
   }
 
   const indentStep = box.w * T.indent;
   const scale = opts.scale ?? 1;
+  const rowGap = portrait ? T.rowGap * 1.35 : T.rowGap;
 
-  // compute a base font size so the widest staggered line fits box.w AND total height fits box.h
+  // compute a base font size so the widest line fills box.w cleanly AND total height fits box.h
   let base = (box.w / 8) * scale;
+  const targetW = box.w * (portrait ? 0.94 : 0.96) * scale;
   for (let iter = 0; iter < 2; iter++) {
-    let maxW = 0;
+    let lineMaxW = 0;
     resolved.forEach((line, li) => {
       const ls = base * SIZES[li % SIZES.length];
       const indent = INDENTS[li % INDENTS.length] * indentStep;
       const w = line.reduce((a, tok, i) => a + (tok.w100 * (tok.em ? ls * 1.35 : ls)) / 100 + (i ? T.gap * ls : 0), 0);
-      maxW = Math.max(maxW, indent + w);
+      lineMaxW = Math.max(lineMaxW, indent + w);
     });
-    if (maxW > 0) base *= Math.min(1, box.w / maxW);
+    if (lineMaxW > 0) base *= Math.min(2.4, targetW / lineMaxW);
   }
   const unitH = resolved.reduce((acc, line, li) => {
     const maxMul = line.some((tok) => tok.em) ? 1.35 : 1;
     const maxFs1 = SIZES[li % SIZES.length] * maxMul;
-    return acc + maxFs1 * T.lead + (li < resolved.length - 1 ? maxFs1 * T.rowGap : 0);
+    return acc + maxFs1 * T.lead + (li < resolved.length - 1 ? maxFs1 * rowGap : 0);
   }, 0);
   if (unitH > 0 && base * unitH > box.h) base = box.h / unitH;
 
@@ -232,13 +236,13 @@ export function buildStack(
       t = t0 - at + wordTime(tok.text, em);
     });
     maxW = Math.max(maxW, x);
-    y += lineH + (li < resolved.length - 1 ? maxFs * T.rowGap : 0);
+    y += lineH + (li < resolved.length - 1 ? maxFs * rowGap : 0);
   });
 
   const cw = Math.min(maxW, box.w);
   const ch = y;
-  // left-weighted block: anchor near the left of the box, vertically centred
-  const left = box.x;
+  // In portrait, centre the block when narrower than box.w; in landscape keep the editorial left anchor
+  const left = box.x + (portrait ? Math.max(0, (box.w - cw) / 2) : 0);
   const top = box.y + Math.max(0, (box.h - ch) / 2);
   Object.assign(cluster.style, { left: px(left), top: px(top), width: px(cw), height: px(ch) });
 
@@ -297,7 +301,10 @@ export function sentenceScreen(
   const d = enterScreen(ctx, tl, at, screen, spec.reset);
   const p = ctx.pad;
   const start = opts.wordsAt ?? at + d * 0.55;
-  const box = { x: p, y: p * 1.6, w: ctx.W - p * 2, h: ctx.H - p * 3.2 };
+  const portrait = ctx.H > ctx.W * 1.15;
+  const box = portrait
+    ? { x: p, y: p * 1.3, w: ctx.W - p * 2, h: ctx.H - p * 3.5 }
+    : { x: p, y: p * 1.6, w: ctx.W - p * 2, h: ctx.H - p * 3.2 };
   const stack = buildStack(tl, start, screen.inner, spec.text, box, {
     emphasis: spec.emphasis,
     cues: opts.cues,

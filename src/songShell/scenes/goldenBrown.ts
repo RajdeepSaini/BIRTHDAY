@@ -118,7 +118,7 @@ function goldenBrownPhaseScene(id: "intro" | "verse1" | "verse2"): SceneModule {
       // not replay an act boundary it wasn't present for. It does not start
       // any audio: ownsAudio stays off, the shell and the turntable between
       // them own the one clip that has ever played.
-      const handle = mountGoldenBrown({ host: container, zIndex: 1, startAt: at });
+      const handle = mountGoldenBrown({ host: container, zIndex: 1, startAt: at, showDevTools: false });
 
       let unmounted = false;
       return {

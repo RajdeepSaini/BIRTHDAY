@@ -47,6 +47,10 @@ export interface SongMeta {
   palette: SongPalette;
   /** Sleeve art URL. A flat colour + inset border + title is a valid fallback. */
   sleeveArt: string;
+  /** Optional standalone HTML lyric/visual edit URL played during the Listen stage. */
+  editUrl?: string;
+  /** Optional built-in full-screen scene mounted during the Listen stage. */
+  customScene?: "golden-brown";
   clip: SongClip;
 }
 
@@ -83,11 +87,11 @@ export interface FeelStage {
 }
 
 export interface ReadBeat {
-  /** Italic serif copy. Wrap a word in *asterisks* to gild it. */
+  /** Italic serif copy. Wrap `*word*` for accent, `^word^` for heavy punch, `~word~` for quiet aside. */
   text: string;
   /** Override the auto-advance hold (default 0.9s + 0.3s per word). */
   hold?: number;
-  /** Reserved: a future per-beat visual scene id. Unused by the shell today. */
+  /** Optional bespoke kinetic typography + visual scene id rendered in Read stage. */
   scene?: string;
 }
 

@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SongModule } from "../contract";
 import { PLAYER } from "../config";
 import { audioNow } from "../audio";
+import { ReadBeatView } from "./ReadScenes";
 
 interface Props {
   song: SongModule;
@@ -9,16 +10,10 @@ interface Props {
   onDone: () => void;
 }
 
-/** Split "a *gold* word" into plain / gilded runs. */
-function gild(text: string) {
-  const parts = text.split(/\*([^*]+)\*/g);
-  return parts.map((p, i) => (i % 2 === 1 ? { text: p, gold: true } : { text: p, gold: false }));
-}
-
 /**
- * READ — the message, self-paced. Beats auto-advance after 0.9s + 0.3s per
- * word (or the beat's own hold); tap / Space / Enter moves sooner. The hold
- * is measured on the audio clock, never on a setTimeout.
+ * READ — the post-song message, beat by beat, self-paced.
+ * Beats auto-advance after `beat.hold` (or 0.9s + 0.3s/word); tap / Space / Enter
+ * advances sooner. The hold is measured on the audio clock, never setTimeout.
  */
 export function Read({ song, reduced, onDone }: Props) {
   const beats = song.read.beats;
@@ -33,7 +28,8 @@ export function Read({ song, reduced, onDone }: Props) {
   const holdFor = (i: number) => {
     const b = beats[i];
     if (!b) return 0;
-    return b.hold ?? PLAYER.readHoldBase + PLAYER.readHoldPerWord * b.text.split(/\s+/).filter(Boolean).length;
+    const clean = b.text.replace(/[*^~]/g, "");
+    return b.hold ?? PLAYER.readHoldBase + PLAYER.readHoldPerWord * clean.split(/\s+/).filter(Boolean).length;
   };
 
   const advance = () => {
@@ -49,6 +45,8 @@ export function Read({ song, reduced, onDone }: Props) {
   advanceRef.current = advance;
 
   useEffect(() => {
+    idxRef.current = 0;
+    setIdx(0);
     beatStart.current = audioNow();
     let raf = 0;
     let finished = false;
@@ -79,15 +77,15 @@ export function Read({ song, reduced, onDone }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song]);
 
-  const beat = beats[idx];
-  const runs = gild(beat.text);
-  let wordIndex = 0;
+  const beat = beats[idx] ?? beats[0];
 
   return (
     <div
       className="read"
       ref={rootRef}
-      onPointerDown={(e) => { downAt.current = [e.clientX, e.clientY]; }}
+      onPointerDown={(e) => {
+        downAt.current = [e.clientX, e.clientY];
+      }}
       onPointerUp={(e) => {
         const d = downAt.current;
         downAt.current = null;
@@ -98,30 +96,29 @@ export function Read({ song, reduced, onDone }: Props) {
       <div className="read-bg" style={{ background: "#0B0908" }} />
       <div
         className="read-floor"
-        style={{ background: `radial-gradient(70% 42% at 50% 112%, ${song.meta.palette.glow}59 0%, transparent 70%)` }}
+        style={{
+          background:
+            `radial-gradient(62% 38% at 50% 18%, ${song.meta.palette.accent}12 0%, transparent 65%), ` +
+            `radial-gradient(75% 46% at 50% 110%, ${song.meta.palette.glow}66 0%, transparent 72%)`,
+        }}
       />
-      <div className="read-beat" key={idx}>
-        <p className="read-text">
-          {runs.map((run, ri) => (
-            <Fragment key={ri}>
-              {run.text.split(/(\s+)/).map((w, wi) => {
-                if (!w.trim()) return w;
-                const delay = reduced ? 0 : Math.min(0.9, wordIndex++ * 0.05);
-                return (
-                  <span
-                    key={wi}
-                    className={`read-word${run.gold ? " is-gold" : ""}${reduced ? " no-anim" : ""}`}
-                    style={{ animationDelay: `${delay}s` }}
-                  >
-                    {w}
-                  </span>
-                );
-              })}
-            </Fragment>
-          ))}
-        </p>
+
+      <ReadBeatView key={`${song.meta.id}-${idx}`} beat={beat} song={song} reduced={reduced} />
+
+      <div className="read-footer" aria-hidden="true">
+        {beats.length > 1 && (
+          <div className="read-pips">
+            {beats.map((_, i) => (
+              <span
+                key={i}
+                className={`read-pip${i === idx ? " is-active" : i < idx ? " is-done" : ""}`}
+                style={i === idx ? { background: song.meta.palette.accent } : undefined}
+              />
+            ))}
+          </div>
+        )}
+        <p className="read-hint">TAP TO CONTINUE</p>
       </div>
-      <p className="read-hint" aria-hidden="true">TAP TO CONTINUE</p>
     </div>
   );
 }

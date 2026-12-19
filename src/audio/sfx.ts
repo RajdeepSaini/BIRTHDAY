@@ -132,6 +132,19 @@ class SFX {
     this.noise(t, 0.8, "bandpass", 500, 0.07, 2600);
   }
 
+  /** Warm, shimmering bell/celesta Major-9 chord for the HAPPY BIRTHDAY bloom. */
+  birthdayChord() {
+    if (!this.ctx || !this.out) return;
+    const t = this.ctx.currentTime;
+    // Soft sparkling arpeggio across Fmaj9 (F4, C5, E5, G5, A5) with gentle harmonic shimmer
+    const notes = [349.23, 523.25, 659.25, 783.99, 880.0];
+    notes.forEach((hz, i) => {
+      const start = t + i * 0.045;
+      this.tone("sine", start, 1.45 - i * 0.08, hz, hz * 1.002, 0.052 - i * 0.005);
+      this.tone("triangle", start, 0.75, hz * 2, hz * 2, 0.014);
+    });
+  }
+
   /** Tiny tick for stray confetti. Throttled. */
   tick() {
     if (!this.ctx) return;

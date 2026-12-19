@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Rewrite the Stars | For You</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&display=swap" rel="stylesheet">
+  <script>
+    // Prefer Vite's public/audio directory. A standalone copy also loads from BIRTHDAY.
+    const AUDIO_FILE = "rewrite-the-stars.mpeg";
+    // File seconds, not scene seconds. Soundtrack reference: https://lrclib.net/api/get/1010547
+    // Replace this array directly with the eight numbers from T + Space.
+    const LINE_STARTS = [33.92, 37.63, 41.59, 45.58, 49.17, 53.05, 56.70, 60.83];
+    const AUDIO_START = LINE_STARTS[0]; // Set to 0.0 for a clip cut precisely at the chorus.
+    const at = i => +(LINE_STARTS[i] - LINE_STARTS[0]).toFixed(3);
+    const LYRICS = [
+      { text: "What if we rewrite the stars",              start: at(0), end: at(1) },
+      { text: "Say you were made to be mine",             start: at(1), end: at(2) },
+      { text: "Nothing could keep us apart",              start: at(2), end: at(3) },
+      { text: "You'd be the one I was meant to find",     start: at(3), end: at(4) },
+      { text: "It's up to you, and it's up to me",        start: at(4), end: at(5) },
+      { text: "No one could say what we get to be",       start: at(5), end: at(6) },
+      { text: "So why don't we rewrite the stars",        start: at(6), end: at(7) },
+      { text: "And maybe the world could be ours tonight", start: at(7), end: at(7) + 8.05 }
+    ];
+    const HOLD = 3, FADE = 1.4;
+    // Each lyric and cue uses seconds relative to AUDIO_START.
+    const CUES = {
+      starfieldIn:      LYRICS[0].start,
+      pulseA:           LYRICS[1].start,
+      drift:            LYRICS[2].start,
+      cameraPush:       LYRICS[3].start,
+      altPulse:         LYRICS[4].start,
+      blankSky:         LYRICS[5].start,
+      newConstellation: LYRICS[6].start,
+      pullBack:         LYRICS[7].start,
+      sceneEnd:         LYRICS[7].end + HOLD + FADE
+    };
+    const STAR_A = { x: 0.38, y: 0.58 }; // Her
+    const STAR_B = { x: 0.62, y: 0.42 }; // Me
+    const THREAD = "#d7263d";
+    // A square within the viewport, in drawing order. First = A, last = B. Leave it open.
+    const NEW_CONSTELLATION = [
+      { x: 0.484, y: 0.350 },
+      { x: 0.301, y: 0.174 },
+      { x: 0.102, y: 0.268 },
+      { x: 0.119, y: 0.489 },
+      { x: 0.500, y: 0.834 },
+      { x: 0.881, y: 0.489 },
+      { x: 0.898, y: 0.268 },
+      { x: 0.699, y: 0.174 },
+      { x: 0.516, y: 0.350 }
+    ];
+  </script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ivory: #fff6e7;
+      --gold: #e9cda7;
+      --serif: "Fraunces", Georgia, serif;
+      --edge: clamp(16px, 3.45vw, 68px);
+      --play-size: clamp(62px, 8.35vh, 84px);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      width: 100%; height: 100%; margin: 0; overflow: hidden;
+      background: #000; color: var(--ivory);
+      font: 400 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { color: inherit; font: inherit; }
+    button { border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+    button, input { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 1px solid var(--ivory); outline-offset: 5px; border-radius: 4px;
+    }
+    svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+    #film {
+      position: fixed; inset: 0; isolation: isolate; overflow: hidden; background: #000;
+      user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    }
+    #sky, #lyrics, #cover { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #sky { z-index: 2; pointer-events: none; }
+    #lyrics {
+      z-index: 1; display: grid; place-items: center; text-align: center;
+      pointer-events: none; color: white; font-family: var(--serif); font-weight: 380;
+      font-size: min(6.55vw, 11.3vh, 142px); letter-spacing: -.043em;
+      font-variation-settings: "opsz" 108; line-height: 1.065;
+    }
+    .lyric { margin: 0; width: 90vw; grid-area: 1 / 1; text-wrap: balance; }
+    .word { display: inline-block; transform-origin: center 62%; }
+    #cover {
+      z-index: 3; pointer-events: none; text-align: center; opacity: 0; visibility: hidden;
+      transition: opacity .55s ease, visibility 0s .55s;
+    }
+    [data-view="title"] #cover, [data-view="end"] #cover {
+      opacity: 1; visibility: visible; transition: opacity .85s ease, visibility 0s;
+    }
+    :is([data-view="play"], [data-view="pause"]) #cover { transition: none; }
+    .dedication {
+      position: absolute; left: 0; right: 0; top: 15.9%; margin: 0;
+      display: flex; align-items: center; justify-content: center; gap: 17px;
+      font-size: clamp(10px, .82vw, 14px); line-height: 1; letter-spacing: .43em;
+      text-indent: .43em; text-transform: uppercase; font-weight: 500; color: var(--gold);
+    }
+    .ornament { position: relative; width: clamp(42px, 4.6vw, 80px); height: 1px; background: linear-gradient(90deg, transparent, #e9cda786); }
+    .ornament:last-child { transform: scaleX(-1); }
+    .ornament::after {
+      content: ""; position: absolute; right: -3px; top: -4.5px; width: 8px; height: 10px;
+      background: var(--gold); clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+    }
+    h1#name {
+      width: 100%; position: absolute; top: 26.2%; transform: translateY(-50%); margin: 0;
+      color: var(--ivory); font-family: var(--serif); font-weight: 320; font-optical-sizing: auto;
+      font-variation-settings: "opsz" 122; font-size: min(8.35vw, 13vh, 170px);
+      line-height: 1.12; white-space: nowrap; letter-spacing: -.05em;
+      text-shadow: 0 0 36px #ffdaa922, 0 0 90px #ffdaa91a;
+    }
+    #name em { font-style: italic; font-size: .88em; font-weight: 310; margin: 0 .025em; }
+    #begin {
+      position: absolute; top: 73.1%; left: 50%; transform: translate(-50%, -50%);
+      display: grid; place-items: center; width: calc(var(--play-size) + 36px); height: var(--play-size);
+      color: var(--ivory); border-radius: 50%;
+    }
+    [data-view="title"] #begin, [data-view="end"] #begin { pointer-events: auto; }
+    #begin:focus-visible { outline: none; }
+    .disc {
+      width: var(--play-size); height: var(--play-size); position: relative;
+      border: 1px solid #ffe8cdb8; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 90%, #ecd4a512, #ede2cc06);
+      box-shadow: 0 0 38px #e9c09912, inset 0 0 18px #f9d3980d;
+      transition: transform .5s cubic-bezier(.22,.8,.3,1), background-color .45s, box-shadow .45s;
+    }
+    .disc::before {
+      content: ""; position: absolute; inset: -8px; border: 1px solid #ffe8cd3b; border-radius: 50%;
+      animation: breathe 5.8s ease-in-out infinite;
+    }
+    .disc svg { width: 33%; height: 33%; margin-left: 5%; fill: currentColor; stroke: none; filter: drop-shadow(0 0 9px #ffe8b64d); }
+    .caption {
+      position: absolute; top: calc(100% + 23px); left: 50%; transform: translateX(-50%);
+      color: #f8ebd8; font-size: clamp(10px, .79vw, 13px); letter-spacing: .34em; text-indent: .34em;
+      font-weight: 500; text-transform: uppercase; white-space: nowrap;
+    }
+    #begin:is(:hover, :focus-visible) .disc {
+      background-color: #ffeac61b; transform: scale(1.075);
+      box-shadow: 0 0 42px #f3cc9733, inset 0 0 22px #f9d39812;
+    }
+    #begin:active .disc { transform: scale(.97); }
+    #begin[aria-busy="true"] .disc::before { border-top-color: var(--ivory); animation: revolve 1.3s linear infinite; }
+    #begin[aria-busy="true"] { cursor: progress; }
+    [data-view="title"] #name { animation: reveal 1.32s ease-out both; }
+    [data-view="end"] #cover { transition-delay: 1.15s; }
+    [data-view="end"] :is(#name, .dedication, #footer) { display: none; }
+    [data-view="end"] #begin { top: 50%; }
+    @keyframes breathe { 50% { transform: scale(1.055); opacity: .51; } }
+    @keyframes revolve { to { transform: rotate(360deg); } }
+    @keyframes reveal { from { opacity: .2; transform: translateY(-42%); } to { opacity: 1; transform: translateY(-50%); } }
+    #footer {
+      z-index: 4; position: absolute; display: flex; align-items: center; gap: 22px;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(12px, 3.2vh, 36px));
+      left: max(env(safe-area-inset-left, 0px), var(--edge)); right: max(env(safe-area-inset-right, 0px), calc(var(--edge) - 10px));
+      color: #f2eee8; transition: opacity .45s ease;
+    }
+    .listening { display: flex; align-items: center; gap: 10px; opacity: .67; font-size: clamp(12px, .91vw, 15px); letter-spacing: .028em; }
+    .listening svg { width: 17px; height: 17px; }
+    .tools, #transport { display: flex; align-items: center; }
+    .tools { margin-left: auto; gap: 6px; }
+    .icon { display: grid; place-items: center; width: 42px; height: 42px; flex: none; opacity: .78; transition: opacity .25s, transform .3s; }
+    .icon:is(:hover, :focus-visible) { opacity: 1; transform: scale(1.1); }
+    [aria-pressed="false"] .on, [aria-pressed="true"] .off { display: none; }
+    #transport { flex: 1; gap: 5px; min-width: 0; margin-left: -10px; }
+    :is([data-view="title"], [data-view="opening"]) #transport,
+    #film:is([data-view="play"], [data-view="pause"]) .listening { display: none; }
+    #film[data-view="opening"] #footer,
+    #film[data-view="play"]:not(.awake) #footer:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+    #film[data-view="play"]:not(.awake) { cursor: none; }
+    #toggle svg { width: 19px; height: 19px; }
+    #seek {
+      --fill: 0%; flex: 1; height: 28px; min-width: 24px; margin: 0 14px;
+      appearance: none; -webkit-appearance: none; cursor: pointer; border: 0;
+      background: linear-gradient(to right, var(--ivory) var(--fill), #ffffff40 var(--fill)) center / 100% 2px no-repeat;
+    }
+    #seek::-webkit-slider-thumb { appearance: none; height: 9px; width: 9px; border-radius: 50%; background: var(--ivory); }
+    #seek::-moz-range-thumb { height: 9px; width: 9px; border: none; border-radius: 50%; background: var(--ivory); }
+    #elapsed { font-size: 12px; font-variant-numeric: tabular-nums; color: #ffffffc9; white-space: nowrap; letter-spacing: .045em; }
+    #hud, #tapper, #notice {
+      z-index: 5; position: absolute; top: max(15px, env(safe-area-inset-top));
+      line-height: 1.5; color: #f5ecdfff; background: #090b12eb; border: 1px solid #f5eaff24;
+      font-size: 12px; border-radius: 9px; font-variant-numeric: tabular-nums;
+    }
+    #hud { left: 15px; font: 11px/1.4 ui-monospace, monospace; padding: 6px 10px; pointer-events: none; }
+    #tapper { right: 15px; width: min(340px, calc(100% - 30px)); padding: 13px 15px; }
+    .tap-heading, .tap-actions { display: flex; align-items: center; gap: 15px; }
+    #tap-count { margin-right: auto; font-weight: 500; color: var(--gold); }
+    #tapper button, #notice :is(button, label) { color: var(--gold); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    #tapper #tap-next { display: block; width: 100%; margin: 12px 0; text-align: left; text-decoration: none; color: #fff; font-size: 15px; }
+    .tap-actions { font-size: 11px; color: #c6c5ca; justify-content: space-between; }
+    #tap-json { width: 100%; resize: none; color: #fff; background: transparent; font: 12px/1.55 monospace; margin: 10px 0; padding: 0; border: none; user-select: text; }
+    #notice { left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; text-align: center; padding: 10px 18px; }
+    #notice p { margin: 0 0 6px; }
+    #notice button { margin-left: 18px; }
+    @media (max-aspect-ratio: 6/5) {
+      h1#name { font-size: 10.15vw; }
+      .dedication { top: 17.8%; }
+      #lyrics { font-size: 8vw; }
+    }
+    @media (max-aspect-ratio: 4/5) {
+      h1#name { font-size: 11.4vw; top: 26%; }
+      .dedication { top: 18.8%; }
+      #lyrics { font-size: 10.5vw; line-height: 1.12; }
+      #begin { top: 72.5%; }
+    }
+    @media (max-width: 620px) {
+      #footer { gap: 6px; }
+      .listening { font-size: 11px; gap: 7px; }
+      .tools, #transport { gap: 0; }
+      #elapsed { display: none; }
+      #seek { margin: 0 7px; }
+      #hud:not([hidden]) + #tapper, #hud:not([hidden]) ~ #notice { top: calc(max(15px, env(safe-area-inset-top)) + 36px); }
+    }
+    @media (max-height: 520px) {
+      :root { --play-size: clamp(42px, 11.4vh, 54px); --edge: 18px; }
+      #begin { top: 72%; }
+      .caption { top: calc(100% + 12px); font-size: 9px; }
+      .dedication { font-size: 9px; top: 12%; }
+      #footer { bottom: env(safe-area-inset-bottom, 0px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-view="title"] #name, .disc::before { animation: none; }
+      .disc, .icon { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main id="film" data-view="title" aria-label="Rewrite the Stars">
+    <div id="lyrics" aria-live="off"></div>
+    <canvas id="sky" aria-label="Two stars joined by a red thread"></canvas>
+
+    <section id="cover" aria-labelledby="name">
+      <p class="dedication"><span class="ornament"></span>For you<span class="ornament"></span></p>
+      <h1 id="name">Rewrite <em>the</em> Stars</h1>
+      <button id="begin" type="button" aria-label="Play Rewrite the Stars">
+        <span class="disc">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3.8c0-1.25 1.33-2.01 2.38-1.36l13.18 8.19a1.6 1.6 0 0 1 0 2.74L7.38 21.56C6.33 22.21 5 21.45 5 20.2Z"/></svg>
+        </span>
+        <span class="caption" id="play-label">Play</span>
+      </button>
+    </section>
+
+    <footer id="footer">
+      <div class="listening">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2.5a9 9 0 0 1 18 0V14"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>
+        Best with headphones
+      </div>
+      <div id="transport" role="group" aria-label="Playback controls">
+        <button id="toggle" class="icon" type="button" aria-label="Pause" title="Pause (Space)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/></svg>
+        </button>
+        <button id="restart" class="icon" type="button" aria-label="Restart chorus" title="Restart chorus">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5V10H10"/><path d="M3.6 10a8.65 8.65 0 1 1 .5 6"/></svg>
+        </button>
+        <input id="seek" type="range" aria-label="Seek" min="0" max="1" step="0.001" value="0">
+        <span id="elapsed"></span>
+      </div>
+      <div class="tools">
+        <button id="sound" class="icon" type="button" aria-label="Mute" aria-pressed="false" title="Mute (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4.5v15L7 15H3Z"/>
+            <path class="off" d="M15.9 8a5.75 5.75 0 0 1 0 8M18.8 5a9.8 9.8 0 0 1 0 14"/>
+            <path class="on" d="m16 9 6 6m0-6-6 6"/>
+          </svg>
+        </button>
+        <button id="fullscreen" class="icon" type="button" aria-label="Enter fullscreen" aria-pressed="false" title="Fullscreen (F)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="off" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+            <path class="on" d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+    <output id="hud" aria-live="off" hidden></output>
+    <aside id="tapper" aria-label="Lyric tap timing" hidden>
+      <div class="tap-heading">
+        <span id="tap-count" aria-live="polite"></span>
+        <button type="button" id="tap-reset">Reset</button>
+        <button type="button" id="tap-close">Close</button>
+      </div>
+      <button type="button" id="tap-next"></button>
+      <textarea id="tap-json" rows="3" aria-label="Recorded file timestamps as JSON" readonly hidden></textarea>
+      <div class="tap-actions"><span id="tap-hint"></span><button type="button" id="copy-times" hidden>Copy</button></div>
+    </aside>
+    <div id="notice" hidden role="alert">
+      <p id="notice-text"></p>
+      <button type="button" id="choose">Choose audio</button>
+      <button type="button" id="silent">Watch silently</button>
+      <input type="file" accept="audio/*,.mpeg,.mp3" id="local-file" hidden>
+    </div>
+    <audio id="track" preload="auto"></audio>
+  </main>
+  <script>
+  (() => {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const film = $("film"), canvas = $("sky"), ctx = canvas.getContext("2d");
+    const audio = $("track"), bar = $("seek"), hud = $("hud");
+    const PI = Math.PI, TAU = 2 * PI;
+    const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+    const mix = (a, b, f) => a + (b - a) * f;
+    const smooth = x => (x = clamp(x), x * x * (3 - 2 * x));
+    const sine = x => .5 - .5 * Math.cos(PI * x);
+    const inverseSine = x => Math.acos(clamp(1 - 2 * x, -1, 1)) / PI;
+    const linear = x => x;
+    const swell = p => p < .36 ? smooth(p / .36) : smooth((1 - p) / .64);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let W, H, unit, density, pixel, view = "title", tl;
+
+    // All motion channels are absolute progress values. No callbacks have to be
+    // replayed when the audio jumps across a cue, a broken line, or an ignition.
+    const S = {}, tracks = [], c = CUES;
+    const driftLength = c.cameraPush - c.drift;
+    const answerLength = c.blankSky - c.altPulse;
+    const writeLength = (c.pullBack - c.newConstellation) * .97;
+    const pullLength = c.sceneEnd - HOLD - FADE - c.pullBack;
+    const voiceB = c.altPulse + .07 * answerLength;
+    const voiceA = c.altPulse + .545 * answerLength;
+    function channel(target, key, start, duration, ease = sine) {
+      target[key] = 0;
+      tracks.push({ target, key, start, duration: Math.max(.001, duration), ease });
+    }
+    channel(S, "field", c.starfieldIn, Math.min(2, c.pulseA - c.starfieldIn));
+    channel(S, "lines", c.starfieldIn + .3, c.pulseA - c.starfieldIn - .28);
+    channel(S, "warm", c.pulseA + .15, (c.drift - c.pulseA) * .86, linear);
+    channel(S, "taut", c.pulseA, (c.drift - c.pulseA) * .8);
+    channel(S, "drift", c.drift, driftLength);
+    channel(S, "push", c.cameraPush, c.altPulse - c.cameraPush);
+    channel(S, "replyB", voiceB, .44 * answerLength, linear);
+    channel(S, "replyA", voiceA, .45 * answerLength, linear);
+    channel(S, "erase", c.blankSky, .78 * (c.newConstellation - c.blankSky));
+    channel(S, "dim", c.blankSky, .92 * (c.newConstellation - c.blankSky));
+    channel(S, "pose", c.newConstellation, writeLength * .61);
+    channel(S, "write", c.newConstellation, writeLength);
+    channel(S, "pull", c.pullBack, pullLength);
+    channel(S, "clear", c.pullBack, pullLength * .54);
+    channel(S, "fade", c.sceneEnd - FADE, FADE);
+
+    const emphasis = new Set(["mine", "apart", "find", "you", "me", "ours"]);
+    const verses = LYRICS.map(({ text, start, end }, index) => {
+      const row = document.createElement("p");
+      row.className = "lyric";
+      row.hidden = true;
+      const span = end - start;
+      const line = { row, words: [] };
+      const last = index === LYRICS.length - 1;
+      const exitTime = Math.min(span * .29, last ? 1.12 : .84);
+      channel(line, "exit", end - exitTime * (last ? 1 : .53), exitTime);
+      const tokens = text.trim().split(/\s+/);
+      tokens.forEach((token, i) => {
+        const el = document.createElement("span");
+        el.className = "word";
+        el.textContent = token;
+        if (i) row.append(" ");
+        row.append(el);
+        const word = { el, accent: 0 };
+        const name = token.toLowerCase().replace(/[^a-z']/g, "");
+        const delay = i * Math.min(.06, span * .22 / tokens.length);
+        channel(word, "rise", start + delay, Math.min(.94, .38 * span), p => 1 - (1 - p) ** 3);
+        if (emphasis.has(name)) {
+          let peak = .34 + .32 * i / (tokens.length - 1 || 1);
+          if (index === 4) peak = name === "you" ? .29 : .75;
+          if (name === "ours") peak = .42;
+          const duration = Math.min(1.35, span * .35);
+          channel(word, "accent", start + peak * span - duration * .36, duration, linear);
+        }
+        line.words.push(word);
+      });
+      $("lyrics").append(row);
+      return line;
+    });
+
+    function makeTimeline() {
+      if (window.gsap) {
+        const timeline = gsap.timeline({ paused: true, defaults: { lazy: false } });
+        for (const [name, time] of Object.entries(c)) timeline.addLabel(name, time);
+        for (const { target, key, start, duration, ease } of tracks) {
+          timeline.to(target, { [key]: 1, duration, ease }, start);
+        }
+        return timeline;
+      }
+      // An unconnected Vite session can still scrub the same tracks without the CDN.
+      return { time(t) {
+        for (const q of tracks) q.target[q.key] = q.ease(clamp((t - q.start) / q.duration));
+      } };
+    }
+    function paintLyrics() {
+      for (const l of verses) {
+        const hidden = l.words[0].rise === 0 || l.exit >= 1;
+        if (l.row.hidden !== hidden) l.row.hidden = hidden;
+        if (hidden) continue;
+        if (l.lastExit !== l.exit) {
+          l.row.style.opacity = 1 - l.exit;
+          l.row.style.transform = `translate3d(0,${-l.exit * (reduced ? 0 : 29)}px,0)`;
+          l.lastExit = l.exit;
+        }
+        for (const w of l.words) {
+          if (w.lastRise === w.rise && w.lastAccent === w.accent) continue;
+          const lift = reduced ? 0 : 1 - w.rise, beat = swell(w.accent);
+          w.el.style.opacity = w.rise * (.14 + .102 * beat);
+          w.el.style.filter = lift > .005 ? `blur(${lift * 10}px)` : "none";
+          w.el.style.transform = `translate3d(0,${lift * 26}px,0) scale(${1 + beat * .08})`;
+          w.lastRise = w.rise;
+          w.lastAccent = w.accent;
+        }
+      }
+    }
+
+    function randomStream(seed) {
+      return () => {
+        seed = Math.imul(1664525, seed) + 1013904223 | 0;
+        return (seed >>> 0) / 4294967296;
+      };
+    }
+    function surface(w, h) {
+      if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
+      const el = document.createElement("canvas");
+      el.width = w; el.height = h;
+      return el;
+    }
+    function freeze(el) {
+      return el.transferToImageBitmap ? el.transferToImageBitmap() : el;
+    }
+
+    // Store light, not a solid sky, so the words underneath remain visible.
+    function lightPixel(data, i, red, green, blue) {
+      const a = Math.min(255, Math.max(red, green, blue));
+      if (a < .5) return;
+      const norm = 255 / a;
+      data[i] = red * norm;
+      data[i + 1] = green * norm;
+      data[i + 2] = blue * norm;
+      data[i + 3] = a;
+    }
+    function makeFlare(warm, length = .38) {
+      const n = warm ? 512 : 128, tile = surface(n, n);
+      const g = tile.getContext("2d"), image = g.createImageData(n, n);
+      for (let y = 0; y < n; y++) {
+        const v = Math.abs((y + .5) * 2 / n - 1);
+        for (let x = 0; x < n; x++) {
+          const u = Math.abs((x + .5) * 2 / n - 1), r = Math.sqrt(u * u + v * v);
+          if (r >= 1) continue;
+          const along = Math.max(u, v), across = Math.min(u, v);
+          const spikes = 1.18 * Math.max(0, 1 - along / length) ** 1.8 *
+            Math.exp(-across / (.0029 + .018 * Math.exp(-along * 21)));
+          const core = 1.42 * Math.exp(-r * r * 1200) + spikes;
+          const glow = (.81 / (1 + (r / .061) ** 2.6) + .208 * Math.exp(-r * 4.1)) * (1 - r);
+          lightPixel(image.data, 4 * (y * n + x),
+            255 * (core + (warm ? 1 : .57) * glow),
+            255 * (core + (warm ? .72 : .74) * glow),
+            255 * (core * (warm ? .94 : 1) + (warm ? .45 : 1) * glow));
+        }
+      }
+      g.putImageData(image, 0, 0);
+      return freeze(tile);
+    }
+    const amber = makeFlare(true), silver = makeFlare(false), closeLight = makeFlare(true, .146);
+    function shine(g, image, x, y, radius, opacity = 1) {
+      if (opacity <= 0 || radius <= 0) return;
+      g.globalAlpha = clamp(opacity);
+      g.drawImage(image, x - radius, y - radius, radius * 2, radius * 2);
+    }
+
+    // A domain-warped dust band and dark lanes, baked into the furthest plane.
+    function milkyWay(portrait) {
+      const random = randomStream(83742), grid = new Float32Array(256 * 256);
+      for (let i = 0; i < grid.length; i++) grid[i] = random();
+      function noise(x, y) {
+        const ix = Math.floor(x), iy = Math.floor(y);
+        const a = (iy & 255) << 8, b = ((iy + 1) & 255) << 8;
+        const k = ix & 255, j = (ix + 1) & 255;
+        const fx = smooth(x - ix), fy = smooth(y - iy);
+        return mix(mix(grid[a + k], grid[a + j], fx), mix(grid[b + k], grid[b + j], fx), fy);
+      }
+      function clouds(x, y) {
+        let value = 0, weight = .474;
+        for (let i = 0; i < 7; i++) {
+          value += noise(x, y) * weight;
+          const nx = x * 1.72 + y * 1.18 + 23.1;
+          y = y * 1.72 - x * 1.18 + 7.31;
+          x = nx; weight *= .53;
+        }
+        return value;
+      }
+      const w = portrait ? 486 : 936, h = portrait ? 890 : 576;
+      const tile = surface(w, h), g = tile.getContext("2d"), image = g.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        const v = y / h, py = y / 144;
+        for (let x = 0; x < w; x++) {
+          const u = x / w, px = x / 144;
+          const flow = noise(px * .9, py + 3.2) - .5;
+          const cloud = clouds(px + flow * .8, py + .6 * noise(px + 56, py));
+          const turbulence = clouds(px * 2.7 + cloud, py * 2.7 + 32 + flow);
+          const d = v + u * (portrait ? .41 : .69) - (portrait ? .70 : .86)
+            + .16 * flow + .26 * (cloud - .5) + .069 * (turbulence - .5);
+          const lane = d - .054 + .11 * (turbulence - .5);
+          const texture = Math.max(0, 2.6 * cloud - .64) * (.12 + turbulence * 1.8);
+          const edges = .3 + .7 * smooth((Math.abs(u - .5) - .02) / .35);
+          const broad = Math.exp(-13 * d * d);
+          const plume = Math.exp(-69 * d * d) * (.19 + 1.35 * texture * texture);
+          const ribbon = Math.exp(-405 * d * d) * texture;
+          const dark = 1 - .78 * Math.exp(-1470 * lane * lane);
+          const dust = (broad * (5 + 8 * turbulence) + 18 * plume + 21 * ribbon)
+            * dark * edges * (.82 + .36 * random());
+          const vignette = 1 - .81 * ((u - .5) ** 2 + (v - .5) ** 2);
+          const tint = noise(px * .74 + 8, py * .64 + 22);
+          const grain = random() * 2.7 - 1.35;
+          lightPixel(image.data, 4 * (y * w + x),
+            (3.8 + 3 * cloud + dust * (.37 + .39 * tint) + grain) * vignette,
+            (5.4 + 4 * cloud + dust * (.59 + .12 * tint) + grain) * vignette,
+            (12.6 + 8 * cloud + dust * (1.07 - .19 * tint) + grain) * vignette);
+        }
+      }
+      g.putImageData(image, 0, 0);
+      return freeze(tile);
+    }
+
+    const A_FOCUS = { x: .463, y: .528 }, B_FOCUS = { x: .537, y: .472 };
+    function travelingStar(isA, progress) {
+      const from = isA ? STAR_A : STAR_B, to = isA ? A_FOCUS : B_FOCUS;
+      const k = isA ? 1 : -1;
+      const f = progress + k * .11 * progress * (1 - progress);
+      return {
+        x: mix(from.x, to.x, f),
+        y: mix(from.y, to.y, f) + k * Math.sin(PI * f) * .008
+      };
+    }
+    // Intersect the swept, curved paths once. Every fragment then has a known
+    // birth time, including if the first rendered frame is in the middle of a snap.
+    function impact(a, b) {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      let first = null;
+      for (const isA of [true, false]) {
+        let p = travelingStar(isA, 0);
+        for (let i = 1; i <= 48; i++) {
+          const q = travelingStar(isA, i / 48), vx = q.x - p.x, vy = q.y - p.y;
+          const det = vx * dy - vy * dx;
+          if (Math.abs(det) > 1e-9) {
+            const x = a.x - p.x, y = a.y - p.y;
+            const along = (x * dy - y * dx) / det, onEdge = (x * vy - y * vx) / det;
+            if (along >= 0 && along <= 1 && onEdge >= 0 && onEdge <= 1) {
+              const time = c.drift + driftLength * inverseSine((i - 1 + along) / 48);
+              if (!first || first.time > time) first = { time, f: onEdge };
+              break;
+            }
+          }
+          p = q;
+        }
+      }
+      return first;
+    }
+    const layers = [0, 1, 2].map(() => ({ stars: [], flicker: [], image: null }));
+    const edges = [];
+    function chartSky() {
+      const random = randomStream(812742);
+      const colors = ["#fff4d9", "#fff8ee", "#c6dbff", "#fbfbff", "#cfd9fc", "#f9e0bc"];
+      function star(z, x, y, size, alpha, rays) {
+        const tint = Math.floor(random() * colors.length);
+        const p = { x, y, size, alpha, rays, color: colors[tint],
+          light: tint < 2 || tint === 5 ? amber : silver,
+          phase: TAU * random(), speed: .54 + .85 * random() };
+        layers[z].stars.push(p);
+        if (rays > 14 || random() < .072) layers[z].flicker.push(p);
+        return p;
+      }
+      function connect(a, b, delay, featured) {
+        const hit = impact(a, b);
+        if (hit) {
+          hit.bits = Array.from({ length: 10 }, () => {
+            const theta = TAU * random(), speed = 10 + 39 * random();
+            return { vx: speed * Math.cos(theta), vy: speed * Math.sin(theta),
+              size: .45 + .79 * random(), life: .46 + .56 * random() };
+          });
+        }
+        edges.push({ a, b, hit, delay, featured, alpha: .22 + random() * .14 });
+      }
+      function chain(points, featured = false) {
+        const delay = random() * .28;
+        const nodes = points.map(([x, y], i) => star(2, x, y, .88 + random() * .65, .77,
+          featured && i % 2 ? 29 + random() * 12 : 10 + random() * 8));
+        for (let i = 1; i < nodes.length; i++) {
+          connect(nodes[i - 1], nodes[i], delay + (i - 1) * .47 / (nodes.length - 1), featured);
+        }
+      }
+      chain([[.036,.363],[.087,.307],[.133,.366],[.179,.245],[.225,.279]], true);
+      chain([[.756,.655],[.809,.626],[.853,.667],[.89,.745],[.957,.712],[.948,.622],[.853,.667]], true);
+      chain([[.093,.768],[.153,.704],[.189,.76],[.258,.725]]);
+      chain([[.752,.22],[.789,.157],[.854,.206],[.812,.278],[.752,.22]]);
+      chain([[.34,.527],[.394,.496],[.414,.628],[.46,.493],[.486,.407]]);
+      chain([[.671,.477],[.607,.503],[.587,.369],[.539,.506],[.52,.576]]);
+      for (const [x, y] of [[.263,.105],[.067,.607],[.706,.082],[.903,.355],[.36,.84],[.694,.794],[.585,.675]]) {
+        star(2, x, y, 1.35, .96, 27 + 18 * random());
+      }
+      const total = [212, 117, 71];
+      for (let z = 0; z < 3; z++) {
+        while (layers[z].stars.length < total[z]) {
+          const x = random(), y = random(), size = .345 + .21 * z + random() * (.49 + z * .12);
+          const clear = (x > .22 && x < .78 && y > .11 && y < .34) || (Math.abs(x - .5) < .07 && y > .65 && y < .84);
+          const alpha = (.34 + .08 * z + random() * .51) * (clear ? .48 : 1);
+          star(z, x, y, size, alpha, z === 0 ? 0 : size * (4 + random() * 9));
+        }
+      }
+      const near = layers[2].stars, used = new Set();
+      for (let i = 0; i < 9; i++) {
+        let a = near[Math.floor(random() * near.length)];
+        for (let k = 0; k < 2; k++) {
+          used.add(a);
+          let b = null, nearest = .137;
+          for (const candidate of near) {
+            const d = Math.hypot((candidate.x - a.x) * 1.3, candidate.y - a.y);
+            if (!used.has(candidate) && d > .035 && d < nearest && !edges.some(e =>
+              (e.a === a && e.b === candidate) || (e.b === a && e.a === candidate))) {
+              b = candidate; nearest = d;
+            }
+          }
+          if (!b) break;
+          connect(a, b, random() * .53, false);
+          a = b;
+        }
+      }
+    }
+
+    let mist, tall;
+    function cacheSky() {
+      if (!mist || tall !== (W < H)) {
+        mist?.close?.();
+        tall = W < H;
+        mist = milkyWay(tall);
+      }
+      const res = Math.min(density, 2, Math.sqrt(3250000 / (W * H)));
+      const w = Math.ceil(W * res), h = Math.ceil(H * res);
+      layers.forEach((layer, index) => {
+        layer.image?.close?.();
+        const tile = surface(w, h), g = tile.getContext("2d");
+        g.scale(w / W, h / H);
+        if (index === 0) {
+          g.drawImage(mist, 0, 0, W, H);
+          const random = randomStream(62979);
+          g.fillStyle = "#dce3ff";
+          const count = clamp(W * H / 220, 1600, 10500);
+          for (let i = 0; i < count; i++) {
+            const u = random();
+            const v = i % 3 ? (tall ? .7 - u * .41 : .86 - u * .69) + (random() + random() - 1) * .39 : random();
+            const size = (.27 + random() * .58) * pixel;
+            g.globalAlpha = .075 + .315 * random() ** 2;
+            g.fillRect(u * W, v * H, size, size);
+          }
+        }
+        for (const p of layer.stars) {
+          const x = p.x * W, y = p.y * H, radius = p.size * pixel;
+          if (p.rays) shine(g, p.light, x, y, p.rays * pixel, p.alpha * .64);
+          g.globalAlpha = clamp(p.alpha);
+          g.fillStyle = p.color;
+          g.beginPath(); g.arc(x, y, radius, 0, TAU); g.fill();
+        }
+        layer.image = freeze(tile);
+      });
+    }
+
+    function camera() {
+      const push = S.push * (1 - S.pull);
+      const arc = Math.sin(PI * push);
+      const travel = reduced ? .34 : 1;
+      const wide = smooth((W / H - .965) / .55);
+      const magnification = .24 + .24 * wide;
+      return {
+        scale: 1 + magnification * push * travel,
+        dx: push * mix((.5 - A_FOCUS.x) * W, unit * .025 * wide, S.pose) + unit * .012 * arc * travel,
+        dy: push * mix((.5 - A_FOCUS.y) * H, unit * (.048 - .044 * wide), S.pose) - unit * .009 * arc * travel
+      };
+    }
+    function project(camera, x, y) {
+      return {
+        x: W * .5 + (x - W * .5 + camera.dx) * camera.scale,
+        y: H * .5 + (y - H * .5 + camera.dy) * camera.scale
+      };
+    }
+
+    function oldChart(t, light, poster, scale) {
+      if (S.erase >= 1 && !poster) return;
+      ctx.strokeStyle = "#b6c2da";
+      ctx.fillStyle = "#fff1d5";
+      ctx.lineWidth = .82 * pixel / Math.sqrt(scale);
+      ctx.lineCap = "round";
+      for (const e of edges) {
+        if (poster && !e.featured) continue;
+        const traced = poster ? 1 : smooth((S.lines - e.delay) / .31);
+        const erase = smooth((S.erase - e.delay * .4) / .74);
+        if (traced <= 0 || erase >= 1) continue;
+        const age = !poster && e.hit ? t - e.hit.time : -1;
+        if (age >= 1.05) continue;
+        const x0 = e.a.x * W, y0 = e.a.y * H, x1 = e.b.x * W, y1 = e.b.y * H;
+        const opacity = light * e.alpha * (1 - erase);
+        if (age < 0) {
+          const f = traced * (1 - erase);
+          ctx.globalAlpha = opacity;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(mix(x0, x1, f), mix(y0, y1, f)); ctx.stroke();
+          continue;
+        }
+        const x = mix(x0, x1, e.hit.f), y = mix(y0, y1, e.hit.f);
+        const recoil = 1 - (1 - clamp(age / .46)) ** 2;
+        if (recoil < 1) {
+          ctx.globalAlpha = opacity * (1 - recoil);
+          ctx.beginPath();
+          ctx.moveTo(x0, y0); ctx.lineTo(mix(x, x0, recoil), mix(y, y0, recoil));
+          ctx.moveTo(x1, y1); ctx.lineTo(mix(x, x1, recoil), mix(y, y1, recoil));
+          ctx.stroke();
+        }
+        const dist = pixel * (1 - Math.exp(-age * 2.6));
+        for (const bit of e.hit.bits) {
+          if (age >= bit.life) continue;
+          const k = 1 - age / bit.life;
+          ctx.globalAlpha = k * k * light;
+          ctx.beginPath();
+          ctx.arc(x + bit.vx * dist, y + bit.vy * dist + age * age * 5, bit.size * pixel * k, 0, TAU);
+          ctx.fill();
+        }
+      }
+    }
+    const depths = [.24, .61, 1];
+    function starfield(t, poster, cam) {
+      const light = poster || S.field * (1 - S.dim * .85) * (1 - S.clear);
+      if (light < .001) return;
+      for (let i = 0; i < layers.length; i++) {
+        const plane = layers[i], d = depths[i], z = 1 + (cam.scale - 1) * d;
+        ctx.save();
+        ctx.translate(W * .5 + (cam.dx * d - W * .5) * z, H * .5 + (cam.dy * d - H * .5) * z);
+        ctx.scale(z, z);
+        ctx.globalAlpha = light * (.968 + .032 * Math.cos(.92 * t + i * 2));
+        ctx.drawImage(plane.image, 0, 0, W, H);
+        ctx.globalCompositeOperation = "lighter";
+        for (const p of plane.flicker) {
+          const twinkle = .48 + .34 * Math.sin(t * p.speed + p.phase) + .18 * Math.cos(t * .59 + p.phase * 4);
+          const radius = Math.max(8, p.rays) * pixel * (.84 + .41 * twinkle);
+          shine(ctx, p.light, p.x * W, p.y * H, radius, light * p.alpha * (.14 + .56 * twinkle));
+        }
+        if (i === 2) oldChart(t, light, poster, z);
+        ctx.restore();
+      }
+    }
+
+    // Weighted arc length gives the long edges a little extra travel time, without
+    // rushing the short ones. Changing the vertex list also changes every bloom.
+    const route = [0], last = NEW_CONSTELLATION.length - 1;
+    for (let i = 1; i <= last; i++) {
+      const a = NEW_CONSTELLATION[i - 1], b = NEW_CONSTELLATION[i];
+      route.push(route[i - 1] + Math.max(.001, Math.hypot(b.x - a.x, b.y - a.y)) ** .8);
+    }
+    const stops = route.map(d => d / route[last]);
+    const ignition = stops.map(f => c.newConstellation + inverseSine(f) * writeLength);
+    function positions(t, poster, cam) {
+      const pose = S.pose, near = 1 - S.pull;
+      const size = unit * (1 + S.pull * .009 * Math.sin((t - c.pullBack) * 1.24));
+      const spread = poster * smooth((1.16 - W / H) / .75);
+      const shake = S.pull * pixel * (.36 * Math.sin(9.2 * t) + .22 * Math.sin(13.7 * t));
+      function hero(isA) {
+        const p = travelingStar(isA, S.drift), direction = isA ? -1 : 1;
+        const target = NEW_CONSTELLATION[isA ? 0 : last];
+        const x = W * .5 + (target.x - .5 + direction * .047 * near) * size + direction * shake;
+        const y = H * .5 + (target.y - .5 - direction * .019 * near) * size - direction * shake * .53;
+        return project(cam, mix((p.x + direction * spread * .123) * W, x, pose),
+          mix((p.y + direction * spread * .013) * H, y, pose));
+      }
+      const a = hero(true), b = hero(false);
+      const points = [];
+      if (S.write > 0) {
+        points.push(a);
+        for (let i = 1; i < last; i++) {
+          const p = NEW_CONSTELLATION[i];
+          points.push(project(cam, W * .5 + (p.x - .5) * size, H * .5 + (p.y - .5) * size));
+        }
+        points.push(b);
+      }
+      return { a, b, points, gap: Math.hypot(b.x - a.x, b.y - a.y) };
+    }
+
+    const glowWidths = [[36,.008],[26,.014],[18,.025],[13,.033],[9,.046],[6,.082],[4,.112],[2,.22]];
+    function redThread(path, opacity, width) {
+      if (opacity <= 0) return;
+      ctx.save();
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = "#fa0c22";
+      for (const [weight, alpha] of glowWidths) {
+        ctx.lineWidth = width * weight; ctx.globalAlpha = opacity * alpha;
+        ctx.stroke(path);
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = opacity;
+      ctx.lineWidth = width * 1.76;
+      ctx.strokeStyle = THREAD;
+      ctx.stroke(path);
+      ctx.globalAlpha = opacity * .76;
+      ctx.lineWidth = width * .82;
+      ctx.strokeStyle = "#ff5548";
+      ctx.stroke(path);
+      ctx.restore();
+    }
+    function impulse(age, u) {
+      const wave = age - u * .28;
+      if (wave <= 0 || wave > 2.7) return 0;
+      return Math.sin(wave * 15.5) * Math.exp(-wave * 2.25);
+    }
+    function tether({ a, b, gap }, t, poster) {
+      const remaining = 1 - smooth(S.write / .36);
+      if (remaining < .002) return;
+      const sag = Math.min(gap * (.163 + .023 * poster - .055 * S.taut - .018 * swell(S.warm)), H * .091)
+        * (1 + (poster || 1) * (.021 * Math.sin(1.42 * t) + .009 * Math.sin(2.29 * t)));
+      const path = new Path2D();
+      path.moveTo(a.x, a.y);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const ringing = !poster && t > voiceB && t < c.blankSky + 1.4;
+      for (let i = 1; i <= 72; i++) {
+        const u = remaining * (i / 72);
+        const vibration = ringing ? Math.sin(PI * u) * 12 * pixel *
+          (impulse(t - voiceB - .21, 1 - u) - impulse(t - voiceA - .17, u)) : 0;
+        const x = a.x + dx * u - vibration * dy / gap;
+        const y = a.y + dy * u + 4 * u * (1 - u) * sag + vibration * dx / gap;
+        path.lineTo(x, y);
+      }
+      redThread(path, Math.sqrt(remaining), pixel * (1.01 + .12 * poster + .15 * S.push));
+    }
+    function drawHeart({ points }, t, radius) {
+      if (!points.length) return;
+      const path = new Path2D();
+      path.moveTo(points[0].x, points[0].y);
+      let tipX = points[0].x, tipY = points[0].y;
+      for (let i = 1; i <= last; i++) {
+        if (S.write <= stops[i - 1]) break;
+        const u = clamp((S.write - stops[i - 1]) / (stops[i] - stops[i - 1]));
+        const progress = mix(u, smooth(u), .28);
+        tipX = mix(points[i - 1].x, points[i].x, progress);
+        tipY = mix(points[i - 1].y, points[i].y, progress);
+        path.lineTo(tipX, tipY);
+      }
+      const breath = Math.sin((t - c.pullBack) * 1.24);
+      redThread(path, .88 + S.pull * (.085 * breath - .032), pixel * (1.055 - .19 * S.pull));
+      if (S.write < 1) shine(ctx, amber, tipX, tipY, 38 * pixel, 1 - smooth((S.write - .964) / .036));
+      for (let i = 1; i < last; i++) {
+        const age = t - ignition[i];
+        if (age < 0) break;
+        const light = smooth(age / .105), flash = Math.exp(-(((age - .105) / .191) ** 2));
+        const steady = .945 + .045 * Math.sin(age * 1.82 + i) + .038 * breath;
+        const r = radius * Math.min(.83, .51 + flash * .36 + .067 * S.pull) * steady;
+        shine(ctx, amber, points[i].x, points[i].y, r, light * .91);
+        if (flash > .01) shine(ctx, silver, points[i].x, points[i].y, r * .82, light * flash * .54);
+        ctx.fillStyle = "#fff6d8";
+        ctx.globalAlpha = light * .88;
+        ctx.beginPath(); ctx.arc(points[i].x, points[i].y, 1.27 * pixel, 0, TAU); ctx.fill();
+      }
+    }
+
+    let lastFade = -1;
+    function render(t, poster = 0) {
+      if (lastFade !== S.fade) {
+        canvas.style.opacity = 1 - S.fade;
+        lastFade = S.fade;
+      }
+      ctx.clearRect(0, 0, W, H);
+      if (S.fade >= 1) return;
+      const cam = camera();
+      starfield(t, poster, cam);
+      const stars = positions(t, poster, cam);
+      const size = clamp(.177 * Math.min(W, H), 85, 186);
+      const radius = Math.min(size * (1 - .21 * S.pull), stars.gap * 2.79);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      tether(stars, t, poster);
+      drawHeart(stars, t, radius);
+      const pulseA = swell(S.warm) + swell(S.replyA);
+      const pulseB = swell(S.replyB);
+      const lock = S.push * (1 - S.pose);
+      const close = smooth((.99 - stars.gap / size) / .69);
+      const together = S.pull * .058 * Math.sin((t - c.pullBack) * 1.24);
+      function principal(p, pulse, lift, phase) {
+        const live = .024 * Math.sin(t * 1.74 + phase) + .012 * Math.sin(t * 2.37);
+        const flicker = mix(.024 * Math.sin(phase), live, poster || 1);
+        const r = radius * (1 + lift + pulse * .62 + together + flicker);
+        shine(ctx, amber, p.x, p.y, r, 1 - close);
+        shine(ctx, closeLight, p.x, p.y, r, close);
+        if (pulse > 0) shine(ctx, amber, p.x, p.y, r * 1.18, pulse * .41);
+      }
+      principal(stars.a, pulseA, lock * .32, 0);
+      principal(stars.b, pulseB, lock * .06, 2.73);
+      ctx.restore();
+    }
+
+    // A local blob makes seeking independent of MIME types and byte range support
+    // at the host, and lets the same media element drive the Web Audio fade.
+    let mediaURL, ready = false, quiet = false, pending;
+    let mixer, volume, muted = false, lastVolume = -1;
+    function useTrack(blob, silent = false) {
+      ready = false;
+      quiet = silent;
+      audio.pause();
+      if (mediaURL) URL.revokeObjectURL(mediaURL);
+      mediaURL = URL.createObjectURL(blob);
+      return new Promise(resolve => {
+        const finish = ok => {
+          clearTimeout(timeout);
+          audio.removeEventListener("loadedmetadata", loaded);
+          audio.removeEventListener("error", fail);
+          ready = ok;
+          resolve(ok);
+        };
+        const loaded = () => {
+          if (!Number.isFinite(audio.duration) || audio.duration <= AUDIO_START) return finish(false);
+          audio.currentTime = AUDIO_START;
+          finish(true);
+        };
+        const fail = () => finish(false);
+        const timeout = setTimeout(fail, 8000);
+        audio.addEventListener("loadedmetadata", loaded);
+        audio.addEventListener("error", fail);
+        audio.src = mediaURL;
+        audio.load();
+      });
+    }
+    async function findTrack() {
+      const file = encodeURIComponent(AUDIO_FILE);
+      const paths = [
+        `https://raw.githubusercontent.com/RajdeepSaini/BIRTHDAY/main/public/audio/${file}`,
+        `https://cdn.jsdelivr.net/gh/RajdeepSaini/BIRTHDAY@main/public/audio/${file}`
+      ];
+      if (location.protocol !== "file:") paths.unshift(`../audio/${file}`);
+      for (const url of paths) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 16000);
+        try {
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok || /html|json/i.test(response.headers.get("content-type") || "")) continue;
+          const data = await response.blob();
+          if (data.size > 1000 && await useTrack(data.slice(0, data.size, "audio/mpeg"))) return true;
+        } catch {
+          // A standalone copy may have neither the Vite asset nor a reachable mirror.
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      return false;
+    }
+    function silentTrack() {
+      // Even the optional offline preview seeks on a real, silent PCM audio track.
+      const rate = 8000, samples = Math.ceil((AUDIO_START + c.sceneEnd + 1) * rate);
+      const bytes = new Uint8Array(44 + samples), data = new DataView(bytes.buffer);
+      const text = (n, s) => bytes.set(new TextEncoder().encode(s), n);
+      text(0, "RIFF"); data.setUint32(4, samples + 36, true); text(8, "WAVEfmt ");
+      data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 1, true);
+      data.setUint32(24, rate, true); data.setUint32(28, rate, true);
+      data.setUint16(32, 1, true); data.setUint16(34, 8, true); text(36, "data");
+      data.setUint32(40, samples, true); bytes.fill(128, 44);
+      return new Blob([bytes], { type: "audio/wav" });
+    }
+    function unlockSound() {
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+      if (!mixer && AudioEngine) {
+        try {
+          mixer = new AudioEngine();
+          const gain = mixer.createGain();
+          mixer.createMediaElementSource(audio).connect(gain).connect(mixer.destination);
+          volume = gain.gain;
+          if (audio.volume !== 1) audio.volume = 1;
+          lastVolume = -1;
+        } catch { volume = null; }
+      }
+      if (mixer && mixer.state !== "running") mixer.resume().catch(() => {});
+    }
+    function setVolume(value) {
+      const next = muted || quiet ? 0 : clamp(value);
+      if (lastVolume === next) return;
+      if (volume) volume.value = next;
+      else audio.volume = next;
+      lastVolume = next;
+    }
+
+    const panel = $("tapper"), taps = [];
+    const recording = () => !panel.hidden && taps.length < LYRICS.length;
+    const onStage = () => view === "play" || view === "pause";
+    const startTime = () => Math.max(0, AUDIO_START - (recording() ? 3 : 0));
+    const endTime = () => recording() ? audio.duration : AUDIO_START + c.sceneEnd;
+    let session = 0, busy = false, openingAt = 0, wakeUntil = 0, dragging = false;
+    let lastPosition = -1, lastHud = "", lastElapsed = "";
+    function updateTaps() {
+      const count = taps.length, complete = count === LYRICS.length;
+      $("tap-count").textContent = complete ? "LINE_STARTS" : `Tap timing   ${count} / ${LYRICS.length}`;
+      $("tap-next").hidden = complete;
+      $("tap-json").hidden = $("copy-times").hidden = !complete;
+      if (complete) {
+        $("tap-json").value = JSON.stringify(taps);
+        $("tap-hint").textContent = "File seconds. Replace the LINE_STARTS array.";
+        $("copy-times").textContent = "Copy";
+      } else {
+        $("tap-next").textContent = LYRICS[count].text;
+        $("tap-hint").textContent = onStage() ? "Space on each line. Arrow keys seek. T closes." : "Play for a 3s lead-in, then press Space on each line.";
+      }
+    }
+    function tapMode(enabled) {
+      if (enabled) taps.length = 0;
+      panel.hidden = !enabled;
+      updateTaps();
+      if (!enabled && onStage() && audio.currentTime < AUDIO_START) audio.currentTime = AUDIO_START;
+      wake();
+    }
+    function recordTap() {
+      if (!recording() || view !== "play" || audio.paused || audio.seeking) return;
+      const stamp = +audio.currentTime.toFixed(3);
+      if (taps.length && stamp <= taps[taps.length - 1]) {
+        $("tap-hint").textContent = "Seek past the last tap, or reset to start over.";
+        return;
+      }
+      taps.push(stamp);
+      updateTaps();
+      if (taps.length === LYRICS.length) console.log(JSON.stringify(taps));
+    }
+    $("tap-reset").onclick = () => tapMode(true);
+    $("tap-close").onclick = () => tapMode(false);
+    $("tap-next").onclick = () => view === "play" ? recordTap() : togglePlayback();
+    $("copy-times").onclick = async () => {
+      const out = $("tap-json");
+      try {
+        await navigator.clipboard.writeText(out.value);
+        $("copy-times").textContent = "Copied";
+      } catch {
+        out.focus(); out.select();
+        $("copy-times").textContent = document.execCommand("copy") ? "Copied" : "Selected";
+      }
+    };
+
+    function clock(seconds) {
+      const t = Math.max(0, Math.floor(seconds));
+      return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+    }
+    function progress() {
+      const file = recording(), limit = file ? audio.duration : c.sceneEnd;
+      const position = clamp(audio.currentTime - (file ? 0 : AUDIO_START), 0, limit);
+      if (Number(bar.max) !== limit) bar.max = limit;
+      if (!dragging) bar.value = position;
+      bar.style.setProperty("--fill", `${100 * position / limit}%`);
+      const label = `${clock(position)} / ${clock(limit)}`;
+      if (lastElapsed !== label) {
+        $("elapsed").textContent = lastElapsed = label;
+        bar.setAttribute("aria-valuetext", label);
+      }
+    }
+    function wake() {
+      if (!onStage()) return;
+      film.classList.add("awake");
+      wakeUntil = performance.now() + 2450;
+    }
+    function setView(next) {
+      view = film.dataset.view = next;
+      const paused = view === "pause", ended = view === "end";
+      const label = paused ? "Resume" : "Pause";
+      $("toggle").setAttribute("aria-label", label);
+      $("toggle").title = label + " (Space)";
+      $("toggle").querySelector("path").setAttribute("d", paused ? "M5 3v18L21 12Z" : "M5 3h5v18H5zm9 0h5v18h-5z");
+      $("begin").setAttribute("aria-label", ended ? "Replay chorus" : "Play Rewrite the Stars");
+      $("play-label").textContent = ended ? "Replay" : "Play";
+      $("sound").hidden = quiet && onStage();
+      $("footer").inert = view === "opening" || ended;
+      $("cover").inert = onStage() || view === "opening";
+      if (onStage()) progress();
+      if (!panel.hidden) updateTaps();
+      if (paused) wake();
+      else if (!onStage()) film.classList.remove("awake");
+      lastPosition = -1;
+    }
+    function setBusy(value) {
+      busy = value;
+      $("begin").setAttribute("aria-busy", String(value && !ready));
+      $("play-label").textContent = value && !ready ? "Loading" : "Play";
+    }
+    function resetScore() {
+      tl ||= makeTimeline();
+      tl.time(0, true);
+      paintLyrics();
+    }
+    function stop(reloadSong = true) {
+      session++;
+      audio.pause(); setVolume(0);
+      if (ready) audio.currentTime = AUDIO_START;
+      setBusy(false);
+      $("notice").hidden = true;
+      panel.hidden = true;
+      resetScore();
+      setView("title");
+      render(0, 1);
+      if (quiet && reloadSong) {
+        quiet = ready = false;
+        pending = findTrack();
+      }
+    }
+    function playbackError(error) {
+      const blocked = error?.name === "NotAllowedError";
+      stop(false);
+      if (!blocked) { quiet = ready = false; pending = null; }
+      $("notice-text").textContent = blocked ? "The track is ready. Press Play to allow sound."
+        : `Could not play ${AUDIO_FILE}. Press Play to retry.`;
+      $("notice").hidden = false;
+    }
+    function resume() {
+      const run = ++session;
+      unlockSound();
+      setVolume(recording() ? 1 : 1 - S.fade);
+      setView("play");
+      audio.play().catch(error => {
+        if (run === session && view === "play") playbackError(error);
+      });
+    }
+    async function start() {
+      if (busy || view === "opening") return;
+      const run = ++session;
+      $("notice").hidden = true;
+      setBusy(true);
+      unlockSound(); setVolume(0);
+      try {
+        if (!ready) {
+          pending ||= findTrack();
+          const ok = await pending;
+          if (run !== session) return;
+          if (!ok) return playbackError();
+        }
+        resetScore();
+        // Unlock this element on the gesture, then park on frame zero while
+        // the title plate dissolves. No audible chorus time is lost to the title.
+        audio.currentTime = startTime();
+        await audio.play();
+        if (run !== session) return;
+        audio.pause();
+        audio.currentTime = startTime();
+        setBusy(false);
+        openingAt = performance.now();
+        setView("opening");
+      } catch (error) {
+        if (run === session) playbackError(error);
+      }
+    }
+    function finish() {
+      session++;
+      audio.pause(); setVolume(0);
+      tl.time(c.sceneEnd, true);
+      paintLyrics(); render(c.sceneEnd);
+      setView("end");
+    }
+    function restart() {
+      if (!ready) return start();
+      if (recording()) taps.length = 0;
+      resetScore();
+      audio.currentTime = startTime();
+      render(0);
+      film.classList.remove("awake");
+      resume();
+    }
+    function pause() {
+      if (view !== "play") return;
+      audio.pause(); setView("pause");
+    }
+    function togglePlayback() {
+      if (view === "play") pause();
+      else if (view === "pause") resume();
+      else if (view === "end") restart();
+      else if (view === "title") start();
+    }
+    function seek(time) {
+      if (!onStage()) return;
+      audio.currentTime = clamp(time, recording() ? 0 : AUDIO_START, Math.min(audio.duration, endTime()));
+      wake();
+    }
+    function toggleSound() {
+      muted = !muted;
+      audio.muted = muted;
+      const button = $("sound"), label = muted ? "Unmute" : "Mute";
+      button.setAttribute("aria-pressed", String(muted));
+      button.setAttribute("aria-label", label);
+      button.title = `${label} (M)`;
+      if (onStage()) setVolume(recording() ? 1 : 1 - S.fade);
+      wake();
+    }
+    const fullButton = $("fullscreen");
+    const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    let wasFull = false, exitingByButton = false;
+    function updateFull() {
+      const active = isFull();
+      // Some browsers consume the Escape key themselves in fullscreen.
+      if (wasFull && !active && !exitingByButton && view !== "title") stop();
+      wasFull = active;
+      exitingByButton = false;
+      const label = active ? "Exit fullscreen" : "Enter fullscreen";
+      fullButton.setAttribute("aria-pressed", String(active));
+      fullButton.setAttribute("aria-label", label);
+      fullButton.title = `${label} (F)`;
+    }
+    async function toggleFull() {
+      if (fullButton.hidden) return;
+      try {
+        if (isFull()) {
+          exitingByButton = true;
+          await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        } else await (film.requestFullscreen || film.webkitRequestFullscreen).call(film);
+      } catch { fullButton.hidden = true; }
+    }
+    fullButton.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    fullButton.onclick = toggleFull;
+    document.addEventListener("fullscreenchange", updateFull);
+    document.addEventListener("webkitfullscreenchange", updateFull);
+    $("begin").onclick = $("toggle").onclick = togglePlayback;
+    $("restart").onclick = restart;
+    $("sound").onclick = toggleSound;
+    $("choose").onclick = () => $("local-file").click();
+    $("local-file").onchange = event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      pending = useTrack(/\.mpeg$/i.test(file.name) ? file.slice(0, file.size, "audio/mpeg") : file);
+      event.target.value = "";
+      start();
+    };
+    $("silent").onclick = () => { pending = useTrack(silentTrack(), true); start(); };
+    bar.addEventListener("input", () => seek(Number(bar.value) + (recording() ? 0 : AUDIO_START)));
+    bar.addEventListener("pointerdown", () => { dragging = true; });
+    window.addEventListener("pointerup", () => { dragging = false; });
+    window.addEventListener("pointercancel", () => { dragging = false; });
+    film.addEventListener("pointermove", wake, { passive: true });
+    film.addEventListener("pointerdown", wake, { passive: true });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+    audio.addEventListener("ended", () => { if (onStage()) finish(); });
+    audio.addEventListener("pause", () => {
+      if (view === "play" && audio.paused && !audio.ended) setView("pause");
+    });
+    audio.addEventListener("error", () => { if (onStage()) playbackError(audio.error); });
+    document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const key = event.key.toLowerCase();
+      if (key === "arrowleft" || key === "arrowright") {
+        if (!onStage()) return;
+        event.preventDefault();
+        seek(audio.currentTime + (key === "arrowright" ? 1 : -1) * (event.shiftKey ? .1 : 3));
+        return;
+      }
+      if (event.repeat) return;
+      if (key === "escape") stop();
+      else if (key === "t") tapMode(panel.hidden);
+      else if (key === "h") hud.hidden = !hud.hidden;
+      else if (key === "m") toggleSound();
+      else if (key === "f") toggleFull();
+      else if (key === "r" && onStage()) restart();
+      else if (event.code === "Space" || key === " ") {
+        if (recording() && view === "play") { event.preventDefault(); recordTap(); }
+        else if (!event.target.matches?.("button:focus-visible")) { event.preventDefault(); togglePlayback(); }
+      }
+    });
+
+    let resizePending = true, lastDPR = 0;
+    function resize() {
+      const w = Math.max(1, film.clientWidth), h = Math.max(1, film.clientHeight);
+      const ratio = devicePixelRatio || 1;
+      resizePending = false;
+      if (w === W && h === H && lastDPR === ratio) return;
+      W = w; H = h; lastDPR = ratio;
+      density = Math.min(2.25, ratio, Math.sqrt(6100000 / (W * H)));
+      unit = Math.min(W, H) * .92;
+      pixel = clamp(.625 + Math.min(W, H) / 2260, .78, 1.38);
+      canvas.width = Math.max(1, Math.round(W * density));
+      canvas.height = Math.max(1, Math.round(H * density));
+      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+      cacheSky();
+      lastPosition = -1;
+    }
+    window.addEventListener("resize", () => { resizePending = true; });
+    window.visualViewport?.addEventListener("resize", () => { resizePending = true; });
+
+    function frame(now) {
+      if (resizePending || lastDPR !== devicePixelRatio) resize();
+      if (view === "title") {
+        if (!reduced || lastPosition < 0) render(reduced ? 0 : now / 1000, 1);
+        lastPosition = 0;
+      } else if (view === "opening") {
+        const cover = 1 - smooth((now - openingAt) / 815);
+        render(cover ? now / 1000 : 0, cover);
+        if (cover === 0) resume();
+      } else if (onStage()) {
+        const t = clamp(audio.currentTime - AUDIO_START, 0, c.sceneEnd);
+        tl.time(t, true);
+        if (t !== lastPosition) {
+          paintLyrics(); render(t);
+          lastPosition = t;
+        }
+        setVolume(recording() ? 1 : 1 - S.fade);
+        if (view === "play" && !recording() && t >= c.sceneEnd) finish();
+        if (film.classList.contains("awake") && panel.hidden && !dragging && now > wakeUntil) film.classList.remove("awake");
+        if (view === "pause" || film.classList.contains("awake") || $("footer").contains(document.activeElement)) progress();
+      }
+      if (!hud.hidden) {
+        const fileTime = ready ? audio.currentTime : 0;
+        const message = `File ${fileTime.toFixed(3)}s  /  Scene ${(fileTime - AUDIO_START).toFixed(3)}s`;
+        if (lastHud !== message) hud.textContent = lastHud = message;
+      }
+      requestAnimationFrame(frame);
+    }
+    const isEmbed = new URLSearchParams(location.search).get("embed") === "1";
+    let embedTime = 0;
+    let embedActive = false;
+    const embedLoop = () => {
+      requestAnimationFrame(embedLoop);
+      if (!embedActive) return;
+      if (resizePending || lastDPR !== devicePixelRatio) resize();
+      const t = clamp(embedTime, 0, c.sceneEnd);
+      tl ||= makeTimeline();
+      tl.time(t, true);
+      if (t !== lastPosition) {
+        paintLyrics();
+        render(t, 0);
+        lastPosition = t;
+      }
+    };
+    const initEmbed = () => {
+      tl ||= makeTimeline();
+      film.setAttribute("data-view", "play");
+      resize();
+      tl.time(0, true);
+      paintLyrics();
+      render(0, 0);
+      lastPosition = 0;
+      requestAnimationFrame(embedLoop);
+    };
+    if (isEmbed) {
+      const st = document.createElement("style");
+      st.textContent = "#cover, #footer, #hud, #tapper { display: none !important; }";
+      document.head.appendChild(st);
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initEmbed, { once: true });
+      } else {
+        initEmbed();
+      }
+      window.addEventListener("message", (e) => {
+        if (!e.data) return;
+        if (e.data.type === "setTime") {
+          embedTime = clamp(e.data.t, 0, c.sceneEnd);
+        } else if (e.data.type === "setActive") {
+          embedActive = !!e.data.active;
+          if (embedActive) { resizePending = true; lastPosition = -1; }
+        }
+      });
+    } else {
+      document.addEventListener("DOMContentLoaded", () => { tl ||= makeTimeline(); }, { once: true });
+      pending = findTrack();
+    }
+    chartSky();
+    resize();
+    render(0, isEmbed ? 0 : 1);
+    if (!isEmbed) requestAnimationFrame(frame);
+  })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</body>
+</html>

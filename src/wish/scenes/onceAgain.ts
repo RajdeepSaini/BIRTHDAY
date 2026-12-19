@@ -61,22 +61,51 @@ export function buildOnceAgain(ctx: WishCtx): TL {
   // The third mark hits hardest: a small pulse through the whole cluster.
   tl.to(stack.el, { scale: 1.045, duration: 0.12, ease: E.settle, yoyo: true, repeat: 1 }, hit + 0.05);
 
-  // Dock: shrink, rotate 90° counter-clockwise, park against the left edge as a dim ghost.
+  // Dock: in landscape, shrink and rotate 90° onto the left edge as a dim ghost.
+  // In tall portrait viewports, dock horizontally along the top edge so scene 2 keeps full screen width.
   const tDock = hit + cfg.holdBeats * beat;
   const dd = cfg.dockBeats * beat;
-  const s = Math.min(cfg.dockScale, (cfg.dockMaxWidth * ctx.W) / stack.h, (0.88 * ctx.H) / stack.w);
-  const ghostW = stack.h * s; // after -90° the cluster's height lies along x
   const edge = ctx.pad * 0.5;
+  const portrait = ctx.H > ctx.W * 1.15;
+  let ghostBottom = edge;
+  let ghostRight = edge;
+
   tl.set(stack.el, { transformOrigin: "50% 50%" }, tDock);
-  tl.to(
-    stack.el,
-    { x: edge + ghostW / 2 - stack.cx, y: ctx.H / 2 - stack.cy, rotation: -90, scale: s, duration: dd, ease: E.move },
-    tDock,
-  );
+  if (portrait) {
+    const s = Math.min(cfg.dockScale, (0.86 * ctx.W) / stack.w, (0.22 * ctx.H) / stack.h);
+    const ghostW = stack.w * s;
+    const ghostH = stack.h * s;
+    tl.to(
+      stack.el,
+      { x: ctx.pad + ghostW / 2 - stack.cx, y: edge + ghostH / 2 - stack.cy, rotation: 0, scale: s, duration: dd, ease: E.move },
+      tDock,
+    );
+    ghostBottom = edge + ghostH;
+  } else {
+    const s = Math.min(cfg.dockScale, (cfg.dockMaxWidth * ctx.W) / stack.h, (0.88 * ctx.H) / stack.w);
+    const ghostW = stack.h * s; // after -90° the cluster's height lies along x
+    tl.to(
+      stack.el,
+      { x: edge + ghostW / 2 - stack.cx, y: ctx.H / 2 - stack.cy, rotation: -90, scale: s, duration: dd, ease: E.move },
+      tDock,
+    );
+    ghostRight = edge + ghostW;
+  }
   tl.to(stack.el, { opacity: cfg.ghostOpacity, duration: dd, ease: E.soft }, tDock);
 
-  const x = edge + ghostW + ctx.pad * 0.8;
-  ctx.shared.dockBox = { x, y: ctx.pad * 1.4, w: ctx.W - x - ctx.pad, h: ctx.H - ctx.pad * 2.8 };
+  ctx.shared.dockBox = portrait
+    ? {
+        x: ctx.pad,
+        y: ghostBottom + ctx.pad * 0.7,
+        w: ctx.W - ctx.pad * 2,
+        h: Math.max(120, ctx.H - (ghostBottom + ctx.pad * 0.7) - ctx.pad * 1.8),
+      }
+    : {
+        x: ghostRight + ctx.pad * 0.8,
+        y: ctx.pad * 1.4,
+        w: ctx.W - (ghostRight + ctx.pad * 0.8) - ctx.pad,
+        h: ctx.H - ctx.pad * 2.8,
+      };
 
   tl.addLabel("handoff", tDock + dd * 0.55);
   return tl;

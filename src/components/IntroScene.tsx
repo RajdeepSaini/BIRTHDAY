@@ -9,6 +9,19 @@ import { GlitchStack } from "./GlitchStack";
 
 const WORDS = CONFIG.copy.headline.split(" ");
 const GHOST_ROWS = 16;
+const RING_CFG = CONFIG.birthdayRings;
+const CX = 500;
+const CY = 500;
+
+/** Closed SVG circle path starting at top (12 o'clock), going clockwise. */
+function circlePathD(r: number, cx = CX, cy = CY): string {
+  return `M ${cx} ${cy - r} a ${r},${r} 0 1,1 0,${r * 2} a ${r},${r} 0 1,1 0,${-r * 2}`;
+}
+
+/** Upper semi-circular arc path for centered small-caps eyebrow inside the eye. */
+function topArcPathD(r: number, cx = CX, cy = CY): string {
+  return `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+}
 
 interface Props {
   started: boolean;
@@ -18,7 +31,7 @@ interface Props {
 /**
  * The full-screen intro. Layers (back to front):
  *   scene hook (dark placeholder) → stage canvas (ball + liquid)
- *   → ghost headline → main headline (+ redaction bars) → confetti canvas
+ *   → ghost headline → concentric birthday rings → main headline (+ redaction bars) → confetti canvas
  */
 export default function IntroScene({ started, reduced }: Props) {
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -31,6 +44,16 @@ export default function IntroScene({ started, reduced }: Props) {
     const confettiCanvas = confettiRef.current;
     if (!started || !scene || !stageCanvas || !confettiCanvas) return;
 
+    const syncRingScale = () => {
+      const w = scene.clientWidth || window.innerWidth;
+      const h = scene.clientHeight || window.innerHeight;
+      const ringBox = Math.ceil(Math.hypot(w, h) * 1.08);
+      const eyePx = Math.round(ringBox * ((RING_CFG.eyeRadius * 2) / 1000));
+      scene.style.setProperty("--rings-size", `${ringBox}px`);
+      scene.style.setProperty("--rings-eye", `${eyePx}px`);
+    };
+    syncRingScale();
+
     const refs: IntroRefs = {
       scene,
       ghost: scene.querySelector<HTMLElement>("[data-ghost]")!,
@@ -38,6 +61,9 @@ export default function IntroScene({ started, reduced }: Props) {
       main: scene.querySelector<HTMLElement>("[data-main]")!,
       wordStacks: Array.from(scene.querySelectorAll<HTMLElement>("[data-word-stack]")),
       bars: Array.from(scene.querySelectorAll<HTMLElement>("[data-bar]")),
+      ringsWrap: scene.querySelector<HTMLElement>("[data-rings-wrap]")!,
+      rings: Array.from(scene.querySelectorAll<HTMLElement>("[data-ring]")),
+      seal: scene.querySelector<HTMLElement>("[data-seal]"),
     };
 
     const store = createStore(scene.clientWidth, scene.clientHeight);
@@ -55,6 +81,7 @@ export default function IntroScene({ started, reduced }: Props) {
     });
 
     const onResize = () => {
+      syncRingScale();
       stage.resize();
       confetti.resize();
     };
@@ -68,6 +95,9 @@ export default function IntroScene({ started, reduced }: Props) {
       window.removeEventListener("resize", onResize);
     };
   }, [started, reduced]);
+
+  const eyeR = RING_CFG.eyeRadius;
+  const starY = CY + eyeR * 0.66;
 
   return (
     <div ref={sceneRef} className="scene" aria-label="Birthday intro">
@@ -88,6 +118,80 @@ export default function IntroScene({ started, reduced }: Props) {
             ))}
           </div>
         </GlitchStack>
+      </div>
+
+      <div className="bd-rings-wrap" data-rings-wrap aria-hidden="true">
+        <svg className="bd-rings-svg" viewBox="0 0 1000 1000">
+          <defs>
+            <radialGradient id="bd-eye-glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#4A1020" stopOpacity="0.62" />
+              <stop offset="72%" stopColor="#6E1C30" stopOpacity="0.34" />
+              <stop offset="100%" stopColor="#A8344F" stopOpacity="0" />
+            </radialGradient>
+            <path id="bd-eye-arc" d={topArcPathD(eyeR * 0.78)} />
+            {RING_CFG.rings.map((ring, idx) => (
+              <path key={idx} id={`bd-ring-path-${idx}`} d={circlePathD(ring.r)} />
+            ))}
+          </defs>
+
+          {/* Warm center vignette disc & gold seal framing HAPPY BIRTHDAY */}
+          <g className="bd-seal" data-seal>
+            <circle cx={CX} cy={CY} r={eyeR * 1.12} fill="url(#bd-eye-glow)" />
+            <circle cx={CX} cy={CY} r={eyeR} fill="none" stroke={CONFIG.colors.cream} strokeOpacity="0.4" strokeWidth="1.1" />
+            <circle cx={CX} cy={CY} r={eyeR - 6} fill="none" stroke={CONFIG.colors.gold} strokeOpacity="0.88" strokeWidth="1.5" />
+            <circle cx={CX} cy={CY} r={eyeR - 12} fill="none" stroke={CONFIG.colors.cream} strokeOpacity="0.16" strokeWidth="0.7" />
+            <text
+              fill={CONFIG.colors.gold}
+              fillOpacity="0.92"
+              fontFamily={CONFIG.fonts.mono.family}
+              fontSize="8.5"
+              letterSpacing="2.8"
+            >
+              <textPath href="#bd-eye-arc" startOffset="50%" textAnchor="middle">
+                {`• ${RING_CFG.eyebrow} •`}
+              </textPath>
+            </text>
+            {/* 4-point star emblem under HAPPY BIRTHDAY inside the inner seal */}
+            <path
+              d={`M ${CX} ${starY - 8} Q ${CX} ${starY} ${CX + 8} ${starY} Q ${CX} ${starY} ${CX} ${starY + 8} Q ${CX} ${starY} ${CX - 8} ${starY} Q ${CX} ${starY} ${CX} ${starY - 8} Z`}
+              fill={CONFIG.colors.gold}
+              fillOpacity="0.92"
+            />
+          </g>
+
+          {/* Subtle orbital hairline rules between rings */}
+          <g className="bd-ring" data-ring data-spin="28">
+            <circle cx={CX} cy={CY} r={171} fill="none" stroke={CONFIG.colors.gold} strokeOpacity="0.32" strokeWidth="0.9" strokeDasharray="2 7" />
+            <circle cx={CX} cy={CY} r={326} fill="none" stroke={CONFIG.colors.cream} strokeOpacity="0.14" strokeWidth="0.8" />
+          </g>
+
+          {/* Concentric rotating typography rings */}
+          {RING_CFG.rings.map((ring, idx) => {
+            const circ = Math.round(2 * Math.PI * ring.r * 0.992);
+            const repeated = ring.phrase.repeat(ring.repeats);
+            return (
+              <g key={idx} className="bd-ring" data-ring data-spin={String(ring.spinDeg)}>
+                <text
+                  fill={ring.color}
+                  fillOpacity={ring.opacity}
+                  fontFamily={CONFIG.fonts[ring.font].family}
+                  fontSize={ring.fontSize}
+                  fontStyle={ring.italic ? "italic" : "normal"}
+                  letterSpacing={ring.tracking}
+                  dominantBaseline="central"
+                >
+                  <textPath
+                    href={`#bd-ring-path-${idx}`}
+                    textLength={circ}
+                    lengthAdjust="spacing"
+                  >
+                    {repeated}
+                  </textPath>
+                </text>
+              </g>
+            );
+          })}
+        </svg>
       </div>
 
       <h2 className="main" data-main>

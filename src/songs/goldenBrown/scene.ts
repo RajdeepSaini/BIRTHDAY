@@ -45,6 +45,8 @@ export interface GoldenBrownOptions {
   ownsAudio?: boolean;
   /** Dev: start at this clip time (seconds). */
   startAt?: number;
+  /** Whether to show the dev scrubber/controls bar (default true in dev). */
+  showDevTools?: boolean;
   onActComplete?: (act: 1 | 2) => void;
   /** Legacy standalone callback, called when the final built act reaches its hold. */
   onSceneComplete?: (root: HTMLElement) => void;
@@ -283,7 +285,7 @@ export function mountGoldenBrown(opts: GoldenBrownOptions): GoldenBrownHandle {
   });
 
   let devtools: DevTools | null = null;
-  if (dev) {
+  if (dev && (opts.showDevTools ?? true)) {
     const skip = new URLSearchParams(window.location.search).get("skip");
     setDebugSkip(skip ? new Set(skip.split(",").map(Number).filter((n) => Number.isFinite(n))) : null);
     devtools = createDevTools(
