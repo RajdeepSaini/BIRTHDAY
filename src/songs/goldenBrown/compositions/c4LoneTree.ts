@@ -102,16 +102,16 @@ export function buildC4(env: BuildEnv): Shot {
     }),
   );
 
-  const beams: BeamSpec[] = Array.from({ length: 6 }, (_, i) => ({
-    x: crown.x - 0.12 + i * 0.075 + rng.range(-0.02, 0.02),
-    y: crown.y + 0.05,
+  const beams: BeamSpec[] = Array.from({ length: 8 }, (_, i) => ({
+    x: crown.x - 0.16 + i * 0.068 + rng.range(-0.02, 0.02),
+    y: crown.y + 0.04,
     angle: -0.42 + rng.range(-0.05, 0.05),
-    length: rng.range(0.55, 0.85),
-    width: rng.range(0.035, 0.08),
-    alpha: rng.range(0.3, 0.55),
+    length: rng.range(0.58, 0.9),
+    width: rng.range(0.036, 0.084),
+    alpha: rng.range(0.32, 0.6),
     phase: rng.range(0, 40),
   }));
-  d.push(live(0.8, (g, fc, _v, a) => drawBeams(g, fc, beams, p.light, 0.75 * a), { blend: "lighter" }));
+  d.push(live(0.8, (g, fc, _v, a) => drawBeams(g, fc, beams, p.light, 0.9 * a), { blend: "lighter" }));
   const spots = new Float32Array(26 * 4);
   for (let i = 0; i < 26; i++) {
     const x = tx + rng.range(-0.22, 0.4);

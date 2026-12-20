@@ -231,12 +231,17 @@ export class TurntableAudio {
     this.startClip();
   }
 
-  /** Stop the clip and all turntable sound immediately, with a tiny de-click ramp. */
-  dispose(): void {
+  /** Stop the clip and all turntable sound (or fade them out cleanly over `fadeMs`). */
+  dispose(fadeMs = 0): void {
     if (this.disposed) return;
     this.disposed = true;
 
-    this.player.stop();
+    const fadeSec = Math.max(0, fadeMs) / 1000;
+    const rampSec = fadeSec > 0 ? fadeSec : 0.08;
+    const cleanupMs = Math.max(200, Math.round(rampSec * 1000) + 160);
+
+    if (fadeMs > 0) this.player.fadeOut(fadeMs);
+    else this.player.stop();
 
     const ctx = this.ctx;
     const now = ctx?.currentTime ?? 0;
@@ -250,13 +255,13 @@ export class TurntableAudio {
         try {
           gain.gain.cancelScheduledValues(now);
           gain.gain.setValueAtTime(Math.max(0.00001, gain.gain.value), now);
-          gain.gain.linearRampToValueAtTime(0.00001, now + 0.08);
+          gain.gain.linearRampToValueAtTime(0.00001, now + rampSec);
         } catch {
           /* ignore */
         }
       }
       try {
-        bed.stop(now + 0.1);
+        bed.stop(now + rampSec + 0.04);
       } catch {
         /* ignore */
       }
@@ -268,7 +273,7 @@ export class TurntableAudio {
         } catch {
           /* ignore */
         }
-      }, 140);
+      }, cleanupMs);
     }
 
     if (this.hum) {
@@ -278,14 +283,14 @@ export class TurntableAudio {
         try {
           gain.gain.cancelScheduledValues(now);
           gain.gain.setValueAtTime(Math.max(0.00001, gain.gain.value), now);
-          gain.gain.linearRampToValueAtTime(0.00001, now + 0.08);
+          gain.gain.linearRampToValueAtTime(0.00001, now + rampSec);
         } catch {
           /* ignore */
         }
       }
       oscillators.forEach((osc) => {
         try {
-          osc.stop(now + 0.12);
+          osc.stop(now + rampSec + 0.06);
         } catch {
           /* ignore */
         }
@@ -297,7 +302,7 @@ export class TurntableAudio {
         } catch {
           /* ignore */
         }
-      }, 160);
+      }, cleanupMs);
     }
 
     const oldOut = this.out;
@@ -310,7 +315,7 @@ export class TurntableAudio {
         } catch {
           /* ignore */
         }
-      }, 200);
+      }, cleanupMs + 40);
     }
   }
 

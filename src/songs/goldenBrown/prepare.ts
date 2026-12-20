@@ -4,6 +4,7 @@ import { buildC3 } from "./compositions/c3Stream";
 import { buildC4 } from "./compositions/c4LoneTree";
 import { buildC5 } from "./compositions/c5Backlit";
 import { buildC6 } from "./compositions/c6Lake";
+import { preloadMeadowPlates } from "./characters/meadowPlates";
 import type { BuildEnv } from "./compositions/common";
 import { buildWorld, type WorldInfo } from "./compositions/world";
 import { GOLDEN_BROWN as GB } from "./config";
@@ -69,6 +70,9 @@ export function prepareGoldenBrown(w = window.innerWidth, h = window.innerHeight
   const comps: Shot[] = [];
   let world: Built["world"] | null = null;
   const tasks: (() => void)[] = [
+    () => {
+      void preloadMeadowPlates();
+    },
     () => comps.push(buildC1(env)),
     () => comps.push(buildC2(env)),
     () => comps.push(buildC3(env)),
@@ -91,10 +95,12 @@ export function prepareGoldenBrown(w = window.innerWidth, h = window.innerHeight
         schedule(step);
         return;
       }
-      const built: Built = { key, comps, world: world as Built["world"] };
-      cache = built;
-      if (pending && pending.key === key) pending = null;
-      resolve(built);
+      void preloadMeadowPlates().then(() => {
+        const built: Built = { key, comps, world: world as Built["world"] };
+        cache = built;
+        if (pending && pending.key === key) pending = null;
+        resolve(built);
+      });
     };
     schedule(step);
   });

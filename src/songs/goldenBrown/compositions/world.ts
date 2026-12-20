@@ -1,6 +1,7 @@
 import { GOLDEN_BROWN as GB } from "../config";
 import { drawGirl, girlHead } from "../characters/girl";
 import { drawKnight, knightHand } from "../characters/knight";
+import { drawGirlPlate, drawKnightPlate } from "../characters/meadowPlates";
 import { Butterflies, FlowerField } from "../engine/flora";
 import { GrassField } from "../engine/grass";
 import { paintLayer } from "../engine/layers";
@@ -241,7 +242,23 @@ export function buildWorld(env: BuildEnv): { shot: Shot; info: WorldInfo } {
   const gx0 = ext.x0 - A / ext.zMin / 2 - 0.2;
   const gx1 = ext.x1 + A / ext.zMin / 2 + 0.2;
   const back = new GrassField({ x0: gx0, x1: gx1, y0: 0.2, y1: 0.345, density: 300, h: [0.02, 0.055], w: [0.0018, 0.0036], colors: tones.soft, rng, depthScale: 1.0 });
-  d.push(live(1, (g, fc, v) => back.draw(g, fc, v)));
+  d.push(live(1.0, (g, fc, v) => back.draw(g, fc, v)));
+
+  // Soft sunlit rim-lit grass nestled right behind the girl's flowing hem
+  const backlitRim = new GrassField({
+    x0: girl.x - 0.32,
+    x1: girl.x + 0.46,
+    y0: 0.33,
+    y1: 0.375,
+    density: 110,
+    h: [0.03, 0.068],
+    w: [0.002, 0.0038],
+    colors: tones.soft,
+    rng,
+    amp: 0.18,
+    rim: { color: rgba(p.light, 0.85), dx: 0, widen: 1.45 },
+  });
+  d.push(live(1.0, (g, fc, v) => backlitRim.draw(g, fc, v)));
 
   // ------------------------------------------------------ halo behind her
   d.push(
@@ -264,40 +281,65 @@ export function buildWorld(env: BuildEnv): { shot: Shot; info: WorldInfo } {
   // ------------------------------------------------------- the characters
   d.push(
     live(1, (g, fc, v) => {
-      if (knight.x < v.x - 0.4 || knight.x > v.x + v.w + 0.4) return;
-      drawKnight(g, {
+      if (knight.x < v.x - 0.55 || knight.x > v.x + v.w + 0.55) return;
+      const drawn = drawKnightPlate(g, {
         x: knight.x,
         y: knight.y,
         height: knight.h,
         t: fc.t,
         wind: fc.wind,
         motion: fc.motion,
-        steel: p.steel,
-        steelLight: p.steelLight,
+        shade: p.shade,
         rim: p.knightRim,
-        rimAmount: 0.75,
-        cape: p.cape,
-        plume: p.plume,
-        dapple: p.light,
-        dappleAmount: 0.85,
       });
+      if (!drawn) {
+        drawKnight(g, {
+          x: knight.x,
+          y: knight.y,
+          height: knight.h,
+          t: fc.t,
+          wind: fc.wind,
+          motion: fc.motion,
+          steel: p.steel,
+          steelLight: p.steelLight,
+          rim: p.knightRim,
+          rimAmount: 0.75,
+          cape: p.cape,
+          plume: p.plume,
+          dapple: p.light,
+          dappleAmount: 0.85,
+        });
+      }
     }),
   );
   d.push(
     live(1, (g, fc, v) => {
-      if (girl.x < v.x - 0.4 || girl.x > v.x + v.w + 0.4) return;
-      drawGirl(g, {
+      if (girl.x < v.x - 0.55 || girl.x > v.x + v.w + 0.55) return;
+      const drawn = drawGirlPlate(g, {
         x: girl.x,
         y: girl.y,
         height: girl.h,
         t: fc.t,
         wind: fc.wind,
         motion: fc.motion,
-        headTurn: fc.st.headTurn,
-        color: p.silhouette,
+        shade: p.shade,
         rim: p.girlRim,
-        rimAmount: 0.45 + 0.55 * fc.st.halo,
+        halo: fc.st.halo,
       });
+      if (!drawn) {
+        drawGirl(g, {
+          x: girl.x,
+          y: girl.y,
+          height: girl.h,
+          t: fc.t,
+          wind: fc.wind,
+          motion: fc.motion,
+          headTurn: fc.st.headTurn,
+          color: p.silhouette,
+          rim: p.girlRim,
+          rimAmount: 0.45 + 0.55 * fc.st.halo,
+        });
+      }
     }),
   );
 
@@ -320,21 +362,31 @@ export function buildWorld(env: BuildEnv): { shot: Shot; info: WorldInfo } {
       g.setTransform(S, 0, 0, S, fc.view.tx, fc.view.ty);
     }),
   );
-  const beams: BeamSpec[] = Array.from({ length: 7 }, (_, i) => ({
-    x: crown.x - 0.3 + i * 0.1 + rng.range(-0.03, 0.03),
-    y: crown.y + 0.18,
-    angle: 0.42 + rng.range(-0.06, 0.06),
-    length: rng.range(0.42, 0.6),
-    width: rng.range(0.03, 0.07),
-    alpha: rng.range(0.25, 0.5),
+  const beams: BeamSpec[] = Array.from({ length: 9 }, (_, i) => ({
+    x: crown.x - 0.34 + i * 0.088 + rng.range(-0.025, 0.025),
+    y: crown.y + 0.16,
+    angle: 0.44 + rng.range(-0.06, 0.06),
+    length: rng.range(0.46, 0.68),
+    width: rng.range(0.032, 0.078),
+    alpha: rng.range(0.3, 0.58),
     phase: rng.range(0, 30),
   }));
-  d.push(live(1, (g, fc, _v, a) => drawBeams(g, fc, beams, p.light, 0.7 * a), { blend: "lighter" }));
+  d.push(live(1, (g, fc, _v, a) => drawBeams(g, fc, beams, p.light, 0.88 * a), { blend: "lighter" }));
+
+  // Warm golden haze kissing the meadow horizon right behind both painted characters
+  d.push(
+    live(
+      1,
+      (g, fc, v, a) =>
+        drawHaze(g, fc, v.x, v.x + v.w, 0.28, 0.14 + 0.04 * fc.st.honey, p.sunGlow, (0.24 + 0.2 * fc.st.halo) * a),
+      { blend: "lighter" },
+    ),
+  );
 
   // ----------------------------------------------------- grass + flowers (front)
-  const front = new GrassField({ x0: gx0, x1: gx1, y0: 0.35, y1: 0.64, density: 420, h: [0.03, 0.08], w: [0.0024, 0.0048], colors: tones.sunny, rng, maxBlades: 2400 });
+  const front = new GrassField({ x0: gx0, x1: gx1, y0: 0.34, y1: 0.64, density: 540, h: [0.03, 0.085], w: [0.0024, 0.0049], colors: tones.sunny, rng, maxBlades: 2800 });
   d.push(live(1.02, (g, fc, v) => front.draw(g, fc, v)));
-  const flowers = new FlowerField({ x0: gx0, x1: gx1, y0: 0.37, y1: 0.62, density: 46, size: [0.024, 0.042], stem: [0.045, 0.1], looks: meadowLooks(p), stemColors: [p.forest, p.leaf], rng, max: 260 });
+  const flowers = new FlowerField({ x0: gx0, x1: gx1, y0: 0.36, y1: 0.62, density: 62, size: [0.024, 0.044], stem: [0.045, 0.1], looks: meadowLooks(p), stemColors: [p.forest, p.leaf], rng, max: 320 });
   d.push(live(1.04, (g, fc, v) => flowers.draw(g, fc, v)));
   const bf = new Butterflies(GB.particles.butterflies, { x: girl.x - 0.3, y: girl.y - 0.2, w: 0.6, h: 0.14 }, rng, [
     [p.petalCream, p.petalGold],

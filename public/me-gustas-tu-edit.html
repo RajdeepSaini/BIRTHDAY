@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F4EBDD">
+  <meta name="description" content="A sun-drenched, kinetic English lyric film for Me Gustas Tu by Manu Chao. A little rhythm. A lot of feeling.">
+  <title>I like you | Manu Chao | A song in motion</title>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('is-embed');
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600;1,9..144,700&family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --cream:#F4EBDD; --coral:#D84B36; --ink:#1F1814; --yellow:#E8B130; --teal:#1F7A7A; --sage:#5C754A; --night:#122D32; --mono:'Space Mono',monospace; --display:'Syne',sans-serif; --serif:'Fraunces',Georgia,serif; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:var(--cream); color:var(--ink); }
+    body { font-family:var(--display); -webkit-font-smoothing:antialiased; }
+    button,input { font:inherit; }
+    button { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid var(--teal); outline-offset:5px; }
+    button:disabled { cursor:wait; opacity:.6; }
+    [hidden] { display:none !important; }
+    svg { display:block; }
+    .svg-defs { position:absolute; width:0; height:0; overflow:hidden; }
+    .mono { font-family:var(--mono); text-transform:uppercase; letter-spacing:.12em; font-weight:400; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    #app { position:relative; isolation:isolate; width:100%; height:100vh; height:100dvh; min-height:320px; overflow:hidden; }
+    #film,.scene,.screen { position:absolute; inset:0; overflow:hidden; }
+    #film { background:var(--cream); --meta-ink:var(--ink); }
+    .scene { visibility:hidden; pointer-events:none; }
+    .scene.is-active { visibility:visible; }
+    .airmail-frame { position:absolute; inset:16px; padding:4px; background:repeating-linear-gradient(135deg,var(--coral) 0 13px,transparent 13px 24px,var(--teal) 24px 37px,transparent 37px 48px); -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none; z-index:15; opacity:.82; }
+    .inner-rule { position:absolute; inset:25px; border:1px solid currentColor; opacity:.2; pointer-events:none; z-index:14; }
+    .paper-grain { position:absolute; inset:0; width:100%; height:100%; opacity:.16; mix-blend-mode:multiply; pointer-events:none; z-index:20; }
+    .topline { position:absolute; top:max(43px,env(safe-area-inset-top)); left:4.6%; right:4.6%; display:flex; align-items:center; justify-content:space-between; gap:15px; color:var(--meta-ink,var(--ink)); z-index:16; font-size:10px; line-height:1.3; }
+    .edition { display:flex; align-items:center; gap:11px; }
+    .edition svg { width:23px; height:23px; }
+    .edition-divider { opacity:.35; margin:0 2px; }
+    .topline-right { display:flex; align-items:center; gap:13px; }
+    .tiny-record { width:14px; height:14px; border:1px solid currentColor; border-radius:50%; display:inline-grid; place-items:center; }
+    .tiny-record::after { content:''; width:4px; height:4px; border-radius:50%; background:currentColor; }
+    .bottomline { position:absolute; bottom:max(43px,env(safe-area-inset-bottom)); left:4.6%; right:9%; display:flex; align-items:center; justify-content:space-between; gap:15px; z-index:16; font-size:9px; color:var(--meta-ink,var(--ink)); }
+    .bottomline-left { display:flex; align-items:center; gap:12px; }
+    .bottomline-left svg { width:31px; height:19px; }
+    .bottomline-right { opacity:.7; }
+    #blackout { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:30; }
+    .film-progress { position:absolute; bottom:26px; left:26px; right:26px; height:2px; z-index:17; background:transparent; }
+    #filmProgress { height:100%; width:100%; background:var(--meta-ink,var(--coral)); opacity:.55; transform-origin:left; transform:scaleX(0); }
+
+    /* The opening is a single printed poster, not a player inside a card. */
+    #start-screen { z-index:40; background:var(--cream); transition:opacity .24s ease,visibility .24s; }
+    #start-screen.dismissed { opacity:0; visibility:hidden; pointer-events:none; }
+    #start-screen.dismissed * { animation-play-state:paused; }
+    .cover-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:65px 20px 55px; }
+    .artist-line { font-size:11px; letter-spacing:.3em; margin:0 0 20px; animation:quiet-in .7s ease both; }
+    .cover-title { position:relative; margin:0; text-align:center; display:flex; flex-direction:column; align-items:center; line-height:.8; font-weight:800; }
+    .cover-first { display:block; font-size:clamp(90px,11.1vw,168px); letter-spacing:-.085em; padding-right:.07em; animation:title-in .85s cubic-bezier(.2,.75,.2,1) both; }
+    .cover-last { position:relative; display:block; color:var(--coral); font-family:var(--serif); font-style:italic; font-weight:700; font-size:clamp(165px,20.5vw,310px); letter-spacing:-.085em; padding-right:.11em; line-height:.84; margin-top:3px; text-shadow:2px 1px 0 rgba(216,75,54,.12); transform:rotate(-6deg); animation:you-in .9s .12s cubic-bezier(.2,.85,.2,1) both; }
+    .cover-sun { position:absolute; width:clamp(65px,8.3vw,116px); height:auto; right:-.24em; top:-.11em; color:var(--yellow); transform:rotate(12deg); animation:sun-turn 18s linear infinite; }
+    .cover-caption { font-family:var(--serif); font-style:italic; font-size:clamp(17px,1.65vw,22px); font-weight:600; margin:27px 0 25px; letter-spacing:-.025em; opacity:.8; animation:quiet-in .8s .25s both; }
+    .play-button { display:inline-flex; align-items:center; justify-content:center; gap:13px; min-height:56px; padding:0 32px; border:1.5px solid var(--ink); border-radius:3px; background:var(--coral); color:var(--cream); box-shadow:4px 4px 0 var(--ink); font-size:15px; font-weight:700; transition:transform .18s,box-shadow .18s,background .18s; animation:quiet-in .7s .4s backwards; }
+    .play-button svg { width:15px; height:17px; }
+    .play-button:hover { transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); background:#c9402d; }
+    .play-button:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
+    #loadStatus { min-height:16px; font-size:8px; letter-spacing:.13em; margin:17px 0 0; opacity:.65; text-align:center; }
+    .cover-route { position:absolute; left:0; top:22%; width:38%; height:46%; color:var(--teal); pointer-events:none; }
+    .cover-route path { stroke-dasharray:5 8; }
+    .cover-plane { position:absolute; left:20%; top:33%; width:83px; transform:rotate(-17deg); color:var(--teal); animation:plane-in 1.4s .12s cubic-bezier(.2,.65,.2,1) both; }
+    .cover-plane svg { filter:drop-shadow(3px 3px 0 rgba(31,122,122,.13)); }
+    .cover-cancellation { position:absolute; right:9.5%; bottom:28%; width:160px; height:100px; transform:rotate(-14deg); color:var(--teal); opacity:.84; }
+    .cover-cancellation svg { width:100%; height:100%; }
+    .cover-tick { position:absolute; left:13%; bottom:23%; width:41px; color:var(--coral); transform:rotate(-12deg); opacity:.85; }
+    .cover-note { position:absolute; right:10.4%; top:25%; font-size:9px; color:var(--teal); letter-spacing:.17em; transform:rotate(9deg); }
+    .cover-note::after { content:''; display:block; width:58px; height:1px; background:var(--teal); margin-top:8px; }
+    @keyframes quiet-in { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes title-in { from { opacity:0; transform:translateY(25px) rotate(-3deg); } to { opacity:1; transform:translateY(0) rotate(0); } }
+    @keyframes you-in { from { opacity:0; transform:translateY(24px) rotate(-10deg) scale(.95); } to { opacity:1; transform:translateY(0) rotate(-6deg) scale(1); } }
+    @keyframes plane-in { from { opacity:0; transform:translate(-100px,65px) rotate(-28deg); } to { opacity:1; transform:translate(0,0) rotate(-17deg); } }
+    @keyframes sun-turn { to { transform:rotate(372deg); } }
+
+    .scene-preroll { background:var(--cream); color:var(--ink); }
+    .preroll-center { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:27px; }
+    .preroll-label { font-size:11px; }
+    .flip-clock { display:flex; align-items:center; gap:9px; perspective:800px; }
+    .flip-cell { position:relative; display:grid; place-items:center; width:clamp(60px,8.6vw,120px); height:clamp(87px,12vw,168px); background:var(--ink); color:var(--cream); font-family:var(--mono); font-size:clamp(66px,9vw,126px); font-weight:700; line-height:1; border-radius:4px; box-shadow:0 5px 0 #b9ae9d; transform-origin:center center; }
+    .flip-cell::after { content:''; position:absolute; top:50%; left:0; width:100%; height:2px; background:var(--cream); opacity:.4; box-shadow:0 2px 0 rgba(0,0,0,.4); }
+    .clock-colon { font-family:var(--mono); color:var(--coral); font-size:clamp(43px,6vw,83px); margin:0 -3px; }
+    .clock-period { align-self:flex-end; margin:0 0 13px 9px; color:var(--coral); font-size:15px; }
+    .preroll-side { font-family:var(--serif); font-style:italic; color:var(--coral); font-size:clamp(30px,4vw,55px); }
+    .lyric-call { position:absolute; top:29%; left:4%; right:4%; text-align:center; z-index:5; }
+    .lyric-lead { display:block; font-family:var(--serif); font-style:italic; font-size:clamp(30px,4.8vw,66px); line-height:1.05; margin:0 0 9px; font-weight:600; }
+    .lyric-thing { display:block; font-size:clamp(56px,10.6vw,152px); font-weight:800; letter-spacing:-.075em; line-height:.91; text-transform:uppercase; text-shadow:2px 1px 0 rgba(0,0,0,.09); }
+    .lyric-comma { margin-left:-.02em; }
+    .response-anchor { position:absolute; top:63%; left:50%; transform:translateX(-50%); width:max-content; max-width:88%; z-index:8; }
+    .response-stamp { position:relative; padding:12px 34px 17px; color:var(--coral); background:var(--cream); border:2px solid currentColor; box-shadow:6px 6px 0 var(--yellow); font-family:var(--serif); font-size:clamp(43px,6.5vw,91px); font-style:italic; font-weight:700; letter-spacing:-.055em; line-height:1; white-space:nowrap; transform:rotate(-4deg); }
+    .response-stamp::after { content:''; position:absolute; inset:5px; border:1px dashed currentColor; opacity:.55; pointer-events:none; }
+    .stamp-impact { position:absolute; inset:-35% -15%; width:130%; height:170%; color:var(--yellow); opacity:0; pointer-events:none; }
+    .scene-planes { background:var(--teal); color:var(--cream); }
+    .flight-route { position:absolute; inset:0; width:100%; height:100%; opacity:.5; }
+    .flight-route path { stroke:var(--cream); stroke-width:2; stroke-dasharray:7 11; fill:none; }
+    .flying-plane { position:absolute; width:clamp(85px,11vw,155px); top:26%; left:24%; color:var(--cream); z-index:3; transform:rotate(-13deg); }
+    .flight-mark { position:absolute; right:9%; bottom:19%; font-size:10px; letter-spacing:.2em; transform:rotate(-8deg); opacity:.6; border-top:1px solid; padding-top:8px; }
+    .scene-travel { background:var(--yellow); color:var(--ink); }
+    .travel-compass { position:absolute; right:9%; top:16%; width:clamp(140px,20vw,270px); color:var(--ink); opacity:.55; }
+    .travel-postmark { position:absolute; left:10%; bottom:20%; padding:12px 17px; border:3px double currentColor; color:var(--coral); font-family:var(--mono); font-size:clamp(15px,2vw,26px); letter-spacing:.25em; transform:rotate(-16deg); }
+    .scene-travel .response-stamp { border-radius:100px; background:var(--ink); color:var(--cream); border-color:var(--ink); box-shadow:6px 6px 0 var(--coral); padding-left:40px; padding-right:40px; }
+    .scene-travel .response-stamp::after { border-radius:100px; }
+    .scene-morning { background:var(--cream); color:var(--ink); }
+    .morning-sun { position:absolute; left:50%; top:15%; width:clamp(215px,29vw,390px); transform:translateX(-50%); color:var(--yellow); }
+    .morning-sun-inner { width:100%; }
+    .scene-morning .lyric-call { top:34%; }
+    .scene-morning .lyric-thing { font-size:clamp(49px,9.3vw,137px); }
+    .scene-morning .response-stamp { background:var(--cream); box-shadow:5px 5px 0 var(--yellow); }
+    .morning-horizon { position:absolute; left:9%; right:9%; top:54%; height:1px; background:var(--yellow); opacity:.6; }
+    .scene-wind { background:var(--sage); color:var(--cream); }
+    .wind-ribbons { position:absolute; inset:0; width:100%; height:100%; color:var(--cream); opacity:.42; }
+    .wind-ribbons path { fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; }
+    .scene-wind .lyric-thing { font-style:italic; }
+    .scene-wind .response-stamp { transform:rotate(0deg); }
+    .scene-dream { background:var(--night); color:var(--cream); }
+    .dream-moon { position:absolute; top:19%; right:21%; width:clamp(83px,10vw,145px); color:var(--cream); transform:rotate(-18deg); }
+    .dream-star { position:absolute; width:25px; height:25px; color:var(--yellow); }
+    .dream-star:nth-of-type(2) { left:16%; top:26%; width:35px; height:35px; }
+    .dream-star:nth-of-type(3) { left:31%; top:18%; width:15px; height:15px; }
+    .dream-star:nth-of-type(4) { right:13%; top:55%; width:21px; height:21px; }
+    .dream-star:nth-of-type(5) { left:12%; bottom:22%; width:18px; height:18px; }
+    .dream-star:nth-of-type(6) { right:29%; bottom:17%; width:33px; height:33px; }
+    .scene-dream .lyric-call { top:32%; }
+    .scene-dream .lyric-thing { font-family:var(--serif); font-style:italic; font-weight:600; text-transform:none; font-size:clamp(77px,12.3vw,180px); letter-spacing:-.06em; }
+    .scene-dream .response-stamp { color:var(--night); background:var(--yellow); border-color:var(--yellow); box-shadow:6px 6px 0 var(--coral); }
+    .scene-sea { background:var(--cream); color:var(--teal); }
+    .scene-sea .lyric-call { top:26%; }
+    .sea-waves { position:absolute; width:112%; height:40%; left:-6%; bottom:9%; overflow:visible; }
+    .scene-sea .response-anchor { top:65%; }
+    .sea-sparkle { position:absolute; right:21%; top:24%; width:40px; height:40px; color:var(--yellow); }
+    .scene-question { background:var(--coral); color:var(--cream); }
+    .question-watermark { position:absolute; right:7%; top:1%; font-family:var(--serif); font-style:italic; font-weight:700; font-size:clamp(420px,65vw,920px); line-height:1; color:var(--yellow); opacity:.27; transform:rotate(14deg); }
+    .question-call { position:absolute; top:26%; left:6%; right:6%; font-family:var(--display); font-size:clamp(45px,7.8vw,112px); font-weight:800; letter-spacing:-.07em; line-height:.98; text-align:center; z-index:4; }
+    .question-call span { display:block; }
+    .chorus-answer { position:absolute; left:50%; top:64%; transform:translateX(-50%); width:max-content; max-width:90%; z-index:6; }
+    .answer-ink { font-family:var(--serif); font-style:italic; font-weight:700; font-size:clamp(43px,6.8vw,94px); line-height:1.05; letter-spacing:-.055em; white-space:nowrap; color:var(--ink); }
+    .scene-question .answer-ink { padding:2px 18px 11px; background:var(--cream); box-shadow:5px 5px 0 var(--yellow); transform:rotate(-6deg); }
+    .scene-anymore { background:var(--ink); color:var(--yellow); }
+    .echo-print { position:absolute; top:26%; left:6%; right:6%; text-align:center; font-size:clamp(45px,7.8vw,112px); font-weight:800; line-height:.98; letter-spacing:-.07em; color:var(--coral); opacity:.26; }
+    .echo-print span { display:block; }
+    .echo-one { transform:translate(-13px,13px) rotate(-2deg); }
+    .echo-two { transform:translate(13px,-13px) rotate(2deg); color:var(--cream); opacity:.15; }
+    .scene-anymore .chorus-answer { top:61%; }
+    .scene-anymore .answer-ink { text-align:center; white-space:normal; font-size:clamp(40px,5.8vw,83px); color:var(--cream); }
+    .answer-tail { display:block; color:var(--coral); }
+    .scene-lost { background:var(--yellow); color:var(--teal); }
+    .lost-compass { position:absolute; width:clamp(265px,38vw,520px); left:50%; top:17%; transform:translateX(-50%); color:var(--teal); opacity:.21; }
+    .scene-lost .question-call span:first-child { transform:rotate(-3deg); }
+    .scene-lost .question-call span:last-child { transform:rotate(2deg); }
+    .scene-lost .answer-ink { display:flex; gap:.19em; font-size:clamp(67px,9.8vw,140px); color:var(--teal); }
+    .lost-word { display:inline-block; }
+    .lost-pin { position:absolute; width:54px; right:15%; bottom:20%; color:var(--coral); transform:rotate(19deg); }
+    .scene-finale { background:var(--cream); color:var(--ink); }
+    .finale-content { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding-top:12px; gap:20px; }
+    .final-clock { width:clamp(130px,23vh,200px); color:var(--ink); }
+    .final-question { font-size:clamp(30px,4.5vw,65px); font-weight:800; letter-spacing:-.06em; margin:0; }
+    .heart-line { display:grid; grid-template-columns:minmax(0,1fr) .75em minmax(0,1fr); align-items:center; width:min(90%,1000px); gap:.12em; font-family:var(--serif); font-style:italic; font-weight:700; font-size:clamp(56px,9.6vw,138px); letter-spacing:-.065em; line-height:1; margin:0; }
+    .heart-line > span:first-child { justify-self:end; }
+    .heart-line > span:last-child { justify-self:start; }
+    .cut-heart { width:.75em; height:.8em; color:var(--coral); transform:rotate(-6deg); filter:drop-shadow(2px 2px 0 var(--yellow)); }
+
+    /* Review tools are deliberately outside the film and absent in embeds. */
+    #hudToggle { position:absolute; z-index:70; right:3.8%; bottom:34px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(31,24,20,.3); background:var(--cream); color:var(--ink); border-radius:50%; font-family:var(--mono); font-size:11px; transition:background .15s,transform .15s; }
+    #hudToggle:hover { background:var(--yellow); transform:rotate(-8deg); }
+    #reviewHud { position:absolute; z-index:75; width:min(590px,calc(100% - 36px)); max-height:calc(100% - 110px); overflow-y:auto; overscroll-behavior:contain; bottom:80px; right:3.8%; padding:19px 22px 17px; background:var(--cream); color:var(--ink); border:1px solid var(--ink); box-shadow:5px 5px 0 rgba(31,24,20,.5); }
+    .hud-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:15px; }
+    .hud-heading h2 { font-size:10px; margin:0; }
+    .hud-close { border:0; background:transparent; padding:3px; }
+    .hud-close svg { width:16px; height:16px; }
+    .hud-transport { display:flex; align-items:center; gap:10px; }
+    .hud-icon { display:flex; justify-content:center; align-items:center; flex-shrink:0; border:1px solid rgba(31,24,20,.3); background:transparent; width:34px; height:32px; color:var(--ink); }
+    .hud-icon:hover { background:var(--yellow); }
+    .hud-icon svg { width:15px; height:15px; }
+    #hudPlay { background:var(--coral); color:var(--cream); border-color:var(--coral); }
+    #timeReadout { margin-left:auto; font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; }
+    #scrubber { width:100%; margin:17px 0 12px; display:block; height:4px; appearance:none; -webkit-appearance:none; background:rgba(31,24,20,.17); border:0; accent-color:var(--coral); cursor:pointer; }
+    #scrubber::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:12px; height:16px; background:var(--coral); border:1px solid var(--ink); border-radius:0; }
+    #scrubber::-moz-range-thumb { width:12px; height:16px; background:var(--coral); border:1px solid var(--ink); border-radius:0; }
+    .hud-cue-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 0 13px; border-bottom:1px solid rgba(31,24,20,.18); }
+    .cue-control { display:flex; align-items:center; gap:9px; font-family:var(--mono); font-size:10px; }
+    .cue-control button { border:1px solid rgba(31,24,20,.3); width:24px; height:25px; background:transparent; color:var(--ink); }
+    .cue-control button:hover { background:var(--yellow); }
+    #cueReadout { width:53px; text-align:center; font-variant-numeric:tabular-nums; }
+    #audioState { font-size:8px; letter-spacing:.06em; text-align:right; max-width:46%; }
+    .scene-jumps { display:grid; grid-template-columns:repeat(6,1fr); gap:5px 6px; padding-top:12px; }
+    .scene-jump { border:0; border-bottom:1px solid transparent; padding:6px 2px; text-align:left; font-family:var(--mono); font-size:8px; text-transform:uppercase; color:var(--ink); background:transparent; }
+    .scene-jump:hover { color:var(--coral); }
+    .scene-jump[aria-current="true"] { color:var(--coral); border-color:var(--coral); }
+    .hud-help { font-size:8px; letter-spacing:.025em; opacity:.55; margin:13px 0 0; }
+    #soundPrompt { position:absolute; z-index:65; left:4.6%; bottom:77px; display:flex; align-items:center; gap:8px; padding:9px 12px; border:1px solid var(--ink); background:var(--cream); color:var(--ink); font-family:var(--mono); font-size:10px; box-shadow:2px 2px 0 var(--yellow); }
+    #soundPrompt svg { width:15px; height:15px; }
+    #audioFallback { position:absolute; z-index:80; bottom:80px; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 46px); padding:12px 15px; border:1px solid var(--ink); background:var(--cream); text-align:center; box-shadow:3px 3px 0 var(--yellow); }
+    #fallbackMessage { font-family:var(--mono); font-size:9px; margin:0 0 7px; }
+    #chooseAudio { border:0; background:none; color:var(--coral); text-decoration:underline; text-underline-offset:4px; font-size:12px; font-weight:700; }
+    #replay-screen { z-index:45; background:#000; display:grid; place-items:center; }
+    .replay-card { display:flex; flex-direction:column; align-items:center; gap:20px; background:var(--cream); padding:35px 45px; border:5px solid var(--cream); outline:1px dashed var(--coral); outline-offset:-12px; transform:rotate(-3deg); }
+    .replay-card > svg { width:39px; height:39px; color:var(--coral); }
+    .replay-card .play-button { animation:none; min-height:47px; padding:0 25px; }
+    .replay-card p { font-size:8px; margin:0; }
+    .is-embed #start-screen,.is-embed #reviewHud,.is-embed #hudToggle,.is-embed #replay-screen,.is-embed #audioFallback,.is-embed #soundPrompt { display:none !important; }
+    @media (min-width:1600px) { .cover-center { padding-bottom:65px; } .cover-caption { margin-top:35px; } .cover-plane { left:23%; } .cover-cancellation { right:17%; } }
+    @media (max-height:650px) and (min-width:700px) { .cover-first { font-size:15vh; } .cover-last { font-size:28vh; } .artist-line { margin-bottom:15px; } .cover-caption { margin:18px 0; font-size:17px; } .play-button { min-height:46px; } #loadStatus { margin-top:12px; } .topline { top:35px; } .bottomline { bottom:35px; } .lyric-thing { font-size:17vh; } .lyric-lead { font-size:7vh; } .response-stamp { font-size:10vh; padding:8px 29px 12px; } .question-call,.echo-print { font-size:12vh; } .answer-ink { font-size:11vh; } .scene-anymore .answer-ink { font-size:9vh; } .finale-content { gap:10px; } .final-clock { width:21vh; } .heart-line { font-size:15vh; } .final-question { font-size:7vh; } }
+    @media (max-width:699px) {
+      .airmail-frame { inset:10px; padding:3px; }
+      .inner-rule { inset:18px; }
+      .topline { top:max(34px,env(safe-area-inset-top)); left:8%; right:8%; font-size:8px; letter-spacing:.1em; }
+      .edition { gap:7px; }
+      .edition svg { width:19px; height:19px; }
+      .topline-right { gap:7px; }
+      .tiny-record { width:11px; height:11px; }
+      .bottomline { left:8%; right:21%; bottom:max(37px,env(safe-area-inset-bottom)); font-size:7px; letter-spacing:.06em; }
+      .bottomline-left { gap:7px; }
+      .bottomline-left svg { width:24px; height:17px; }
+      .bottomline-right { display:none; }
+      .cover-center { padding:60px 20px 58px; }
+      .artist-line { margin-bottom:27px; font-size:9px; letter-spacing:.28em; }
+      .cover-first { font-size:clamp(91px,25vw,160px); }
+      .cover-last { font-size:clamp(174px,47.5vw,280px); margin-top:9px; }
+      .cover-sun { width:72px; right:-.22em; top:-.16em; }
+      .cover-caption { margin:30px 0 25px; font-size:17px; }
+      .play-button { min-height:53px; padding:0 29px; font-size:14px; }
+      #loadStatus { font-size:7px; max-width:240px; line-height:1.6; }
+      .cover-plane { left:8%; top:24%; width:59px; }
+      .cover-route { left:-11%; top:24%; width:49%; height:40%; }
+      .cover-cancellation { right:7%; bottom:16%; width:112px; height:77px; opacity:.66; }
+      .cover-tick { left:13%; bottom:20%; width:29px; }
+      .cover-note { right:11%; top:17%; font-size:7px; }
+      .cover-note::after { width:43px; margin-top:6px; }
+      .flip-clock { gap:5px; }
+      .flip-cell { width:54px; height:84px; font-size:61px; }
+      .clock-colon { font-size:39px; }
+      .clock-period { font-size:11px; margin-left:3px; margin-bottom:8px; }
+      .preroll-label { font-size:9px; }
+      .preroll-side { font-size:38px; }
+      .lyric-call { top:34%; left:6%; right:6%; }
+      .lyric-lead { font-size:39px; margin-bottom:14px; }
+      .lyric-thing { font-size:clamp(39px,12.1vw,82px); letter-spacing:-.065em; }
+      .response-anchor { top:60%; max-width:87%; }
+      .response-stamp { font-size:clamp(44px,12.7vw,75px); padding:12px 24px 17px; box-shadow:5px 5px 0 var(--yellow); }
+      .flying-plane { width:96px; top:24%; left:20%; }
+      .flight-mark { bottom:21%; right:12%; font-size:8px; }
+      .travel-compass { width:175px; top:18%; right:10%; opacity:.4; }
+      .travel-postmark { bottom:23%; left:12%; font-size:13px; padding:8px 12px; }
+      .scene-travel .response-stamp { padding-left:29px; padding-right:29px; }
+      .morning-sun { top:23%; width:240px; }
+      .scene-morning .lyric-call { top:39%; }
+      .scene-morning .lyric-thing { font-size:clamp(35px,10.4vw,70px); }
+      .morning-horizon { top:51%; }
+      .scene-wind .lyric-thing { font-size:14vw; }
+      .dream-moon { top:23%; right:17%; width:91px; }
+      .scene-dream .lyric-call { top:36%; }
+      .scene-dream .lyric-thing { font-size:19vw; }
+      .dream-star:nth-of-type(2) { left:15%; top:32%; width:25px; }
+      .dream-star:nth-of-type(3) { left:34%; top:23%; }
+      .scene-sea .lyric-call { top:40%; }
+      .scene-sea .lyric-thing { font-size:16vw; }
+      .sea-waves { bottom:14%; height:32%; }
+      .scene-sea .response-anchor { top:61%; }
+      .sea-sparkle { right:20%; top:25%; width:29px; height:29px; }
+      .question-call,.echo-print { top:31%; left:7%; right:7%; font-size:clamp(37px,10.6vw,72px); line-height:1.1; }
+      .question-watermark { top:17%; right:-6%; font-size:145vw; }
+      .chorus-answer { top:59%; }
+      .answer-ink { font-size:clamp(40px,11.7vw,73px); }
+      .scene-question .answer-ink { padding-left:13px; padding-right:17px; }
+      .scene-anymore .chorus-answer { top:56%; }
+      .scene-anymore .answer-ink { font-size:clamp(39px,11vw,65px); }
+      .answer-tail { margin-top:4px; }
+      .lost-compass { top:24%; width:310px; }
+      .scene-lost .answer-ink { font-size:19vw; }
+      .lost-pin { right:16%; bottom:24%; width:39px; }
+      .finale-content { gap:25px; padding-bottom:30px; }
+      .final-clock { width:175px; margin-bottom:14px; }
+      .final-question { font-size:8.1vw; }
+      .heart-line { font-size:14.5vw; }
+      #hudToggle { right:7.5%; bottom:29px; width:30px; height:30px; font-size:10px; }
+      #reviewHud { right:18px; bottom:74px; padding:16px; }
+      .scene-jumps { grid-template-columns:repeat(4,1fr); gap:3px 5px; }
+      #timeReadout { font-size:10px; }
+      #audioState { font-size:7px; }
+      .cue-control { gap:7px; }
+      .hud-help { font-size:7px; }
+      #soundPrompt { left:8%; bottom:73px; font-size:9px; }
+      .film-progress { left:19px; right:19px; bottom:19px; }
+    }
+    @media (max-width:699px) and (max-height:700px) { .cover-first { font-size:20vw; } .cover-last { font-size:39vw; } .artist-line { margin-bottom:18px; } .cover-caption { margin:23px 0 19px; font-size:15px; } .cover-sun { width:55px; } .cover-plane { top:23%; width:49px; } .cover-cancellation { bottom:14%; width:85px; } .cover-tick { bottom:16%; width:24px; } .final-clock { width:140px; margin-bottom:0; } .finale-content { gap:15px; } }
+    @media (prefers-reduced-motion:reduce) { #start-screen * { animation:none !important; } button,#start-screen { transition:none !important; } }
+  </style>
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <filter id="paperNoise"><feTurbulence type="fractalNoise" baseFrequency=".84" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+      <symbol id="icon-spark" viewBox="0 0 48 48"><path d="M24 1 28.5 17 43 8 34 22 48 25 33 29 40 44 26 35 21 48 18 32 3 39 12 25 0 20 17 17Z" fill="currentColor"/></symbol>
+      <symbol id="icon-sun" viewBox="0 0 200 200"><g fill="currentColor"><circle cx="100" cy="100" r="48"/><path d="m100 0 9 38H91Zm0 200-9-38h18ZM0 100l38-9v18Zm200 0-38 9V91ZM29 29l33 20-13 13Zm142 142-33-20 13-13ZM29 171l20-33 13 13ZM171 29l-20 33-13-13ZM62 8l23 31-17 7Zm76 184-23-31 17-7ZM8 138l31-23 7 17Zm184-76-31 23-7-17ZM8 62l38 6-7 17Zm184 76-38-6 7-17ZM62 192l6-38 17 7ZM138 8l-6 38-17-7Z"/></g></symbol>
+      <symbol id="icon-plane" viewBox="0 0 130 110"><path d="m7 47 116-38-34 93-28-35Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m8 47 53 20 62-58-80 47 9 36 9-25m0 0 28 35" fill="none" stroke="var(--cream)" stroke-width="2.5" stroke-linejoin="round"/><path d="m52 92 9-25 10 13Z" fill="var(--cream)" opacity=".7"/></symbol>
+      <symbol id="icon-compass" viewBox="0 0 220 220"><g fill="none" stroke="currentColor"><circle cx="110" cy="110" r="91" stroke-width="1.4"/><circle cx="110" cy="110" r="83" stroke-width="1" stroke-dasharray="2 5"/><circle cx="110" cy="110" r="62" stroke-width="1"/><path d="M110 16v18m0 152v18M16 110h18m152 0h18M44 44l12 12m108 108 12 12M44 176l12-12M164 56l12-12" stroke-width="2"/><path d="m110 44 15 51 51 15-51 15-15 51-15-51-51-15 51-15Z" stroke-width="1.4"/></g><path d="m110 44 15 51-15 15Zm66 66-51 15-15-15Zm-66 66-15-51 15-15Zm-66-66 51-15 15 15Z" fill="currentColor"/><circle cx="110" cy="110" r="5" fill="currentColor"/><g fill="currentColor" font-family="monospace" font-size="12" text-anchor="middle"><text x="110" y="12">N</text><text x="110" y="219">S</text><text x="6" y="115">W</text><text x="213" y="115">E</text></g></symbol>
+      <symbol id="icon-heart" viewBox="0 0 100 100"><path d="M50 88C36 76 6 53 6 30 6 8 35 3 50 24 65 3 94 8 94 30 94 53 64 76 50 88Z" fill="currentColor"/></symbol>
+      <symbol id="icon-moon" viewBox="0 0 120 140"><path d="M91 7C68 28 63 62 80 87c9 14 21 23 36 27-23 22-61 19-84-5C5 81 7 36 35 12 52-2 76-5 91 7Z" fill="currentColor"/></symbol>
+      <symbol id="icon-star" viewBox="0 0 40 40"><path d="m20 0 4.5 15.5L40 20l-15.5 4.5L20 40l-4.5-15.5L0 20l15.5-4.5Z" fill="currentColor"/></symbol>
+      <symbol id="icon-play" viewBox="0 0 20 22"><path d="M3 1.5 19 11 3 20.5Z" fill="currentColor"/></symbol>
+      <symbol id="icon-pause" viewBox="0 0 20 22"><path d="M3 2h5v18H3zm9 0h5v18h-5z" fill="currentColor"/></symbol>
+      <symbol id="icon-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="icon-muted" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="icon-replay" viewBox="0 0 40 40"><path d="M9 12a14 14 0 1 1-3 14M9 3v10H0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="icon-wave" viewBox="0 0 60 30"><path d="M0 9q7-9 15 0t15 0 15 0 15 0M0 20q7-9 15 0t15 0 15 0 15 0" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+      <symbol id="icon-impact" viewBox="0 0 400 160"><path d="m36 38 24 15M13 80h29m-6 42 24-15M364 38l-24 15m47 27h-29m6 42-24-15M160 8l6 16m74-16-6 16m-74 128 6-16m74 16-6-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></symbol>
+    </defs>
+  </svg>
+
+  <main id="app" aria-label="I like you, a kinetic English lyric film by Manu Chao">
+    <div id="film" role="img" aria-label="A playful paper-and-ink lyric film. Use H for playback and timing controls.">
+      <section class="scene scene-preroll is-active" id="scene-preroll" aria-label="11:00 PM" aria-hidden="false">
+        <div class="preroll-center">
+          <div class="preroll-label mono">The good kind of late.</div>
+          <div class="flip-clock" aria-label="11:00 PM"><span class="flip-cell">1</span><span class="flip-cell">1</span><span class="clock-colon">:</span><span class="flip-cell">0</span><span class="flip-cell">0</span><span class="clock-period mono">PM</span></div>
+          <div class="preroll-side">Side B</div>
+        </div>
+      </section>
+
+      <section class="scene scene-planes" id="scene-planes" aria-label="I like airplanes, I like you" aria-hidden="true">
+        <svg class="flight-route" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true"><path d="M-100 580C100 740 320 570 273 425S51 386 189 478 491 404 686 211 1043 131 1370 18"/></svg>
+        <div class="flying-plane"><svg viewBox="0 0 130 110" aria-hidden="true"><path d="m7 47 116-38-34 93-28-35Z" fill="var(--cream)"/><path d="m8 47 53 20 62-58-80 47 9 36 9-25m0 0 28 35" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+        <div class="lyric-call"><span class="lyric-lead">I like</span><span class="lyric-thing">airplanes<span class="lyric-comma">,</span></span></div>
+        <div class="response-anchor"><svg class="stamp-impact" aria-hidden="true"><use href="#icon-impact"/></svg><div class="response-stamp">I like you</div></div>
+        <div class="flight-mark mono">Air mail / First class</div>
+      </section>
+
+      <section class="scene scene-travel" id="scene-travel" aria-label="I like traveling, I like you" aria-hidden="true">
+        <svg class="travel-compass" viewBox="0 0 220 220" aria-hidden="true"><use href="#icon-compass"/></svg>
+        <div class="travel-postmark" aria-hidden="true">TRAVEL</div>
+        <div class="lyric-call"><span class="lyric-lead">I like</span><span class="lyric-thing">traveling<span class="lyric-comma">,</span></span></div>
+        <div class="response-anchor"><svg class="stamp-impact" aria-hidden="true"><use href="#icon-impact"/></svg><div class="response-stamp">I like you</div></div>
+      </section>
+
+      <section class="scene scene-morning" id="scene-morning" aria-label="I like the morning, I like you" aria-hidden="true">
+        <div class="morning-sun"><svg class="morning-sun-inner" viewBox="0 0 200 200" aria-hidden="true"><use href="#icon-sun"/></svg></div>
+        <div class="morning-horizon"></div>
+        <div class="lyric-call"><span class="lyric-lead">I like</span><span class="lyric-thing">the morning<span class="lyric-comma">,</span></span></div>
+        <div class="response-anchor"><svg class="stamp-impact" aria-hidden="true"><use href="#icon-impact"/></svg><div class="response-stamp">I like you</div></div>
+      </section>
+
+      <section class="scene scene-wind" id="scene-wind" aria-label="I like the wind, I like you" aria-hidden="true">
+        <svg class="wind-ribbons" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true"><path d="M-60 205H680c160 0 164-133 44-113-82 14-53 88-13 72"/><path d="M-70 252H967c105 0 106-105 43-107-60-2-74 64-26 66"/><path d="M-30 489H430c100 0 110-95 48-108-63-13-92 58-37 67"/><path d="M390 552h955"/><path d="M770 470h590"/></svg>
+        <div class="lyric-call"><span class="lyric-lead">I like</span><span class="lyric-thing">the wind<span class="lyric-comma">,</span></span></div>
+        <div class="response-anchor"><svg class="stamp-impact" aria-hidden="true"><use href="#icon-impact"/></svg><div class="response-stamp">I like you</div></div>
+      </section>
+
+      <section class="scene scene-dream" id="scene-dream" aria-label="I like dreaming, I like you" aria-hidden="true">
+        <svg class="dream-moon" viewBox="0 0 120 140" aria-hidden="true"><use href="#icon-moon"/></svg>
+        <svg class="dream-star" aria-hidden="true"><use href="#icon-star"/></svg><svg class="dream-star" aria-hidden="true"><use href="#icon-star"/></svg><svg class="dream-star" aria-hidden="true"><use href="#icon-star"/></svg><svg class="dream-star" aria-hidden="true"><use href="#icon-star"/></svg><svg class="dream-star" aria-hidden="true"><use href="#icon-star"/></svg>
+        <div class="lyric-call"><span class="lyric-lead">I like</span><span class="lyric-thing">dreaming<span class="lyric-comma">,</span></span></div>
+        <div class="response-anchor"><svg class="stamp-impact" aria-hidden="true"><use href="#icon-impact"/></svg><div class="response-stamp">I like you</div></div>
+      </section>
+
+      <section class="scene scene-sea" id="scene-sea" aria-label="I like the sea, I like you" aria-hidden="true">
+        <svg class="sea-sparkle" aria-hidden="true"><use href="#icon-star"/></svg>
+        <svg class="sea-waves" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true"><path class="wave-band wave-back" d="M-150 52Q-90-8-30 52T90 52 210 52 330 52 450 52 570 52 690 52 810 52 930 52 1050 52 1170 52 1290 52 1410 52 1530 52 1650 52V330H-150Z" fill="#8AB3AA"/><path class="wave-band wave-mid" d="M-150 112Q-90 52-30 112T90 112 210 112 330 112 450 112 570 112 690 112 810 112 930 112 1050 112 1170 112 1290 112 1410 112 1530 112 1650 112V330H-150Z" fill="#1F7A7A"/><path class="wave-band wave-front" d="M-150 198Q-90 138-30 198T90 198 210 198 330 198 450 198 570 198 690 198 810 198 930 198 1050 198 1170 198 1290 198 1410 198 1530 198 1650 198V330H-150Z" fill="#F4EBDD"/><path class="wave-line" d="M-150 228Q-90 168-30 228T90 228 210 228 330 228 450 228 570 228 690 228 810 228 930 228 1050 228 1170 228 1290 228 1410 228 1530 228 1650 228" fill="none" stroke="#1F7A7A" stroke-width="2"/></svg>
+        <div class="lyric-call"><span class="lyric-lead">I like</span><span class="lyric-thing">the sea<span class="lyric-comma">,</span></span></div>
+        <div class="response-anchor"><svg class="stamp-impact" aria-hidden="true"><use href="#icon-impact"/></svg><div class="response-stamp">I like you</div></div>
+      </section>
+
+      <section class="scene scene-question" id="scene-question" aria-label="What am I going to do? I don't know" aria-hidden="true">
+        <div class="question-watermark" aria-hidden="true">?</div>
+        <div class="question-call"><span>WHAT AM I</span><span>GOING TO DO?</span></div>
+        <div class="chorus-answer"><div class="answer-ink">I don't know</div></div>
+      </section>
+
+      <section class="scene scene-anymore" id="scene-anymore" aria-label="What am I going to do? I don't know anymore" aria-hidden="true">
+        <div class="echo-print echo-one" aria-hidden="true"><span>WHAT AM I</span><span>GOING TO DO?</span></div>
+        <div class="echo-print echo-two" aria-hidden="true"><span>WHAT AM I</span><span>GOING TO DO?</span></div>
+        <div class="question-call"><span>WHAT AM I</span><span>GOING TO DO?</span></div>
+        <div class="chorus-answer"><div class="answer-ink">I don't know <span class="answer-tail">anymore</span></div></div>
+      </section>
+
+      <section class="scene scene-lost" id="scene-lost" aria-label="What am I going to do? I'm lost" aria-hidden="true">
+        <div class="lost-compass"><svg viewBox="0 0 220 220" aria-hidden="true"><use href="#icon-compass"/></svg></div>
+        <div class="question-call"><span>WHAT AM I</span><span>GOING TO DO?</span></div>
+        <div class="chorus-answer"><div class="answer-ink"><span class="lost-word">I'm</span><span class="lost-word">lost</span></div></div>
+        <svg class="lost-pin" viewBox="0 0 60 80" aria-hidden="true"><path d="M30 77S5 44 5 29a25 25 0 0 1 50 0c0 15-25 48-25 48Z" fill="currentColor"/><circle cx="30" cy="29" r="10" fill="var(--yellow)"/></svg>
+      </section>
+
+      <section class="scene scene-finale" id="scene-finale" aria-label="What time is it, my heart?" aria-hidden="true">
+        <div class="finale-content">
+          <svg class="final-clock" viewBox="0 0 200 200" role="img" aria-label="A clock stopping at twelve"><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="100" cy="100" r="82" fill="none" stroke="currentColor" stroke-width=".6"/><g id="clockTicks"></g><line class="clock-hour" x1="100" y1="100" x2="100" y2="58" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><line class="clock-minute" x1="100" y1="100" x2="100" y2="30" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><line class="clock-second" x1="100" y1="112" x2="100" y2="28" stroke="var(--coral)" stroke-width="1.8"/><circle cx="100" cy="100" r="5" fill="var(--coral)"/></svg>
+          <p class="final-question">What time is it,</p>
+          <p class="heart-line"><span>my</span><svg class="cut-heart" viewBox="0 0 100 100" aria-hidden="true"><use href="#icon-heart"/></svg><span>heart?</span></p>
+        </div>
+      </section>
+
+      <header class="topline mono" aria-hidden="true"><div class="edition"><svg viewBox="0 0 48 48"><use href="#icon-spark"/></svg><span>SIDE B <span class="edition-divider">/</span> 001</span></div><div class="topline-right"><span>MANU CHAO</span><span class="tiny-record"></span></div></header>
+      <footer class="bottomline mono" aria-hidden="true"><div class="bottomline-left"><svg viewBox="0 0 60 30"><use href="#icon-wave"/></svg><span>Original sound. English words.</span></div><span class="bottomline-right">A song in motion</span></footer>
+      <div class="airmail-frame" id="filmFrame"></div><div class="inner-rule"></div>
+      <div class="film-progress"><div id="filmProgress"></div></div>
+      <svg class="paper-grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#paperNoise)"/></svg>
+      <div id="blackout"></div>
+    </div>
+
+    <section id="start-screen" class="screen" aria-labelledby="cover-title">
+      <header class="topline mono"><div class="edition"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#icon-spark"/></svg><span>SIDE B <span class="edition-divider">/</span> 001</span></div><div class="topline-right"><span>A SONG IN MOTION</span><span class="tiny-record" aria-hidden="true"></span></div></header>
+      <svg class="cover-route" viewBox="0 0 450 400" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 340C38 390 179 319 133 229S11 204 75 261 238 219 252 90" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <div class="cover-plane"><svg viewBox="0 0 130 110" aria-hidden="true"><use href="#icon-plane"/></svg></div>
+      <div class="cover-note mono" aria-hidden="true">Air mail<br>All heart</div>
+      <div class="cover-center">
+        <p class="artist-line mono">MANU CHAO</p>
+        <h1 id="cover-title" class="cover-title"><span class="cover-first">I like</span><span class="cover-last">you<svg class="cover-sun" viewBox="0 0 200 200" aria-hidden="true"><use href="#icon-sun"/></svg></span></h1>
+        <p class="cover-caption">A little rhythm. A lot of feeling.</p>
+        <button id="startButton" class="play-button" aria-label="Play the lyric film with original audio" disabled><svg viewBox="0 0 20 22" aria-hidden="true"><use href="#icon-play"/></svg><span>Play the film</span></button>
+        <p id="loadStatus" class="mono" role="status">Tuning in to the original track...</p>
+      </div>
+      <div class="cover-cancellation" aria-hidden="true"><svg viewBox="0 0 180 110"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="61" cy="57" r="40"/><circle cx="61" cy="57" r="34"/><path d="M94 30c19-14 35 14 56 0s27 0 43 0M99 42c19-14 35 14 56 0s27 0 43 0M101 54c19-14 35 14 56 0s27 0 43 0M99 66c19-14 35 14 56 0s27 0 43 0M94 78c19-14 35 14 56 0s27 0 43 0"/></g><g font-family="monospace" text-anchor="middle" fill="currentColor"><text x="61" y="45" font-size="9" letter-spacing="1.4">ALL YOU</text><text x="61" y="58" font-size="9" letter-spacing="1.2">NEED IS</text></g><path d="M61 77S47 69 47 63c0-6 9-7 14-1 5-6 14-5 14 1 0 6-14 14-14 14Z" fill="var(--coral)"/></svg></div>
+      <svg class="cover-tick" viewBox="0 0 48 48" aria-hidden="true"><use href="#icon-spark"/></svg>
+      <footer class="bottomline mono"><div class="bottomline-left"><svg viewBox="0 0 60 30" aria-hidden="true"><use href="#icon-wave"/></svg><span>Original sound. English words.</span></div><span class="bottomline-right">22.50 / 51.00 <span style="margin-left:20px">28.5 seconds, all heart.</span></span></footer>
+      <div class="airmail-frame"></div><div class="inner-rule"></div>
+      <svg class="paper-grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#paperNoise)"/></svg>
+    </section>
+
+    <section id="replay-screen" class="screen" aria-label="Replay the lyric film" hidden><div class="replay-card"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#icon-replay"/></svg><button id="replayButton" class="play-button">Replay the film</button><p class="mono">22.50 / 51.00</p></div></section>
+    <button id="hudToggle" title="Review controls (H)" aria-label="Open review controls" aria-expanded="false" aria-controls="reviewHud">H</button>
+    <aside id="reviewHud" aria-label="Playback and timing review" hidden>
+      <div class="hud-heading"><h2 class="mono">The edit / Review</h2><button id="closeHud" class="hud-close" aria-label="Close review controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
+      <div class="hud-transport"><button id="hudPlay" class="hud-icon" aria-label="Play"><svg viewBox="0 0 20 22" aria-hidden="true"><use id="hudPlayIcon" href="#icon-play"/></svg></button><button id="hudMute" class="hud-icon" aria-label="Mute audio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use id="muteIcon" href="#icon-volume"/></svg></button><button id="hudRestart" class="hud-icon" aria-label="Restart from 22.50 seconds"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#icon-replay"/></svg></button><output id="timeReadout">22.50 / 51.00</output></div>
+      <label class="sr-only" for="scrubber">Track time in seconds</label><input id="scrubber" type="range" min="22.50" max="51" step="0.01" value="22.50" aria-valuetext="22.50 seconds">
+      <div class="hud-cue-row"><div class="cue-control"><span title="Positive values advance the lyrics relative to the audio">Cue</span><button id="cueMinus" aria-label="Delay lyrics by 0.05 seconds">-</button><output id="cueReadout" aria-live="polite">+0.00s</output><button id="cuePlus" aria-label="Advance lyrics by 0.05 seconds">+</button></div><span id="audioState" class="mono" role="status">Loading track</span></div>
+      <nav id="sceneJumps" class="scene-jumps" aria-label="Jump to a lyric scene"></nav>
+      <p class="hud-help mono">SPACE play / M sound / H hide / Positive cue = earlier lyrics</p>
+    </aside>
+    <button id="soundPrompt" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-volume"/></svg>Tap to enable sound</button>
+    <div id="audioFallback" hidden><p id="fallbackMessage" role="status">The track couldn't be reached.</p><button id="chooseAudio">Choose a local audio file</button><input id="audioFile" type="file" accept="audio/*,.mp3,.mpeg" aria-label="Choose the original audio track" hidden></div>
+    <audio id="track" preload="auto" playsinline></audio>
+    <noscript><div style="position:fixed;inset:0;z-index:100;background:#F4EBDD;display:grid;place-items:center;padding:40px;text-align:center">Please enable JavaScript to play this kinetic lyric film.</div></noscript>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      function initializeFilm() {
+        const START = 22.50, END = 51.00, FADE_START = 49.50, DURATION = END - START;
+        const params = new URLSearchParams(location.search);
+        const isEmbed = params.get('embed') === '1';
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const motion = reducedMotion ? 0.18 : 1;
+        const $ = (selector) => document.querySelector(selector);
+        const $$ = (selector) => [...document.querySelectorAll(selector)];
+        const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+        const audio = $('#track');
+        const state = { started:false, ended:false, stopped:false, notified:false, muted:params.get('muted') === '1', ready:false, failed:false, needsGesture:false, playToken:0, cue:0, activeScene:-1, lastVolume:-1 };
+        let currentBlobURL = null;
+        let audioContext = null, gainNode = null, mediaNode = null;
+        let frameRequest = 0;
+        let lastHudUpdate = 0;
+        let resizeTimer = 0;
+
+        const scenes = [
+          { id:'preroll', name:'Clock', start:22.50, end:23.81, ink:'#1F1814' },
+          { id:'planes', name:'Planes', start:23.81, end:26.47, response:25.18, ink:'#F4EBDD' },
+          { id:'travel', name:'Travel', start:26.47, end:29.09, response:27.85, ink:'#1F1814' },
+          { id:'morning', name:'Morning', start:29.09, end:31.89, response:30.54, ink:'#1F1814' },
+          { id:'wind', name:'Wind', start:31.89, end:34.69, response:33.34, ink:'#F4EBDD' },
+          { id:'dream', name:'Dream', start:34.69, end:37.32, response:36.08, ink:'#F4EBDD' },
+          { id:'sea', name:'Sea', start:37.32, end:40.53, response:38.74, ink:'#1F1814' },
+          { id:'question', name:'Question', start:40.53, end:43.38, response:41.90, ink:'#F4EBDD' },
+          { id:'anymore', name:'Anymore', start:43.38, end:46.05, response:44.75, ink:'#E8B130' },
+          { id:'lost', name:'Lost', start:46.05, end:48.94, response:47.43, ink:'#1F7A7A' },
+          { id:'finale', name:'Heart', start:48.94, end:51.00, ink:'#1F1814' }
+        ];
+        scenes.forEach((scene) => { scene.element = $(`#scene-${scene.id}`); });
+
+        // This is always a method. Media time is authoritative whenever audio is playing.
+        const clock = {
+          mode:'wall', running:false, anchorTime:START, anchorWall:performance.now(),
+          trackTime() {
+            if (this.mode === 'audio' && state.ready) return audio.currentTime;
+            return this.anchorTime + (this.running ? (performance.now() - this.anchorWall) / 1000 : 0);
+          },
+          local() { return this.trackTime() - START; },
+          useWall(time = this.trackTime()) {
+            this.anchorTime = clamp(time, START, END);
+            this.anchorWall = performance.now();
+            this.mode = 'wall';
+          },
+          pause() {
+            const time = this.trackTime();
+            this.running = false;
+            this.useWall(time);
+            audio.pause();
+          }
+        };
+
+        for (let i = 0; i < 60; i++) {
+          const angle = i * Math.PI / 30;
+          const major = i % 5 === 0;
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          const inner = major ? 69 : 75;
+          line.setAttribute('x1', String(100 + Math.sin(angle) * inner));
+          line.setAttribute('y1', String(100 - Math.cos(angle) * inner));
+          line.setAttribute('x2', String(100 + Math.sin(angle) * 79));
+          line.setAttribute('y2', String(100 - Math.cos(angle) * 79));
+          line.setAttribute('stroke', 'currentColor');
+          line.setAttribute('stroke-width', major ? '2' : '.7');
+          $('#clockTicks').appendChild(line);
+        }
+
+        // Delayed entrances start hidden, so a response never appears before its cue.
+        const delayedEntrances = '.preroll-label,.flip-cell,.clock-colon,.clock-period,.preroll-side,.lyric-lead,.lyric-thing,.response-stamp,.flight-mark,.travel-postmark,.dream-moon,.dream-star,.question-call span,.scene-question .answer-ink,.scene-anymore .answer-ink,.question-watermark,.echo-print,.lost-word,.lost-pin,.final-clock,.final-question,.heart-line,.sea-sparkle';
+        gsap.set(delayedEntrances, { autoAlpha:0 });
+        const master = gsap.timeline({ paused:true, defaults:{ ease:'power3.out' } });
+        const fromTo = (target, from, to, at) => master.fromTo(target, from, { ...to, immediateRender:false }, at);
+        const localAt = (absolute) => absolute - START;
+        const holding = { progress:0 };
+        master.to(holding, { progress:1, duration:DURATION, ease:'none' }, 0);
+        fromTo('#filmFrame', { clipPath:'inset(0 50% 0 50%)', opacity:0 }, { clipPath:'inset(0 0% 0 0%)', opacity:.82, duration:.27 }, 0);
+        fromTo('.preroll-label', { y:10 * motion, autoAlpha:0 }, { y:0, autoAlpha:1, duration:.2 }, .04);
+        fromTo('.flip-cell', { rotationX:-85 * motion, autoAlpha:0, y:-12 * motion }, { rotationX:0, autoAlpha:1, y:0, stagger:.07, duration:.28, ease:'back.out(1.4)' }, .07);
+        fromTo('.clock-colon,.clock-period', { autoAlpha:0 }, { autoAlpha:1, duration:.15 }, .19);
+        fromTo('.preroll-side', { rotation:-8 * motion, scale:1.2, autoAlpha:0 }, { rotation:-4 * motion, scale:1, autoAlpha:1, duration:.25 }, .5);
+        fromTo('.flip-cell:nth-of-type(4)', { rotationX:0 }, { rotationX:-16 * motion, duration:.07, repeat:1, yoyo:true, ease:'steps(2)' }, .86);
+
+        scenes.slice(1, 7).forEach((scene) => {
+          const start = localAt(scene.start), response = localAt(scene.response);
+          const base = `#scene-${scene.id}`;
+          fromTo(`${base} .lyric-lead`, { y:17 * motion, autoAlpha:0, rotation:-3 * motion }, { y:0, rotation:0, autoAlpha:1, duration:.21 }, start);
+          fromTo(`${base} .lyric-thing`, { y:36 * motion, scale:.94, autoAlpha:0, rotation:-3 * motion }, { y:0, scale:1, autoAlpha:1, rotation:0, duration:.36, ease:'back.out(1.25)' }, start + .06);
+          fromTo(`${base} .response-stamp`, { y:-35 * motion, scale:1.45, rotation:9 * motion, autoAlpha:0 }, { y:0, scale:1, rotation:scene.id === 'wind' ? 0 : -4 * motion, autoAlpha:1, duration:.27, ease:'back.out(2.3)' }, response);
+          fromTo(`${base} .stamp-impact`, { scale:.78, autoAlpha:1 }, { scale:1.12, autoAlpha:0, duration:.31, ease:'power2.out' }, response + .06);
+        });
+
+        fromTo('.flight-route', { autoAlpha:.5, clipPath:'inset(0 100% 0 0)' }, { autoAlpha:.5, clipPath:'inset(0 0% 0 0)', duration:1.9, ease:'none' }, localAt(23.81));
+        fromTo('.flying-plane', { x:() => -innerWidth * .42 * motion, y:130 * motion, rotation:-30 * motion, autoAlpha:0 }, { x:() => innerWidth * .64 * motion, y:-155 * motion, rotation:-9 * motion, autoAlpha:1, duration:2.15, ease:'power1.inOut' }, localAt(23.81));
+        fromTo('.flight-mark', { autoAlpha:0 }, { autoAlpha:.6, duration:.3 }, localAt(24.4));
+        fromTo('.travel-compass', { rotation:-95 * motion, scale:.7, autoAlpha:0 }, { rotation:20 * motion, scale:1, autoAlpha:.55, duration:2.5, ease:'power2.out' }, localAt(26.47));
+        fromTo('.travel-postmark', { scale:1.6, rotation:-25 * motion, autoAlpha:0 }, { scale:1, rotation:-16 * motion, autoAlpha:1, duration:.2 }, localAt(26.91));
+        fromTo('.morning-sun-inner', { y:120 * motion, rotation:-18 * motion, autoAlpha:0 }, { y:0, rotation:0, autoAlpha:1, duration:.85 }, localAt(29.09));
+        fromTo('.morning-horizon', { scaleX:0 }, { scaleX:1, duration:.65 }, localAt(29.12));
+        $$('.wind-ribbons path').forEach((path, i) => {
+          const length = path.getTotalLength();
+          fromTo(path, { strokeDasharray:length, strokeDashoffset:length }, { strokeDashoffset:0, duration:1.05, ease:'power2.out' }, localAt(31.89) + i * .07);
+        });
+        fromTo('#scene-wind .lyric-thing', { x:0, skewX:0 }, { x:14 * motion, skewX:-5 * motion, duration:1.5, ease:'sine.inOut' }, localAt(32.35));
+        fromTo('.dream-moon', { y:15 * motion, rotation:-27 * motion, autoAlpha:0 }, { y:-5 * motion, rotation:-12 * motion, autoAlpha:1, duration:2.3, ease:'sine.out' }, localAt(34.69));
+        $$('.dream-star').forEach((star, i) => {
+          fromTo(star, { autoAlpha:.15, scale:.7, y:6 * motion, rotation:-8 * motion }, { autoAlpha:.9, scale:1, y:-9 * motion, rotation:10 * motion, duration:.7 + i * .04, repeat:2, yoyo:true, ease:'sine.inOut' }, localAt(34.69) + i * .08);
+        });
+        fromTo('.wave-back', { x:-25 * motion, y:15 * motion }, { x:25 * motion, y:0, duration:1.4, repeat:1, yoyo:true, ease:'sine.inOut' }, localAt(37.32));
+        fromTo('.wave-mid', { x:25 * motion, y:12 * motion }, { x:-25 * motion, y:0, duration:1.3, repeat:1, yoyo:true, ease:'sine.inOut' }, localAt(37.32));
+        fromTo('.wave-front,.wave-line', { x:-15 * motion }, { x:15 * motion, duration:1.45, repeat:1, yoyo:true, ease:'sine.inOut' }, localAt(37.32));
+        fromTo('#scene-sea .lyric-thing', { y:0, rotation:0 }, { y:-7 * motion, rotation:1.5 * motion, duration:.68, repeat:2, yoyo:true, ease:'sine.inOut' }, localAt(37.85));
+        fromTo('.sea-sparkle', { scale:0, rotation:-40 * motion, autoAlpha:0 }, { scale:1, rotation:12 * motion, autoAlpha:1, duration:.5 }, localAt(37.43));
+
+        scenes.slice(7, 10).forEach((scene) => {
+          const base = `#scene-${scene.id}`, start = localAt(scene.start);
+          fromTo(`${base} .question-call span`, { y:35 * motion, autoAlpha:0, rotation:5 * motion }, { y:0, autoAlpha:1, rotation:0, duration:.26, stagger:.12, ease:'back.out(1.2)' }, start);
+          if (scene.id !== 'lost') fromTo(`${base} .answer-ink`, { x:65 * motion, y:14 * motion, autoAlpha:0, rotation:8 * motion, scale:1.12 }, { x:0, y:0, autoAlpha:1, rotation:scene.id === 'question' ? -6 * motion : -3 * motion, scale:1, duration:.3, ease:'back.out(1.7)' }, localAt(scene.response));
+        });
+        fromTo('.question-watermark', { rotation:-5 * motion, scale:.8, autoAlpha:0 }, { rotation:14 * motion, scale:1, autoAlpha:.27, duration:.55 }, localAt(40.53));
+        fromTo('.echo-one', { x:-40 * motion, y:28 * motion, autoAlpha:0 }, { x:-13 * motion, y:13 * motion, autoAlpha:.26, duration:.3 }, localAt(43.49));
+        fromTo('.echo-two', { x:40 * motion, y:-28 * motion, autoAlpha:0 }, { x:13 * motion, y:-13 * motion, autoAlpha:.15, duration:.3 }, localAt(43.61));
+        fromTo('.lost-compass svg', { rotation:-30 * motion }, { rotation:390 * motion, duration:2.7, ease:'power3.out' }, localAt(46.05));
+        fromTo('.lost-word:first-child', { y:-65 * motion, x:-24 * motion, rotation:-27 * motion, autoAlpha:0 }, { y:3 * motion, x:-3 * motion, rotation:-8 * motion, autoAlpha:1, duration:.36, ease:'bounce.out' }, localAt(47.43));
+        fromTo('.lost-word:last-child', { y:-40 * motion, x:40 * motion, rotation:24 * motion, autoAlpha:0 }, { y:12 * motion, x:3 * motion, rotation:8 * motion, autoAlpha:1, duration:.42, ease:'bounce.out' }, localAt(47.51));
+        fromTo('.lost-pin', { rotation:-25 * motion, y:-15 * motion, autoAlpha:0 }, { rotation:19 * motion, y:0, autoAlpha:1, duration:.5, ease:'back.out(3)' }, localAt(47.65));
+
+        const finale = localAt(48.94);
+        fromTo('.final-clock', { scale:.9, autoAlpha:0 }, { scale:1, autoAlpha:1, duration:.2 }, finale);
+        fromTo('.clock-hour', { rotation:325, svgOrigin:'100 100' }, { rotation:360, duration:.4, ease:'power3.out' }, finale);
+        fromTo('.clock-minute', { rotation:255, svgOrigin:'100 100' }, { rotation:360, duration:.45, ease:'power3.out' }, finale);
+        fromTo('.clock-second', { rotation:120, svgOrigin:'100 100' }, { rotation:360, duration:.48, ease:'steps(6)' }, finale);
+        fromTo('.final-question', { y:12 * motion, autoAlpha:0 }, { y:0, autoAlpha:1, duration:.19 }, finale + .02);
+        fromTo('.heart-line', { y:12 * motion, autoAlpha:0 }, { y:0, autoAlpha:1, duration:.2 }, finale + .2);
+        fromTo('.cut-heart', { scale:1.35, rotation:8 * motion }, { scale:1, rotation:-6 * motion, duration:.27, ease:'back.out(2)' }, finale + .25);
+        master.time(.00001, true);
+
+        function setAudioStatus(text) { $('#audioState').textContent = text; }
+
+        function updateControls() {
+          $('#hudPlayIcon').setAttribute('href', clock.running ? '#icon-pause' : '#icon-play');
+          $('#hudPlay').setAttribute('aria-label', clock.running ? 'Pause' : 'Play');
+          $('#muteIcon').setAttribute('href', state.muted ? '#icon-muted' : '#icon-volume');
+          $('#hudMute').setAttribute('aria-label', state.muted ? 'Unmute audio' : 'Mute audio');
+          $('#hudMute').setAttribute('aria-pressed', String(state.muted));
+          $('#soundPrompt').hidden = isEmbed || !state.needsGesture || state.muted || !clock.running || state.ended;
+        }
+
+        function applyVolume(level) {
+          const safe = clamp(level, 0, 1);
+          if (Math.abs(safe - state.lastVolume) < .001) return;
+          state.lastVolume = safe;
+          if (gainNode && audioContext && audioContext.state === 'running') {
+            gainNode.gain.setValueAtTime(safe, audioContext.currentTime);
+            audio.volume = 1;
+          } else audio.volume = safe;
+        }
+
+        // A gain node provides the same fade on browsers that ignore media.volume.
+        function unlockAudioGraph() {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return Promise.resolve();
+          try {
+            if (!audioContext) {
+              audioContext = new AudioContextClass();
+              mediaNode = audioContext.createMediaElementSource(audio);
+              gainNode = audioContext.createGain();
+              mediaNode.connect(gainNode);
+              gainNode.connect(audioContext.destination);
+            }
+            const resumed = audioContext.state !== 'running' ? audioContext.resume() : Promise.resolve();
+            return resumed.then(() => { state.lastVolume = -1; applyVolume(clamp((END - clock.trackTime()) / (END - FADE_START), 0, 1)); });
+          } catch (_) { return Promise.resolve(); }
+        }
+
+        async function tryAudioPlayback(fromGesture = false) {
+          if (!state.ready || !clock.running || state.ended || state.stopped) return;
+          const token = ++state.playToken;
+          const target = clamp(clock.trackTime(), START, END - .001);
+          const wasWall = clock.mode === 'wall';
+          try {
+            if (wasWall || Math.abs(audio.currentTime - target) > .15) audio.currentTime = target;
+            audio.muted = state.muted;
+            state.lastVolume = -1;
+            applyVolume(clamp((END - target) / (END - FADE_START), 0, 1));
+            const contextPromise = fromGesture ? unlockAudioGraph() : Promise.resolve();
+            const playPromise = audio.play();
+            await Promise.all([playPromise, contextPromise]);
+            if (token !== state.playToken || !clock.running || state.ended || state.stopped) {
+              if (!clock.running || state.ended || state.stopped) audio.pause();
+              return;
+            }
+            if (audioContext && audioContext.state !== 'running' && !state.muted) throw new Error('Audio context needs a gesture');
+            clock.mode = 'audio';
+            state.needsGesture = false;
+            setAudioStatus(state.muted ? 'Original track / muted' : 'Original track / synced');
+          } catch (error) {
+            if (token !== state.playToken || !clock.running || state.ended || state.stopped) return;
+            const fallbackTime = clock.trackTime();
+            audio.pause();
+            clock.useWall(fallbackTime);
+            state.needsGesture = true;
+            setAudioStatus('Visual preview / tap for sound');
+          }
+          updateControls();
+        }
+
+        function installAudioSource(url) {
+          return new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => complete(new Error('Audio decoding timed out')), 10000);
+            let settled = false;
+            const cleanup = () => {
+              clearTimeout(timeout);
+              audio.removeEventListener('loadeddata', onReady);
+              audio.removeEventListener('canplay', onReady);
+              audio.removeEventListener('loadedmetadata', onMetadata);
+              audio.removeEventListener('error', onError);
+            };
+            const complete = (error) => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              error ? reject(error) : resolve();
+            };
+            const onMetadata = () => {
+              if (Number.isFinite(audio.duration) && audio.duration < END) complete(new Error('The track must include the first 51 seconds'));
+            };
+            const onReady = () => {
+              if (Number.isFinite(audio.duration) && audio.duration < END) return complete(new Error('The audio file is too short'));
+              if (audio.readyState >= 2) complete();
+            };
+            const onError = () => complete(new Error('Audio could not be decoded'));
+            audio.addEventListener('loadeddata', onReady);
+            audio.addEventListener('canplay', onReady);
+            audio.addEventListener('loadedmetadata', onMetadata);
+            audio.addEventListener('error', onError);
+            audio.src = url;
+            audio.load();
+          });
+        }
+
+        async function acceptAudioBlob(bytes) {
+          // GitHub raw reports video/mpeg. Rewrap bytes so the decoder sees audio/mpeg.
+          const url = URL.createObjectURL(new Blob([bytes], { type:'audio/mpeg' }));
+          try {
+            await installAudioSource(url);
+            if (currentBlobURL) URL.revokeObjectURL(currentBlobURL);
+            currentBlobURL = url;
+            state.ready = true;
+            state.failed = false;
+            const target = clamp(clock.trackTime(), START, END);
+            audio.currentTime = target;
+            audio.muted = state.muted;
+            $('#audioFallback').hidden = true;
+            $('#loadStatus').textContent = 'Sound on. Heart open.';
+            setAudioStatus('Original track / ready');
+            if (clock.running && !state.ended && !state.stopped) void tryAudioPlayback();
+          } catch (error) {
+            state.ready = false;
+            audio.removeAttribute('src');
+            audio.load();
+            URL.revokeObjectURL(url);
+            throw error;
+          }
+        }
+
+        async function loadAudio() {
+          const sources = [
+            ...(location.protocol === 'file:' ? [] : ['audio/me-gustas-tu.mpeg']),
+            'https://raw.githubusercontent.com/RajdeepSaini/BIRTHDAY/main/public/audio/me-gustas-tu.mpeg',
+            'https://cdn.jsdelivr.net/gh/RajdeepSaini/BIRTHDAY@main/public/audio/me-gustas-tu.mpeg'
+          ];
+          for (const source of sources) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 12000);
+            try {
+              const response = await fetch(source, { signal:controller.signal, cache:'force-cache' });
+              if (!response.ok) throw new Error(`Audio request returned ${response.status}`);
+              const bytes = await response.arrayBuffer();
+              if (bytes.byteLength < 1000) throw new Error('Empty or invalid audio response');
+              clearTimeout(timeout);
+              await acceptAudioBlob(bytes);
+              return true;
+            } catch (_) {
+              clearTimeout(timeout);
+            }
+          }
+          state.failed = true;
+          $('#loadStatus').textContent = 'The film is ready. Add the track for sound.';
+          $('#audioFallback').hidden = isEmbed;
+          setAudioStatus('Visual preview / audio unavailable');
+          return false;
+        }
+
+        function enterFilm() {
+          state.started = true;
+          $('#start-screen').classList.add('dismissed');
+          $('#start-screen').setAttribute('aria-hidden', 'true');
+          $('#start-screen').inert = true;
+        }
+
+        function startPlayback(at = START, fromGesture = true) {
+          state.playToken++;
+          state.ended = false;
+          state.stopped = false;
+          $('#replay-screen').hidden = true;
+          enterFilm();
+          audio.pause();
+          clock.useWall(clamp(at, START, END - .001));
+          clock.running = true;
+          if (state.ready) void tryAudioPlayback(fromGesture);
+          else {
+            if (fromGesture) void unlockAudioGraph();
+            setAudioStatus(state.failed ? 'Visual preview / audio unavailable' : 'Visual preview / loading audio');
+          }
+          updateControls();
+          renderFrame(performance.now(), true);
+        }
+
+        function pausePlayback() {
+          state.playToken++;
+          clock.pause();
+          setAudioStatus(state.ready ? 'Paused / original track' : 'Paused / visual preview');
+          updateControls();
+        }
+
+        function togglePlayback() {
+          if (!state.started || state.ended) startPlayback(START, true);
+          else if (clock.running) pausePlayback();
+          else startPlayback(clock.trackTime(), true);
+        }
+
+        function seekTo(time) {
+          const target = clamp(time, START, END);
+          state.playToken++;
+          state.ended = false;
+          state.stopped = false;
+          $('#replay-screen').hidden = true;
+          if (!state.started) enterFilm();
+          clock.anchorTime = target;
+          clock.anchorWall = performance.now();
+          if (state.ready) {
+            try { audio.currentTime = target; } catch (_) { clock.useWall(target); }
+          }
+          if (clock.mode !== 'audio') clock.useWall(target);
+          if (target >= END) finishFilm();
+          else if (clock.running && clock.mode !== 'audio' && state.ready) void tryAudioPlayback(true);
+          renderFrame(performance.now(), true);
+          updateControls();
+        }
+
+        function setMuted(muted) {
+          state.muted = Boolean(muted);
+          audio.muted = state.muted;
+          if (clock.mode === 'audio') setAudioStatus(state.muted ? 'Original track / muted' : 'Original track / synced');
+          updateControls();
+        }
+
+        function finishFilm() {
+          if (state.ended) return;
+          state.ended = true;
+          state.playToken++;
+          clock.pause();
+          clock.useWall(END);
+          audio.pause();
+          if (state.ready) { try { audio.currentTime = END; } catch (_) {} }
+          applyVolume(0);
+          $('#blackout').style.opacity = '1';
+          $('#timeReadout').textContent = '51.00 / 51.00';
+          $('#scrubber').value = String(END);
+          $('#filmProgress').style.transform = 'scaleX(1)';
+          setAudioStatus('End of edit');
+          updateControls();
+          if (isEmbed) {
+            if (!state.notified) {
+              state.notified = true;
+              window.parent.postMessage({ type:'editEnded' }, '*');
+            }
+          } else {
+            $('#replay-screen').hidden = false;
+          }
+        }
+
+        function stopFilm() {
+          state.playToken++;
+          state.stopped = true;
+          clock.pause();
+          applyVolume(0);
+          $('#blackout').style.opacity = '1';
+          updateControls();
+        }
+
+        function toggleHud(force) {
+          if (isEmbed) return;
+          const open = typeof force === 'boolean' ? force : $('#reviewHud').hidden;
+          $('#reviewHud').hidden = !open;
+          $('#hudToggle').setAttribute('aria-expanded', String(open));
+          $('#hudToggle').setAttribute('aria-label', open ? 'Close review controls' : 'Open review controls');
+          renderFrame(performance.now(), true);
+        }
+
+        function nudgeCue(amount) {
+          state.cue = Math.round(clamp(state.cue + amount, -2, 2) * 100) / 100;
+          $('#cueReadout').textContent = `${state.cue >= 0 ? '+' : ''}${state.cue.toFixed(2)}s`;
+          renderFrame(performance.now(), true);
+        }
+
+        scenes.forEach((scene, i) => {
+          const button = document.createElement('button');
+          button.className = 'scene-jump';
+          button.textContent = `${String(i).padStart(2, '0')} ${scene.name}`;
+          button.setAttribute('aria-label', `Jump to ${scene.name}, ${scene.start.toFixed(2)} seconds`);
+          button.addEventListener('click', () => state.started ? seekTo(scene.start) : startPlayback(scene.start));
+          $('#sceneJumps').appendChild(button);
+          scene.button = button;
+        });
+
+        function renderFrame(now, force = false) {
+          if (state.stopped) return;
+          const trackTime = clamp(clock.trackTime(), START, END);
+          // Cue affects the lyrics only. Fade and completion stay on the real track clock.
+          const local = clamp(clock.local() + state.cue, .00001, DURATION);
+          master.time(local, true);
+          const visualTime = START + local;
+          const index = scenes.findIndex((scene, i) => visualTime < scene.end || i === scenes.length - 1);
+          if (index !== state.activeScene) {
+            scenes.forEach((scene, i) => {
+              scene.element.classList.toggle('is-active', i === index);
+              scene.element.setAttribute('aria-hidden', String(i !== index));
+              scene.button.setAttribute('aria-current', String(i === index));
+            });
+            state.activeScene = index;
+            $('#film').style.setProperty('--meta-ink', scenes[index].ink);
+            $('#film').setAttribute('aria-label', scenes[index].element.getAttribute('aria-label'));
+          }
+          const fade = clamp((END - trackTime) / (END - FADE_START), 0, 1);
+          $('#blackout').style.opacity = String(1 - fade);
+          applyVolume(fade);
+          $('#filmProgress').style.transform = `scaleX(${(trackTime - START) / DURATION})`;
+          if (force || now - lastHudUpdate > 65) {
+            lastHudUpdate = now;
+            $('#timeReadout').textContent = `${trackTime.toFixed(2)} / 51.00`;
+            $('#scrubber').value = String(trackTime);
+            $('#scrubber').setAttribute('aria-valuetext', `${trackTime.toFixed(2)} seconds`);
+          }
+          if (clock.running && trackTime >= END) finishFilm();
+        }
+
+        function tick(now) {
+          if (clock.running) renderFrame(now);
+          frameRequest = requestAnimationFrame(tick);
+        }
+
+        $('#startButton').addEventListener('click', () => startPlayback());
+        $('#replayButton').addEventListener('click', () => startPlayback());
+        $('#hudPlay').addEventListener('click', togglePlayback);
+        $('#hudRestart').addEventListener('click', () => startPlayback());
+        $('#hudMute').addEventListener('click', () => {
+          setMuted(!state.muted);
+          if (!state.muted && clock.running && clock.mode === 'wall') void tryAudioPlayback(true);
+        });
+        $('#hudToggle').addEventListener('click', () => toggleHud());
+        $('#closeHud').addEventListener('click', () => { toggleHud(false); $('#hudToggle').focus(); });
+        $('#cueMinus').addEventListener('click', () => nudgeCue(-.05));
+        $('#cuePlus').addEventListener('click', () => nudgeCue(.05));
+        $('#scrubber').addEventListener('input', (event) => seekTo(Number(event.target.value)));
+        $('#soundPrompt').addEventListener('click', () => void tryAudioPlayback(true));
+        $('#chooseAudio').addEventListener('click', () => $('#audioFile').click());
+        $('#audioFile').addEventListener('change', async (event) => {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          const target = clock.trackTime();
+          state.playToken++;
+          clock.useWall(target);
+          state.ready = false;
+          audio.pause();
+          void unlockAudioGraph();
+          $('#fallbackMessage').textContent = 'Loading your audio file...';
+          try {
+            await acceptAudioBlob(await file.arrayBuffer());
+          } catch (_) {
+            state.failed = true;
+            $('#audioFallback').hidden = isEmbed;
+            $('#fallbackMessage').textContent = 'Use a playable track at least 51 seconds long.';
+          }
+          event.target.value = '';
+        });
+
+        document.addEventListener('pointerdown', () => {
+          if (state.needsGesture && state.ready && clock.running && !state.stopped && !state.ended) void tryAudioPlayback(true);
+        }, { capture:true });
+
+        document.addEventListener('keydown', (event) => {
+          if (isEmbed || event.ctrlKey || event.metaKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || event.target.isContentEditable) return;
+          const key = event.key.toLowerCase();
+          if (key === 'h') { event.preventDefault(); toggleHud(); }
+          else if (event.code === 'Space' && event.target.tagName !== 'BUTTON') { event.preventDefault(); togglePlayback(); }
+          else if (key === 'm') { setMuted(!state.muted); if (!state.muted && clock.running) void tryAudioPlayback(true); }
+          else if (key === 'r') startPlayback();
+          else if (key === 'escape' && !$('#reviewHud').hidden) toggleHud(false);
+          else if (event.key === 'ArrowRight' && state.started) { event.preventDefault(); seekTo(clock.trackTime() + .5); }
+          else if (event.key === 'ArrowLeft' && state.started) { event.preventDefault(); seekTo(clock.trackTime() - .5); }
+        });
+
+        window.addEventListener('message', (event) => {
+          if (!isEmbed || !event.data || typeof event.data !== 'object') return;
+          if (event.data.type === 'setMuted' && typeof event.data.muted === 'boolean') {
+            setMuted(event.data.muted);
+            if (clock.running && clock.mode === 'wall' && state.ready) void tryAudioPlayback();
+          } else if (event.data.type === 'stop') stopFilm();
+        });
+
+        audio.addEventListener('ended', () => {
+          if (state.started && !state.stopped && !state.ended) finishFilm();
+        });
+        audio.addEventListener('timeupdate', () => {
+          if (clock.mode === 'audio' && clock.running) renderFrame(performance.now());
+        });
+        audio.addEventListener('error', () => {
+          if (!state.ready || state.ended || state.stopped) return;
+          const target = clock.trackTime();
+          state.ready = false;
+          state.playToken++;
+          clock.useWall(target);
+          setAudioStatus('Visual preview / reloading audio');
+          void loadAudio();
+        });
+        audio.addEventListener('waiting', () => {
+          if (clock.mode === 'audio' && clock.running) setAudioStatus('Buffering / holding sync');
+        });
+        audio.addEventListener('playing', () => {
+          if (clock.running && !state.ended) setAudioStatus(state.muted ? 'Original track / muted' : 'Original track / synced');
+        });
+        audio.addEventListener('pause', () => {
+          if (clock.mode === 'audio' && clock.running && !audio.ended && !state.ended && !state.stopped) {
+            clock.pause();
+            state.playToken++;
+            updateControls();
+            setAudioStatus('Paused / original track');
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            master.invalidate();
+            gsap.set(delayedEntrances, { autoAlpha:0 });
+            renderFrame(performance.now(), true);
+          }, 150);
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && clock.running) renderFrame(performance.now(), true);
+        });
+        window.addEventListener('pagehide', (event) => {
+          audio.pause();
+          if (!event.persisted) {
+            cancelAnimationFrame(frameRequest);
+            if (currentBlobURL) URL.revokeObjectURL(currentBlobURL);
+            if (audioContext) void audioContext.close();
+          }
+        });
+
+        $('#startButton').disabled = false;
+        audio.muted = state.muted;
+        updateControls();
+        renderFrame(performance.now(), true);
+        void loadAudio();
+        frameRequest = requestAnimationFrame(tick);
+        if (isEmbed) startPlayback(START, false);
+      }
+
+      if (window.gsap) initializeFilm();
+      else {
+        const backup = document.createElement('script');
+        backup.src = 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js';
+        backup.onload = initializeFilm;
+        backup.onerror = () => {
+          document.getElementById('loadStatus').textContent = 'Animation library unavailable. Reconnect and reload.';
+          document.getElementById('startButton').disabled = true;
+        };
+        document.head.appendChild(backup);
+      }
+    })();
+  </script>
+</body>
+</html>

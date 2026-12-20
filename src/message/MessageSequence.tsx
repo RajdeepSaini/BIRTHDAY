@@ -518,11 +518,28 @@ export default function MessageSequence({
       const nextIdx = resolveBeatIndex(scheduleRef.current, effectiveT);
       const isSeek = jumpedBack || Math.abs(nextIdx - activeIndexRef.current) > 1;
       if (nextIdx !== activeIndexRef.current) {
-        // Note: Beat 9 never auto-advances because resolveBeatIndex caps at lastIdx.
+        // Note: Beat 9 never auto-advances via resolveBeatIndex, so handle auto-completion right below.
         transitionTo(nextIdx, effectiveT, false, isSeek);
       } else {
         applyFrameToHandles();
         runWatchdog();
+      }
+
+      // If the user reached Beat 9 and finished reading while the song is still playing,
+      // move on cleanly to the shelf and let the song fade out underneath.
+      if (
+        !fromDebug &&
+        !completedRef.current &&
+        activeIndexRef.current >= scheduleRef.current.length - 1 &&
+        beat9EnteredAtPerfRef.current !== null
+      ) {
+        const b9 = MESSAGE_CONFIG.beat9;
+        const holdTotal = b9.textDelaySec + b9.textFadeInSec + b9.autoCompleteAfterSec;
+        if ((performance.now() - beat9EnteredAtPerfRef.current) / 1000 >= holdTotal) {
+          completedRef.current = true;
+          if (rootRef.current) rootRef.current.dataset.completed = "true";
+          onCompleteRef.current();
+        }
       }
     },
     [applyFrameToHandles, runWatchdog, transitionTo],
@@ -548,10 +565,10 @@ export default function MessageSequence({
     rawTimeRef.current = rawT;
     effectiveTimeRef.current = now;
 
-    // Beat 9 never auto-advances; once the song has ended, a tap calls onComplete().
+    // Beat 9: tapping (after the brief entry guard) completes the message right away,
+    // even if Golden Brown is still playing — the shell fades the song out under the shelf.
     if (curIdx >= lastIdx) {
-      const songEnded = rawT >= winEnd - 1e-3;
-      if (!songEnded || completedRef.current) return;
+      if (completedRef.current) return;
 
       const cfg = MESSAGE_CONFIG.scheduling;
       const enteredTime = beat9EnteredAtTimeRef.current ?? now;
@@ -562,7 +579,6 @@ export default function MessageSequence({
           : (performance.now() - enteredPerf) / 1000;
 
       if (sinceEnter < cfg.beat9TapGuardSec) return;
-      if (postEndSecRef.current < cfg.postEndTapDelaySec) return;
 
       completedRef.current = true;
       if (rootRef.current) rootRef.current.dataset.completed = "true";

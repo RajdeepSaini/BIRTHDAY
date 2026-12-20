@@ -4,9 +4,10 @@ import iReallyLikeYou from "./iReallyLikeYou";
 import meBecauseOfYou from "./meBecauseOfYou";
 import love from "./love";
 import rewriteTheStars from "./rewriteTheStars";
+import meGustasTu from "./meGustasTu";
 
 /**
- * THE REGISTRY — the one config file. Fixed shelf order, five records.
+ * THE REGISTRY — the one config file. Fixed shelf order, six records.
  * Adding a real song = one module file + one import + one slot here.
  */
 export const SONGS: readonly SongModule[] = [
@@ -15,6 +16,7 @@ export const SONGS: readonly SongModule[] = [
   meBecauseOfYou,
   love,
   rewriteTheStars,
+  meGustasTu,
 ];
 
 export const songById = (id: string): SongModule | undefined =>

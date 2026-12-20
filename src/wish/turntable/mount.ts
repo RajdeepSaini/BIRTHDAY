@@ -39,16 +39,16 @@ export interface TurntableMountOptions {
 export interface TurntableHandle {
   timeline: TL;
   root: HTMLDivElement;
-  dispose(): void;
+  dispose(fadeMs?: number): void;
 }
 
 let activeHandle: TurntableHandle | null = null;
 
-/** Remove the currently mounted turntable and stop all its sound. */
-export function unmountTurntable(): void {
+/** Remove the currently mounted turntable and stop (or fade over `fadeMs`) its sound. */
+export function unmountTurntable(fadeMs = 0): void {
   const handle = activeHandle;
   activeHandle = null;
-  handle?.dispose();
+  handle?.dispose(fadeMs);
 }
 
 /**
@@ -132,14 +132,14 @@ export function mountTurntable(options: TurntableMountOptions): TurntableHandle 
   timeline.play(0);
 
   let handle: TurntableHandle | null = null;
-  const dispose = () => {
+  const dispose = (fadeMs = 0) => {
     if (disposed) return;
     disposed = true;
     window.removeEventListener("resize", onResize);
     timeline.kill();
     runtime.spin?.kill();
     runtime.spin = null;
-    audio.dispose();
+    audio.dispose(fadeMs);
     root.remove();
     if (handle && activeHandle === handle) activeHandle = null;
   };

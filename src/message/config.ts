@@ -274,6 +274,8 @@ export const MESSAGE_CONFIG = {
   beat9: {
     textDelaySec: 0.6,
     textFadeInSec: 2.1,
+    /** Seconds after Beat 9 finishes fading in before transitioning to the shelf (if user doesn't tap first). */
+    autoCompleteAfterSec: 4.5,
   },
 } as const;
 

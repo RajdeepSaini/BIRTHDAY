@@ -76,7 +76,7 @@ export function finishSequence(
           onComplete: () => {
             window.setTimeout(() => {
               unmountSongShell();
-              unmountTurntable();
+              unmountTurntable(1800);
               mountPlayer();
             }, 80);
           },
